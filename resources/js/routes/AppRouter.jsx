@@ -8,6 +8,13 @@ import { DirectInquiryPage } from '../pages/buyer/DirectInquiryPage';
 import { OfferDetailPage } from '../pages/buyer/OfferDetailPage';
 import { BookingDetailPage } from '../pages/buyer/BookingDetailPage';
 import { AddressBookPage } from '../pages/buyer/AddressBookPage';
+import { ProviderDashboardPage } from '../pages/provider/ProviderDashboardPage';
+import { ProviderInquiriesPage } from '../pages/provider/ProviderInquiriesPage';
+import { ProviderOfferBuilderPage } from '../pages/provider/ProviderOfferBuilderPage';
+import { ProviderBookingsPage } from '../pages/provider/ProviderBookingsPage';
+import { ProviderBookingDetailPage } from '../pages/provider/ProviderBookingDetailPage';
+import { ProviderSchedulePage } from '../pages/provider/ProviderSchedulePage';
+import { ProviderCoveragePage } from '../pages/provider/ProviderCoveragePage';
 
 export const AppRouter = () => {
   const [currentPath, setCurrentPath] = useState(window.location.pathname || '/');
@@ -87,6 +94,36 @@ export const AppRouter = () => {
 
     if (currentPath === '/cara-kerja') {
       return <HowItWorksPage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/mitra' || currentPath === '/mitra/ringkasan') {
+      return <ProviderDashboardPage onNavigate={navigate} />;
+    }
+
+    if (currentPath.startsWith('/mitra/permintaan-langsung/') && currentPath.endsWith('/buat-penawaran')) {
+      const inquiryId = currentPath.replace('/mitra/permintaan-langsung/', '').replace('/buat-penawaran', '');
+      return <ProviderOfferBuilderPage inquiryId={inquiryId} onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/mitra/permintaan-langsung') {
+      return <ProviderInquiriesPage onNavigate={navigate} />;
+    }
+
+    if (currentPath.startsWith('/mitra/pesanan/')) {
+      const bookingId = currentPath.replace('/mitra/pesanan/', '');
+      return <ProviderBookingDetailPage bookingId={bookingId} onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/mitra/pesanan') {
+      return <ProviderBookingsPage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/mitra/jadwal') {
+      return <ProviderSchedulePage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/mitra/wilayah-layanan') {
+      return <ProviderCoveragePage onNavigate={navigate} />;
     }
 
     return <HomePage onNavigate={navigate} />;

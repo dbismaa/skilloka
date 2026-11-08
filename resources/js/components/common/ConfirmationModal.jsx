@@ -11,6 +11,7 @@ export const ConfirmationModal = ({
   confirmVariant = 'primary',
   onConfirm,
   onCancel,
+  children,
 }) => {
   if (!isOpen) return null;
 
@@ -37,7 +38,8 @@ export const ConfirmationModal = ({
           </button>
         </div>
 
-        <p className="text-sm text-ink-soft leading-relaxed">{message}</p>
+        {message && <p className="text-sm text-ink-soft leading-relaxed">{message}</p>}
+        {children && <div className="w-full">{children}</div>}
 
         <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-hairline mt-2">
           <Button variant="secondary" size="md" onClick={onCancel}>

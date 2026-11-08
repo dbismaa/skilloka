@@ -132,7 +132,7 @@ export const AddressBookPage = ({ onNavigate }) => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-6">
+    <div className="max-w-5xl mx-auto w-full flex flex-col gap-6">
       <div>
         <button
           type="button"

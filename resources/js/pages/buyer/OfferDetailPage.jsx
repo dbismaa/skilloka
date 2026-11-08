@@ -72,7 +72,7 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto flex flex-col gap-4 animate-pulse">
+      <div className="max-w-5xl mx-auto w-full flex flex-col gap-4 animate-pulse">
         <div className="w-32 h-6 bg-hairline rounded" />
         <div className="w-full h-96 bg-hairline rounded-md" />
       </div>
@@ -95,7 +95,7 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
   const isActionable = offer.status === 'sent';
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-6">
+    <div className="max-w-5xl mx-auto w-full flex flex-col gap-6">
       <div>
         <button
           type="button"

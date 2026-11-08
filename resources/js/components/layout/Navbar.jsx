@@ -1,118 +1,137 @@
-import React, { useState } from 'react';
-import { MenuIcon, XIcon, SearchIcon } from '../common/Icons';
+import React from 'react';
+import { 
+  HomeIcon, 
+  SearchIcon, 
+  MapPinIcon, 
+  ReceiptIcon, 
+  InfoIcon, 
+  StoreIcon, 
+  ChatIcon, 
+  ClipboardIcon, 
+  CalendarIcon 
+} from '../common/Icons';
 
 export const Navbar = ({ currentPath = '/', onNavigate }) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isMitraArea = currentPath.startsWith('/mitra');
 
-  const navItems = [
-    { label: 'Beranda', path: '/' },
-    { label: 'Cari Jasa', path: '/jasa' },
-    { label: 'Buku Alamat', path: '/alamat' },
-    { label: 'Pesanan Aktif', path: '/pesanan/701' },
-    { label: 'Cara Kerja', path: '/cara-kerja' },
+  const buyerNavItems = [
+    { label: 'Beranda', path: '/', icon: HomeIcon },
+    { label: 'Cari Jasa', path: '/jasa', icon: SearchIcon },
+    { label: 'Buku Alamat', path: '/alamat', icon: MapPinIcon },
+    { label: 'Pesanan', path: '/pesanan/701', icon: ReceiptIcon },
+    { label: 'Cara Kerja', path: '/cara-kerja', icon: InfoIcon },
   ];
 
+  const providerNavItems = [
+    { label: 'Ringkasan', path: '/mitra', icon: StoreIcon },
+    { label: 'Antrean Tanya', path: '/mitra/permintaan-langsung', icon: ChatIcon },
+    { label: 'Pesanan Kerja', path: '/mitra/pesanan', icon: ClipboardIcon },
+    { label: 'Jadwal & Cuti', path: '/mitra/jadwal', icon: CalendarIcon },
+    { label: 'Wilayah Layanan', path: '/mitra/wilayah-layanan', icon: MapPinIcon },
+  ];
+
+  const navItems = isMitraArea ? providerNavItems : buyerNavItems;
+
   const handleNav = (path) => {
-    setMobileMenuOpen(false);
-    if (onNavigate) onNavigate(path);
+    if (onNavigate) {
+      onNavigate(path);
+    } else {
+      window.location.href = path;
+    }
+  };
+
+  const isItemActive = (path) => {
+    if (path === '/') return currentPath === '/';
+    if (path === '/mitra') return currentPath === '/mitra' || currentPath === '/mitra/ringkasan';
+    return currentPath === path || currentPath.startsWith(path + '/');
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-surface border-b border-hairline">
-      <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        <div
-          onClick={() => handleNav('/')}
-          className="flex items-center gap-2.5 cursor-pointer select-none"
-        >
-          <div className="w-8 h-8 rounded-md bg-brick flex items-center justify-center text-white font-bold text-lg">
-            S
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-lg tracking-tight text-ink">SKILLOKA</span>
-              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink tracking-wider">
-                DEMO
+    <>
+      <header className="sticky top-0 z-40 bg-surface border-b border-hairline">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+          <div
+            onClick={() => handleNav(isMitraArea ? '/mitra' : '/')}
+            className="flex items-center gap-3 cursor-pointer select-none"
+          >
+            <div className={`w-8 h-8 rounded-md flex items-center justify-center text-white font-bold text-lg ${isMitraArea ? 'bg-ink' : 'bg-brick'}`}>
+              {isMitraArea ? 'M' : 'S'}
+            </div>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-lg tracking-tight text-ink">SKILLOKA</span>
+                <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold tracking-wider ${isMitraArea ? 'bg-ink text-white' : 'bg-amber-500 text-ink'}`}>
+                  {isMitraArea ? 'KIOS MITRA' : 'DEMO'}
+                </span>
+              </div>
+              <span className="text-[11px] text-ink-soft hidden sm:block leading-none">
+                {isMitraArea ? 'Panel Pengelolaan Jasa & SPK' : 'Direktori & Pemesanan Jasa Lokal'}
               </span>
             </div>
-            <span className="text-[11px] text-ink-soft hidden sm:block leading-none">
-              Direktori & Pemesanan Jasa Lokal
-            </span>
+          </div>
+
+          <nav className="hidden md:flex items-center gap-1.5">
+            {navItems.map((item) => {
+              const active = isItemActive(item.path);
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => handleNav(item.path)}
+                  className={`px-3.5 py-2 text-sm font-medium rounded-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 ${
+                    active
+                      ? 'text-brick font-bold bg-paper'
+                      : 'text-ink-soft hover:text-ink hover:bg-paper'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            {isMitraArea ? (
+              <button
+                type="button"
+                onClick={() => handleNav('/')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+              >
+                <span>Beralih ke Pelanggan</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleNav('/mitra')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+              >
+                <span>Masuk Kios Mitra</span>
+              </button>
+            )}
           </div>
         </div>
+      </header>
 
-        <nav className="hidden md:flex items-center gap-1">
-          {navItems.map((item) => {
-            const isActive = currentPath === item.path || (item.path !== '/' && currentPath.startsWith(item.path));
-            return (
-              <button
-                key={item.path}
-                type="button"
-                onClick={() => handleNav(item.path)}
-                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 ${
-                  isActive
-                    ? 'text-brick font-bold bg-paper'
-                    : 'text-ink-soft hover:text-ink hover:bg-paper'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="hidden sm:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleNav('/jasa')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
-          >
-            <SearchIcon className="w-3.5 h-3.5" />
-            <span>Pilih Kecamatan</span>
-          </button>
-        </div>
-
-        <div className="flex md:hidden items-center">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Buka menu navigasi"
-            className="p-2 text-ink rounded-md hover:bg-paper focus-visible:outline-2 focus-visible:outline-brick"
-          >
-            {mobileMenuOpen ? <XIcon className="w-6 h-6" /> : <MenuIcon className="w-6 h-6" />}
-          </button>
-        </div>
-      </div>
-
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-hairline bg-surface px-4 py-3 flex flex-col gap-1 shadow-sm">
-          {navItems.map((item) => {
-            const isActive = currentPath === item.path;
-            return (
-              <button
-                key={item.path}
-                type="button"
-                onClick={() => handleNav(item.path)}
-                className={`w-full text-left px-3 py-2.5 text-base rounded-md transition-colors font-medium min-h-[44px] flex items-center ${
-                  isActive
-                    ? 'text-brick font-bold bg-paper'
-                    : 'text-ink hover:bg-paper'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-          <div className="pt-2 border-t border-hairline mt-1">
+      <nav className="fixed bottom-0 inset-x-0 z-40 bg-surface/98 backdrop-blur border-t border-hairline py-1.5 px-2 flex md:hidden items-center justify-around shadow-lg">
+        {navItems.map((item) => {
+          const active = isItemActive(item.path);
+          const IconComponent = item.icon;
+          return (
             <button
+              key={item.path}
               type="button"
-              onClick={() => handleNav('/jasa')}
-              className="w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-brick rounded-md min-h-[44px]"
+              onClick={() => handleNav(item.path)}
+              className={`flex-1 min-w-[56px] py-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+                active ? 'text-brick font-bold' : 'text-ink-soft hover:text-ink'
+              }`}
             >
-              Cari Jasa di Sekitarmu
+              <IconComponent className={`w-5 h-5 ${active ? 'text-brick' : 'text-ink-soft'}`} />
+              <span className="truncate max-w-[68px] leading-tight text-center">{item.label}</span>
+              {active && <span className="w-1 h-1 rounded-full bg-brick mt-0.5" />}
             </button>
-          </div>
-        </div>
-      )}
-    </header>
+          );
+        })}
+      </nav>
+    </>
   );
 };

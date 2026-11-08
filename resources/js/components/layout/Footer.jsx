@@ -2,8 +2,8 @@ import React from 'react';
 
 export const Footer = ({ onNavigate }) => {
   return (
-    <footer className="mt-16 bg-surface border-t border-hairline py-10 px-4 text-ink-soft">
-      <div className="max-w-5xl mx-auto flex flex-col gap-8">
+    <footer className="mt-16 bg-surface border-t border-hairline py-10 text-ink-soft">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
         <div className="flex flex-col md:flex-row justify-between items-start gap-6">
           <div className="flex flex-col gap-2 max-w-sm">
             <div className="flex items-center gap-2">

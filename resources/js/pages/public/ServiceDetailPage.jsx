@@ -39,7 +39,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto flex flex-col gap-6 animate-pulse">
+      <div className="w-full flex flex-col gap-6 animate-pulse">
         <div className="w-32 h-6 bg-hairline rounded" />
         <div className="w-full h-72 bg-hairline rounded-md" />
         <div className="w-2/3 h-8 bg-hairline rounded" />

@@ -351,11 +351,11 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <LoadingSkeleton count={4} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <LoadingSkeleton count={6} />
             </div>
           ) : services.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {services.map((service) => (
                 <ServiceCard
                   key={service.id}

@@ -69,7 +69,7 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto flex flex-col gap-4 animate-pulse">
+      <div className="max-w-5xl mx-auto w-full flex flex-col gap-4 animate-pulse">
         <div className="w-32 h-6 bg-hairline rounded" />
         <div className="w-full h-80 bg-hairline rounded-md" />
       </div>
@@ -92,7 +92,7 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
   const mapDeepLink = `https://www.google.com/maps/search/?api=1&query=${booking.destination_latitude},${booking.destination_longitude}`;
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-6">
+    <div className="max-w-5xl mx-auto w-full flex flex-col gap-6">
       <div>
         <button
           type="button"
