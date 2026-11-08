@@ -4,6 +4,7 @@ import { Button } from '../../components/common/Button';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal';
 import { ReviewModal } from '../../components/booking/ReviewModal';
 import { DisputeModal } from '../../components/booking/DisputeModal';
+import { PhotoPreviewModal } from '../../components/common/PhotoPreviewModal';
 import { useToast } from '../../context/ToastContext';
 import {
   ArrowLeftIcon,
@@ -17,6 +18,8 @@ import {
   StarIcon,
   ChatIcon,
   ShieldCheckIcon,
+  EyeIcon,
+  PhotoIcon,
 } from '../../components/common/Icons';
 import {
   fetchBookingDetail,
@@ -37,6 +40,13 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
   const [completeConfirmModal, setCompleteConfirmModal] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [disputeModalOpen, setDisputeModalOpen] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState({
+    open: false,
+    url: '',
+    title: '',
+    caption: '',
+    roleText: '',
+  });
 
   const loadBooking = async () => {
     try {
@@ -202,6 +212,147 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
           </span>
         </div>
       </div>
+
+      {((booking.media && booking.media.length > 0) || (booking.beforePhotos && booking.beforePhotos.length > 0) || (booking.afterPhotos && booking.afterPhotos.length > 0)) && (
+        <div className="bg-surface border border-hairline p-5 rounded-lg space-y-4">
+          <div className="border-b border-hairline pb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <PhotoIcon className="w-5 h-5 text-brick shrink-0" />
+              <div>
+                <h3 className="text-base font-bold text-ink">Dokumentasi & Bukti Pengerjaan Teknisi</h3>
+                <p className="text-xs text-ink-soft">Foto fisik kondisi awal dan hasil akhir pengerjaan yang diunggah teknisi di lokasi.</p>
+              </div>
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-paper border border-hairline text-ink-soft">
+              Bukti Terproteksi
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="border border-hairline p-4 space-y-3 bg-paper rounded">
+              <span className="text-xs font-bold text-ink uppercase tracking-wider block border-b border-hairline pb-2">
+                Kondisi Awal (Sebelum Perbaikan)
+              </span>
+              {((booking.media || []).filter(m => m.media_role === 'before').length > 0 || (booking.beforePhotos && booking.beforePhotos.length > 0)) ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {(booking.media || []).filter(m => m.media_role === 'before').map(item => (
+                    <div key={item.id} className="relative group border border-hairline bg-surface p-1 space-y-1 rounded overflow-hidden">
+                      <div className="relative aspect-video overflow-hidden bg-hairline/20">
+                        <img
+                          src={item.file_url || item.file_private_path}
+                          alt={item.caption || 'Kondisi Awal'}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setPhotoPreview({
+                            open: true,
+                            url: item.file_url || item.file_private_path,
+                            title: 'Foto Kondisi Awal',
+                            caption: item.caption,
+                            roleText: 'Sebelum Perbaikan',
+                          })}
+                          className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-surface font-bold text-xs gap-1"
+                        >
+                          <EyeIcon className="w-4 h-4" />
+                          Perbesar
+                        </button>
+                      </div>
+                      {item.caption && (
+                        <p className="text-[11px] text-ink line-clamp-1 px-1">{item.caption}</p>
+                      )}
+                    </div>
+                  ))}
+                  {(!(booking.media || []).some(m => m.media_role === 'before') && booking.beforePhotos) && booking.beforePhotos.map((url, idx) => (
+                    <div key={idx} className="relative group border border-hairline bg-surface p-1 space-y-1 rounded overflow-hidden">
+                      <div className="relative aspect-video overflow-hidden bg-hairline/20">
+                        <img src={url} alt="Kondisi Awal" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setPhotoPreview({
+                            open: true,
+                            url,
+                            title: 'Foto Kondisi Awal',
+                            caption: '',
+                            roleText: 'Sebelum Perbaikan',
+                          })}
+                          className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-surface font-bold text-xs gap-1"
+                        >
+                          <EyeIcon className="w-4 h-4" />
+                          Perbesar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-ink-soft italic py-4 text-center">Belum ada foto kondisi awal yang diunggah.</p>
+              )}
+            </div>
+
+            <div className="border border-hairline p-4 space-y-3 bg-paper rounded">
+              <span className="text-xs font-bold text-ink uppercase tracking-wider block border-b border-hairline pb-2">
+                Kondisi Selesai (Hasil Perbaikan)
+              </span>
+              {((booking.media || []).filter(m => m.media_role === 'after').length > 0 || (booking.afterPhotos && booking.afterPhotos.length > 0)) ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {(booking.media || []).filter(m => m.media_role === 'after').map(item => (
+                    <div key={item.id} className="relative group border border-hairline bg-surface p-1 space-y-1 rounded overflow-hidden">
+                      <div className="relative aspect-video overflow-hidden bg-hairline/20">
+                        <img
+                          src={item.file_url || item.file_private_path}
+                          alt={item.caption || 'Kondisi Selesai'}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setPhotoPreview({
+                            open: true,
+                            url: item.file_url || item.file_private_path,
+                            title: 'Foto Hasil Perbaikan',
+                            caption: item.caption,
+                            roleText: 'Setelah Selesai',
+                          })}
+                          className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-surface font-bold text-xs gap-1"
+                        >
+                          <EyeIcon className="w-4 h-4" />
+                          Perbesar
+                        </button>
+                      </div>
+                      {item.caption && (
+                        <p className="text-[11px] text-ink line-clamp-1 px-1">{item.caption}</p>
+                      )}
+                    </div>
+                  ))}
+                  {(!(booking.media || []).some(m => m.media_role === 'after') && booking.afterPhotos) && booking.afterPhotos.map((url, idx) => (
+                    <div key={idx} className="relative group border border-hairline bg-surface p-1 space-y-1 rounded overflow-hidden">
+                      <div className="relative aspect-video overflow-hidden bg-hairline/20">
+                        <img src={url} alt="Kondisi Selesai" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setPhotoPreview({
+                            open: true,
+                            url,
+                            title: 'Foto Hasil Perbaikan',
+                            caption: '',
+                            roleText: 'Setelah Selesai',
+                          })}
+                          className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-surface font-bold text-xs gap-1"
+                        >
+                          <EyeIcon className="w-4 h-4" />
+                          Perbesar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-ink-soft italic py-4 text-center">Belum ada foto hasil akhir yang diunggah.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {isAwaitingApproval && (
         <div className="p-5 bg-paper border-2 border-emerald-600 rounded-lg flex flex-col gap-4 animate-fade-in shadow-sm">
@@ -484,6 +635,15 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
         onClose={() => setDisputeModalOpen(false)}
         booking={booking}
         onSubmitSuccess={loadBooking}
+      />
+
+      <PhotoPreviewModal
+        isOpen={photoPreview.open}
+        onClose={() => setPhotoPreview(prev => ({ ...prev, open: false }))}
+        photoUrl={photoPreview.url}
+        title={photoPreview.title}
+        caption={photoPreview.caption}
+        roleText={photoPreview.roleText}
       />
     </div>
   );

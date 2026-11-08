@@ -22,6 +22,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ProviderController extends Controller
@@ -666,5 +667,47 @@ class ProviderController extends Controller
             'success' => true,
             'message' => 'Karya portofolio berhasil dihapus.',
         ]);
+    }
+
+    public function uploadBookingMedia(Request $request, $id): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+        $booking = Booking::where('provider_id', $providerId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'media_role' => 'required|string|in:before,after,evidence,change_request',
+            'caption' => 'nullable|string|max:250',
+            'file' => 'nullable|file|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'demo_url' => 'nullable|string|max:1000',
+        ]);
+
+        if (!$request->hasFile('file') && empty($validated['demo_url'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas gambar fisik atau contoh foto wajib dilampirkan.',
+            ], 422);
+        }
+
+        $privatePath = null;
+        if ($request->hasFile('file')) {
+            $privatePath = $request->file('file')->store('bookings/' . $booking->id, 'local');
+        } else {
+            $privatePath = $validated['demo_url'];
+        }
+
+        $media = BookingMedia::create([
+            'booking_id' => $booking->id,
+            'uploaded_by' => $providerId,
+            'media_role' => $validated['media_role'],
+            'file_private_path' => $privatePath,
+            'caption' => $validated['caption'] ?? null,
+            'created_at' => Carbon::now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bukti pengerjaan berhasil diunggah.',
+            'data' => $media,
+        ], 201);
     }
 }

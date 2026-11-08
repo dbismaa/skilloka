@@ -459,6 +459,29 @@ export const AdminDashboardPage = ({ onNavigate }) => {
               </p>
             </div>
 
+            {selectedDispute.booking?.media && selectedDispute.booking.media.length > 0 && (
+              <div className="p-3 bg-paper rounded border border-hairline space-y-2">
+                <span className="font-bold text-xs text-ink block">Bukti Pengerjaan Fisik Teknisi ({selectedDispute.booking.media.length} Foto):</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {selectedDispute.booking.media.map((m) => (
+                    <div key={m.id} className="border border-hairline bg-surface p-1 rounded space-y-1">
+                      <div className="aspect-video bg-hairline/20 overflow-hidden">
+                        <img
+                          src={m.file_url || m.file_private_path}
+                          alt={m.caption || 'Bukti'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="text-[10px] text-ink-soft flex items-center justify-between px-1">
+                        <span className="font-bold uppercase text-brick">{m.media_role === 'before' ? 'Sebelum' : 'Sesudah'}</span>
+                        <span className="truncate">{m.caption || '-'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <form onSubmit={handleResolveDispute} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-bold text-ink">Keputusan Administrator:</label>

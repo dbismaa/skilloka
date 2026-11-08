@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingChangeRequest;
 use App\Models\BookingItem;
+use App\Models\BookingMedia;
 use App\Models\BookingStatusLog;
 use App\Models\Conversation;
 use App\Models\Dispute;
@@ -21,6 +22,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class BuyerController extends Controller
 {
@@ -602,5 +604,42 @@ class BuyerController extends Controller
             'message' => 'Komplain resmi berhasil diajukan dan diteruskan ke administrator.',
             'data' => $dispute,
         ], 201);
+    }
+
+    public function getBookingMediaFile(Request $request, $bookingId, $mediaId)
+    {
+        $userId = (int) ($request->query('user_id')
+            ?: $request->header('X-User-Id')
+            ?: $request->header('X-Buyer-Id')
+            ?: $request->header('X-Provider-Id')
+            ?: 0);
+
+        $booking = Booking::findOrFail($bookingId);
+        $media = BookingMedia::where('booking_id', $booking->id)->findOrFail($mediaId);
+
+        $user = User::with('roles')->find($userId);
+        $isAdmin = $user && $user->hasRole('admin');
+        $isBuyer = $booking->buyer_id === $userId;
+        $isProvider = $booking->provider_id === $userId;
+
+        if (!$isAdmin && !$isBuyer && !$isProvider) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Berkas bukti pengerjaan ini bersifat privat dan hanya dapat dibuka oleh peserta transaksi atau administrator.',
+            ], 403);
+        }
+
+        if (str_starts_with($media->file_private_path, 'http://') || str_starts_with($media->file_private_path, 'https://')) {
+            return redirect()->away($media->file_private_path);
+        }
+
+        if (Storage::disk('local')->exists($media->file_private_path)) {
+            return Storage::disk('local')->response($media->file_private_path);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Berkas bukti fisik tidak ditemukan pada penyimpanan privat.',
+        ], 404);
     }
 }

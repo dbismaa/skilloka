@@ -535,17 +535,36 @@ export const createChangeRequest = async (bookingId, changeReq) => {
     return changeReq;
 };
 
-export const uploadWorkPhoto = async (bookingId, type, photoUrl) => {
-    const item = providerBookings.find(b => String(b.id) === String(bookingId));
-    if (!item) throw new Error('Pesanan tidak ditemukan.');
-
-    if (type === 'before') {
-        item.beforePhotos.push(photoUrl);
-    } else {
-        item.afterPhotos.push(photoUrl);
+export const uploadBookingMedia = async (bookingId, payload) => {
+    const isFormData = payload instanceof FormData;
+    const headers = {
+        'X-Provider-Id': getStoredProviderId(),
+        'Accept': 'application/json',
+    };
+    if (!isFormData) {
+        headers['Content-Type'] = 'application/json';
     }
 
-    return { ...item };
+    const res = await fetch(`/api/v1/provider/bookings/${bookingId}/media`, {
+        method: 'POST',
+        headers,
+        body: isFormData ? payload : JSON.stringify(payload),
+    });
+
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+        throw new Error(json.message || 'Gagal mengunggah foto bukti pengerjaan.');
+    }
+
+    return json.data;
+};
+
+export const uploadWorkPhoto = async (bookingId, type, photoUrl, caption = '') => {
+    return uploadBookingMedia(bookingId, {
+        media_role: type,
+        demo_url: photoUrl,
+        caption,
+    });
 };
 
 export const getProviderSchedule = async () => {

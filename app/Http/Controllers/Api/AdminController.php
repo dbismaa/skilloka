@@ -206,7 +206,7 @@ class AdminController extends Controller
 
     public function getBookings(Request $request): JsonResponse
     {
-        $query = Booking::with(['service', 'buyer', 'provider.baseArea', 'review']);
+        $query = Booking::with(['service', 'buyer', 'provider.baseArea', 'review', 'media']);
 
         if ($request->filled('status') && $request->query('status') !== 'all') {
             $query->where('booking_status', $request->query('status'));
@@ -222,7 +222,7 @@ class AdminController extends Controller
 
     public function getDisputes(Request $request): JsonResponse
     {
-        $query = Dispute::with(['booking.service', 'booking.buyer', 'booking.provider', 'opener', 'admin']);
+        $query = Dispute::with(['booking.service', 'booking.buyer', 'booking.provider', 'booking.media', 'opener', 'admin']);
 
         if ($request->filled('status') && $request->query('status') !== 'all') {
             $query->where('dispute_status', $request->query('status'));

@@ -50,6 +50,7 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/bookings', [BuyerController::class, 'getBookings']);
     Route::get('/bookings/{id}', [BuyerController::class, 'getBookingDetail']);
+    Route::get('/bookings/{id}/media/{mediaId}', [BuyerController::class, 'getBookingMediaFile']);
     Route::post('/bookings/{id}/accept-completion', [BuyerController::class, 'acceptBookingCompletion']);
     Route::post('/change-requests/{id}/respond', [BuyerController::class, 'respondChangeRequest']);
     Route::post('/bookings/{id}/reviews', [BuyerController::class, 'storeReview']);
@@ -71,6 +72,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/provider/bookings/{id}', [ProviderController::class, 'getBookingDetail']);
     Route::post('/provider/bookings/{id}/status', [ProviderController::class, 'updateBookingStatus']);
     Route::post('/provider/bookings/{id}/change-requests', [ProviderController::class, 'storeChangeRequest']);
+    Route::post('/provider/bookings/{id}/media', [ProviderController::class, 'uploadBookingMedia']);
 
     Route::get('/provider/services', [ProviderController::class, 'getServices']);
     Route::post('/provider/services', [ProviderController::class, 'storeService']);
