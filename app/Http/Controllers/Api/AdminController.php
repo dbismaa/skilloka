@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminAuditLog;
 use App\Models\Booking;
 use App\Models\Dispute;
+use App\Models\Notification;
 use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\User;
@@ -46,6 +47,11 @@ class AdminController extends Controller
             ->limit(8)
             ->get();
 
+        $disputes = Dispute::with(['booking.service', 'booking.buyer', 'booking.provider', 'opener', 'admin'])
+            ->latest('id')
+            ->limit(10)
+            ->get();
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -59,6 +65,7 @@ class AdminController extends Controller
                 ],
                 'pending_providers' => $pendingProviders,
                 'recent_bookings' => $recentBookings,
+                'disputes' => $disputes,
                 'audit_logs' => $auditLogs,
             ],
         ]);
@@ -247,6 +254,26 @@ class AdminController extends Controller
             'resolution_note' => $validated['resolution_note'],
             'resolved_at' => Carbon::now(),
         ]);
+
+        Notification::create([
+            'user_id' => $dispute->opened_by,
+            'event_type' => 'dispute.resolved',
+            'title' => 'Putusan Sengketa Diterbitkan',
+            'message' => 'Administrator telah menerbitkan putusan untuk sengketa pesanan #' . $dispute->booking_id . ': ' . $validated['resolution_note'],
+            'related_type' => 'booking',
+            'related_id' => $dispute->booking_id,
+        ]);
+
+        if ($dispute->booking && $dispute->booking->provider_id) {
+            Notification::create([
+                'user_id' => $dispute->booking->provider_id,
+                'event_type' => 'dispute.resolved',
+                'title' => 'Putusan Sengketa Diterbitkan',
+                'message' => 'Administrator telah memediasi sengketa pesanan #' . $dispute->booking_id . ': ' . $validated['resolution_note'],
+                'related_type' => 'booking',
+                'related_id' => $dispute->booking_id,
+            ]);
+        }
 
         AdminAuditLog::create([
             'admin_id' => $adminId,

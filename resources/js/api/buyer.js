@@ -519,22 +519,33 @@ export const submitReview = async ({ booking_id, rating, comment }) => {
       },
       body: JSON.stringify({ rating, comment }),
     });
-    if (res.ok) {
-      return true;
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Gagal mengirim ulasan');
     }
+    const json = await res.json();
+    return json.data;
   } catch (e) {
+    throw e;
   }
+};
 
-  const booking = localBookings.find((b) => b.id === Number(booking_id));
-  if (booking) {
-    booking.review = {
-      id: Date.now(),
-      rating: Number(rating),
-      comment: comment || '',
-      created_at: new Date().toISOString(),
-    };
+export const createDispute = async (bookingId, { dispute_category, description }) => {
+  const res = await fetch(`/api/v1/bookings/${bookingId}/disputes`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-User-Id': getStoredUserId(),
+      'Accept': 'application/json',
+    },
+    body: JSON.stringify({ dispute_category, description }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Gagal mengajukan komplain');
   }
-  return true;
+  const json = await res.json();
+  return json.data;
 };
 
 export const proxyOsmReverse = async (lat, lon) => {

@@ -53,6 +53,7 @@ Route::prefix('v1')->group(function () {
     Route::post('/bookings/{id}/accept-completion', [BuyerController::class, 'acceptBookingCompletion']);
     Route::post('/change-requests/{id}/respond', [BuyerController::class, 'respondChangeRequest']);
     Route::post('/bookings/{id}/reviews', [BuyerController::class, 'storeReview']);
+    Route::post('/bookings/{id}/disputes', [BuyerController::class, 'storeDispute']);
 
     Route::get('/provider/profile', [ProviderController::class, 'getProfile']);
     Route::patch('/provider/profile', [ProviderController::class, 'updateProfile']);

@@ -8,7 +8,9 @@ use App\Models\BookingChangeRequest;
 use App\Models\BookingItem;
 use App\Models\BookingStatusLog;
 use App\Models\Conversation;
+use App\Models\Dispute;
 use App\Models\Message;
+use App\Models\Notification;
 use App\Models\Offer;
 use App\Models\Review;
 use App\Models\Service;
@@ -375,6 +377,7 @@ class BuyerController extends Controller
                 'media',
                 'changeRequests.items',
                 'review',
+                'dispute.admin',
             ])
             ->findOrFail($id);
 
@@ -389,6 +392,8 @@ class BuyerController extends Controller
         $buyerId = $this->getActiveBuyerId($request);
         $booking = Booking::where('buyer_id', $buyerId)->findOrFail($id);
 
+        $prevStatus = $booking->booking_status;
+
         $booking->update([
             'booking_status' => 'completed',
             'completed_at' => Carbon::now(),
@@ -397,10 +402,19 @@ class BuyerController extends Controller
         BookingStatusLog::create([
             'booking_id' => $booking->id,
             'actor_id' => $buyerId,
-            'from_status' => $booking->getOriginal('booking_status'),
+            'from_status' => $prevStatus,
             'to_status' => 'completed',
             'note' => 'Pelanggan telah mengonfirmasi bahwa pekerjaan selesai dengan baik.',
             'created_at' => Carbon::now(),
+        ]);
+
+        Notification::create([
+            'user_id' => $booking->provider_id,
+            'event_type' => 'booking.completed',
+            'title' => 'Pekerjaan Dikonfirmasi Selesai',
+            'message' => 'Pelanggan telah mengonfirmasi bahwa pekerjaan pada pesanan #' . $booking->id . ' selesai dengan baik.',
+            'related_type' => 'booking',
+            'related_id' => $booking->id,
         ]);
 
         return response()->json([
@@ -495,10 +509,98 @@ class BuyerController extends Controller
             'created_at' => Carbon::now(),
         ]);
 
+        Notification::create([
+            'user_id' => $booking->provider_id,
+            'event_type' => 'review.created',
+            'title' => 'Ulasan Baru Diterima',
+            'message' => 'Pelanggan memberikan penilaian ' . $review->rating . ' bintang untuk pesanan #' . $booking->id,
+            'related_type' => 'booking',
+            'related_id' => $booking->id,
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => 'Ulasan berhasil disimpan.',
             'data' => $review,
+        ], 201);
+    }
+
+    public function storeDispute(Request $request, $id): JsonResponse
+    {
+        $buyerId = $this->getActiveBuyerId($request);
+        $booking = Booking::where('buyer_id', $buyerId)->findOrFail($id);
+
+        if (in_array($booking->booking_status, ['cancelled', 'disputed'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan ini tidak dapat diajukan komplain.',
+            ], 422);
+        }
+
+        if (Dispute::where('booking_id', $booking->id)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Komplain untuk pesanan ini sudah pernah diajukan.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'dispute_category' => 'required|string|in:poor_quality,technician_absent,extra_charge_dispute,additional_damage,other',
+            'description' => 'required|string|min:15|max:3000',
+        ]);
+
+        $dispute = DB::transaction(function () use ($booking, $buyerId, $validated) {
+            $prevStatus = $booking->booking_status;
+
+            $d = Dispute::create([
+                'booking_id' => $booking->id,
+                'opened_by' => $buyerId,
+                'dispute_category' => $validated['dispute_category'],
+                'description' => trim($validated['description']),
+                'dispute_status' => 'open',
+                'booking_status_before' => $prevStatus,
+                'opened_at' => Carbon::now(),
+            ]);
+
+            $booking->update(['booking_status' => 'disputed']);
+
+            BookingStatusLog::create([
+                'booking_id' => $booking->id,
+                'actor_id' => $buyerId,
+                'from_status' => $prevStatus,
+                'to_status' => 'disputed',
+                'note' => 'Pelanggan mengajukan komplain resmi: ' . $validated['dispute_category'],
+                'created_at' => Carbon::now(),
+            ]);
+
+            Notification::create([
+                'user_id' => $booking->provider_id,
+                'event_type' => 'dispute.created',
+                'title' => 'Komplain Pesanan Masuk',
+                'message' => 'Pelanggan mengajukan komplain resmi untuk pesanan #' . $booking->id . '. Kasus diteruskan ke administrator platform.',
+                'related_type' => 'booking',
+                'related_id' => $booking->id,
+            ]);
+
+            $admins = User::whereHas('roles', fn($q) => $q->where('code', 'admin'))->get();
+            foreach ($admins as $admin) {
+                Notification::create([
+                    'user_id' => $admin->id,
+                    'event_type' => 'dispute.created',
+                    'title' => 'Tiket Sengketa Baru Masuk',
+                    'message' => 'Sengketa baru diajukan untuk pesanan #' . $booking->id,
+                    'related_type' => 'booking',
+                    'related_id' => $booking->id,
+                ]);
+            }
+
+            return $d;
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Komplain resmi berhasil diajukan dan diteruskan ke administrator.',
+            'data' => $dispute,
         ], 201);
     }
 }

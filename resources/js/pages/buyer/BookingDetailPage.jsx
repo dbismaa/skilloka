@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { BookingTimeline } from '../../components/transaction/BookingTimeline';
 import { Button } from '../../components/common/Button';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal';
+import { ReviewModal } from '../../components/booking/ReviewModal';
+import { DisputeModal } from '../../components/booking/DisputeModal';
 import { useToast } from '../../context/ToastContext';
 import {
   ArrowLeftIcon,
@@ -12,8 +14,16 @@ import {
   AlertCircleIcon,
   PhoneIcon,
   ClockIcon,
+  StarIcon,
+  ChatIcon,
+  ShieldCheckIcon,
 } from '../../components/common/Icons';
-import { fetchBookingDetail, respondChangeRequest } from '../../api/buyer';
+import {
+  fetchBookingDetail,
+  respondChangeRequest,
+  acceptBookingCompletion,
+} from '../../api/buyer';
+import { startConversation } from '../../api/chat';
 import { formatRupiah, formatDateTimeWib, messages } from '../../messages';
 
 export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
@@ -24,28 +34,23 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
   const [actionLoading, setActionLoading] = useState(false);
   const [changeConfirmModal, setChangeConfirmModal] = useState(false);
   const [changeActionType, setChangeActionType] = useState('approve');
+  const [completeConfirmModal, setCompleteConfirmModal] = useState(false);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [disputeModalOpen, setDisputeModalOpen] = useState(false);
+
+  const loadBooking = async () => {
+    try {
+      const data = await fetchBookingDetail(bookingId);
+      setBooking(data);
+    } catch (err) {
+      setErrorMsg(err.message || 'Pesanan tidak ditemukan.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    let isMounted = true;
-    const load = async () => {
-      setLoading(true);
-      try {
-        const data = await fetchBookingDetail(bookingId);
-        if (isMounted) {
-          setBooking(data);
-          setLoading(false);
-        }
-      } catch (err) {
-        if (isMounted) {
-          setErrorMsg(err.message || 'Pesanan tidak ditemukan.');
-          setLoading(false);
-        }
-      }
-    };
-    load();
-    return () => {
-      isMounted = false;
-    };
+    loadBooking();
   }, [bookingId]);
 
   const handleChangeRequestResponse = async () => {
@@ -64,6 +69,35 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
       toast.error(err.message || 'Gagal memproses persetujuan perubahan biaya.');
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleAcceptCompletion = async () => {
+    setCompleteConfirmModal(false);
+    setActionLoading(true);
+    try {
+      await acceptBookingCompletion(booking.id);
+      toast.success('Pekerjaan berhasil dikonfirmasi selesai! Silakan berikan penilaian hasil servis.');
+      await loadBooking();
+      setReviewModalOpen(true);
+    } catch (err) {
+      toast.error(err.message || 'Gagal mengonfirmasi penyelesaian pekerjaan.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleChatWithProvider = async () => {
+    if (!booking) return;
+    try {
+      const conv = await startConversation({ service_id: booking.service_id });
+      if (onNavigate) {
+        onNavigate(`/pesan/${conv.conversation_id}`);
+      }
+    } catch (e) {
+      if (onNavigate) {
+        onNavigate('/pesan');
+      }
     }
   };
 
@@ -87,20 +121,34 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
     );
   }
 
-  const isOnsite = booking.service_mode_snapshot === 'onsite';
+  const currentStatus = booking.booking_status || booking.status;
+  const isAwaitingApproval = currentStatus === 'awaiting_buyer_approval';
+  const isCompleted = currentStatus === 'completed';
+  const isDisputed = currentStatus === 'disputed';
+  const hasReview = Boolean(booking.review);
+  const isOnsite = (booking.service_mode_snapshot || booking.service?.service_mode) === 'onsite';
   const hasChangeRequest = booking.change_request && booking.change_request.status === 'pending';
-  const mapDeepLink = `https://www.google.com/maps/search/?api=1&query=${booking.destination_latitude},${booking.destination_longitude}`;
+  const mapDeepLink = `https://www.google.com/maps/search/?api=1&query=${booking.destination_latitude || -6.6015},${booking.destination_longitude || 106.8052}`;
 
   return (
     <div className="max-w-5xl mx-auto w-full flex flex-col gap-6">
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => onNavigate && onNavigate('/')}
+          onClick={() => onNavigate && onNavigate('/pesanan')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          <span>Kembali ke Beranda</span>
+          <span>Kembali ke Buku Pesanan</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleChatWithProvider}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+        >
+          <ChatIcon className="w-4 h-4" />
+          <span>Hubungi Teknisi di Obrolan</span>
         </button>
       </div>
 
@@ -109,12 +157,26 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
           <span className="text-xs font-bold uppercase tracking-wider text-brick">
             RINCIAN & PELACAKAN PESANAN
           </span>
-          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink">
-            DEMO
+          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+            isCompleted
+              ? 'bg-emerald-100 text-emerald-800'
+              : isDisputed
+              ? 'bg-brick text-white'
+              : isAwaitingApproval
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-paper border border-hairline text-ink'
+          }`}>
+            {isCompleted
+              ? 'SELESAI RESMI'
+              : isDisputed
+              ? 'DALAM SENGKETA'
+              : isAwaitingApproval
+              ? 'MENUNGGU PERSETUJUAN ANDA'
+              : 'AKTIF BERJALAN'}
           </span>
         </div>
         <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-          Pesanan #{booking.booking_code}
+          Pesanan #{booking.booking_code || booking.id}
         </h1>
         <p className="text-xs text-ink-soft">
           Kontrak mikro kesepakatan kerja resmi yang dilindungi sistem SKILLOKA.
@@ -124,22 +186,162 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
       <div className="p-4 bg-surface border border-hairline rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col">
           <span className="text-xs text-ink-soft font-semibold">Layanan Dipesan:</span>
-          <span className="text-base font-bold text-ink">{booking.service_title}</span>
-          <span className="text-xs text-ink-soft">
-            Teknisi: <b className="text-ink">{booking.provider.display_name}</b> ({booking.provider.phone})
+          <span className="text-base font-bold text-ink">{booking.service_title || booking.service?.title}</span>
+          <span className="text-xs text-ink-soft mt-0.5">
+            Teknisi: <b className="text-ink">{booking.provider?.display_name}</b> ({booking.provider?.phone || 'Aktif'})
           </span>
         </div>
 
         <div className="flex flex-col sm:items-end">
           <span className="text-[11px] text-ink-soft uppercase tracking-wider">Total Tagihan Saat Ini</span>
           <span className="text-xl font-bold text-brick tabular-nums">
-            {formatRupiah(booking.current_amount)}
+            {formatRupiah(booking.current_amount || booking.total_amount)}
           </span>
           <span className="text-[11px] text-ink-soft">
             Dibayar tunai/transfer langsung ke mitra
           </span>
         </div>
       </div>
+
+      {isAwaitingApproval && (
+        <div className="p-5 bg-paper border-2 border-emerald-600 rounded-lg flex flex-col gap-4 animate-fade-in shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 font-bold">
+              <CheckIcon className="w-5 h-5" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                PEKERJAAN DINYATAKAN SELESAI OLEH TEKNISI
+              </span>
+              <h3 className="text-base font-bold text-ink">
+                Pemeriksaan Hasil Kerja & Konfirmasi Pembayaran
+              </h3>
+              <p className="text-xs text-ink-soft leading-relaxed">
+                Teknisi telah menyelesaikan perbaikan di lokasi. Silakan uji coba fungsi mesin/perangkat bersama teknisi. Jika semua berfungsi baik, konfirmasi penyelesaian untuk menerbitkan bukti transaksi dan ulasan.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-hairline">
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={actionLoading}
+              onClick={() => setDisputeModalOpen(true)}
+            >
+              <AlertCircleIcon className="w-4 h-4" />
+              <span>Ada Masalah? Buka Komplain</span>
+            </Button>
+
+            <Button
+              variant="primary"
+              size="md"
+              disabled={actionLoading}
+              onClick={() => setCompleteConfirmModal(true)}
+              className="bg-emerald-700 hover:bg-emerald-800 text-white"
+            >
+              <CheckIcon className="w-4 h-4 text-white" />
+              <span>Konfirmasi Selesai & Beri Nilai</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {isDisputed && (
+        <div className="p-5 bg-brick/5 border-2 border-brick rounded-lg flex flex-col gap-3 animate-fade-in">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-full bg-brick text-white flex items-center justify-center shrink-0 font-bold">
+              !
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs font-bold uppercase tracking-wider text-brick">
+                TIKET SENGKETA / KOMPLAIN AKTIF
+              </span>
+              <h3 className="text-base font-bold text-ink mt-0.5">
+                Pesanan Ini Sedang Ditangani Administrator Platform
+              </h3>
+              <p className="text-xs text-ink-soft leading-relaxed mt-1">
+                Kategori: <b className="text-ink">{booking.dispute?.dispute_category || 'Ketidaksesuaian Pekerjaan'}</b>
+              </p>
+              <p className="text-xs text-ink mt-1 bg-surface p-3 rounded border border-hairline">
+                "{booking.dispute?.description || 'Kronologi sengketa tercatat di sistem.'}"
+              </p>
+              {booking.dispute?.resolution_note && (
+                <div className="mt-2 p-3 rounded bg-paper border border-hairline text-xs">
+                  <span className="font-bold text-brick block">Putusan Administrator:</span>
+                  <span className="text-ink mt-0.5 block">{booking.dispute.resolution_note}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isCompleted && (
+        <div className="p-5 bg-surface border border-hairline rounded-lg flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3 border-b border-hairline pb-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheckIcon className="w-5 h-5 text-emerald-600" />
+              <span className="text-sm font-bold text-ink">Penilaian & Ulasan Pekerjaan</span>
+            </div>
+            {!hasReview && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setReviewModalOpen(true)}
+              >
+                Tulis Ulasan Sekarang
+              </Button>
+            )}
+          </div>
+
+          {hasReview ? (
+            <div className="p-4 bg-paper/60 border border-hairline rounded-md flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <StarIcon
+                      key={s}
+                      className={`w-4 h-4 ${
+                        s <= booking.review.rating
+                          ? 'text-amber-500 fill-amber-500'
+                          : 'text-hairline'
+                      }`}
+                      filled={s <= booking.review.rating}
+                    />
+                  ))}
+                  <span className="text-xs font-bold text-ink ml-1.5 tabular-nums">
+                    {booking.review.rating} / 5
+                  </span>
+                </div>
+                <span className="text-[10px] text-ink-soft tabular-nums">
+                  {formatDateTimeWib(booking.review.created_at)}
+                </span>
+              </div>
+              <p className="text-xs text-ink leading-relaxed italic mt-1">
+                "{booking.review.comment || 'Pekerjaan diselesaikan dengan baik sesuai kesepakatan.'}"
+              </p>
+              <div className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 mt-1">
+                <CheckIcon className="w-3.5 h-3.5" /> Ulasan Resmi Terverifikasi Booking
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 bg-paper/40 border border-dashed border-hairline rounded-md text-center py-6">
+              <p className="text-xs font-bold text-ink">Belum Memberikan Ulasan</p>
+              <p className="text-[11px] text-ink-soft max-w-sm mx-auto mt-1 mb-3">
+                Bantu mitra membangun reputasi dan bantu pelanggan lain memilih penyedia terpercaya dengan ulasan jujur Anda.
+              </p>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setReviewModalOpen(true)}
+              >
+                Beri Bintang 1-5 & Ulasan
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       {hasChangeRequest && (
         <div className="p-5 bg-paper border-2 border-turmeric rounded-md flex flex-col gap-4">
@@ -216,8 +418,8 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
               <span className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
                 Lokasi Pelaksanaan (Dibuka Resmi Karena Pesanan Confirmed)
               </span>
-              <span className="text-sm font-semibold text-ink">{booking.address_snapshot}</span>
-              <span className="text-xs text-ink-soft">Patokan: {booking.access_notes}</span>
+              <span className="text-sm font-semibold text-ink">{booking.address_snapshot || 'Alamat Terdaftar Pelanggan'}</span>
+              <span className="text-xs text-ink-soft">Patokan: {booking.access_notes || 'Sesuai titik koordinat GPS'}</span>
             </div>
           </div>
 
@@ -258,6 +460,30 @@ export const BookingDetailPage = ({ bookingId = 701, onNavigate }) => {
         cancelLabel="Batal"
         onConfirm={handleChangeRequestResponse}
         onCancel={() => setChangeConfirmModal(false)}
+      />
+
+      <ConfirmationModal
+        isOpen={completeConfirmModal}
+        title="Konfirmasi Pekerjaan Selesai"
+        message="Apakah Anda memastikan bahwa teknisi telah menyelesaikan perbaikan dengan baik dan kondisi peralatan telah diperiksa secara memuaskan?"
+        confirmLabel="Ya, Pekerjaan Selesai"
+        cancelLabel="Periksa Lagi"
+        onConfirm={handleAcceptCompletion}
+        onCancel={() => setCompleteConfirmModal(false)}
+      />
+
+      <ReviewModal
+        isOpen={reviewModalOpen}
+        onClose={() => setReviewModalOpen(false)}
+        booking={booking}
+        onSubmitSuccess={loadBooking}
+      />
+
+      <DisputeModal
+        isOpen={disputeModalOpen}
+        onClose={() => setDisputeModalOpen(false)}
+        booking={booking}
+        onSubmitSuccess={loadBooking}
       />
     </div>
   );
