@@ -4,8 +4,9 @@ import { StatusPill } from '../../components/common/StatusPill';
 import { Button } from '../../components/common/Button';
 import { ServiceCoverageMap } from '../../components/map/ServiceCoverageMap';
 import { WorkshopLocationMap } from '../../components/map/WorkshopLocationMap';
-import { StarIcon, MapPinIcon, ClockIcon, ArrowLeftIcon, InfoIcon } from '../../components/common/Icons';
+import { StarIcon, MapPinIcon, ClockIcon, ArrowLeftIcon, InfoIcon, ChatIcon } from '../../components/common/Icons';
 import { fetchServiceDetail } from '../../api/catalog';
+import { startConversation } from '../../api/chat';
 import { formatRupiah, formatDateTimeWib, serviceModeLabels, messages } from '../../messages';
 
 export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
@@ -70,6 +71,21 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
   const handleInquiryClick = () => {
     if (onNavigate) {
       onNavigate(`/jasa/${service.id}/tanya`);
+    }
+  };
+
+  const handleChatClick = async () => {
+    try {
+      const res = await startConversation({ service_id: service.id });
+      if (onNavigate && res && res.conversation_id) {
+        onNavigate(`/pesan/${res.conversation_id}`);
+      } else if (onNavigate) {
+        onNavigate('/pesan');
+      }
+    } catch (err) {
+      if (onNavigate) {
+        onNavigate('/pesan');
+      }
     }
   };
 
@@ -248,6 +264,16 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
               Tanyakan Layanan
             </Button>
 
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={handleChatClick}
+              className="w-full flex items-center justify-center gap-1.5"
+            >
+              <ChatIcon className="w-4 h-4" />
+              <span>Obrolan / Kirim Pesan</span>
+            </Button>
+
             <div className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft">
               {messages.disclaimer.payment}
             </div>
@@ -255,22 +281,34 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
         </aside>
       </div>
 
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-hairline p-3 px-4 flex items-center justify-between gap-3 shadow-lg">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-hairline p-3 px-4 flex items-center justify-between gap-2 shadow-lg">
         <div className="flex flex-col">
           <span className="text-[10px] text-ink-soft uppercase tracking-wider">Mulai dari</span>
-          <span className="text-lg font-bold text-ink tabular-nums leading-tight">
+          <span className="text-base font-bold text-ink tabular-nums leading-tight">
             {formatRupiah(service.base_price)}
           </span>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          onClick={handleInquiryClick}
-          className="flex-1 max-w-[200px]"
-        >
-          Tanyakan Layanan
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleChatClick}
+            className="p-2"
+            title="Kirim Pesan"
+          >
+            <ChatIcon className="w-4 h-4" />
+          </Button>
+
+          <Button
+            variant="primary"
+            size="md"
+            onClick={handleInquiryClick}
+            className="whitespace-nowrap"
+          >
+            Tanya Layanan
+          </Button>
+        </div>
       </div>
     </div>
   );

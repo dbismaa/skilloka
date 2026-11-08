@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { AuthModal } from '../auth/AuthModal';
+import {
+  fetchNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from '../../api/chat';
 import { 
   HomeIcon, 
   SearchIcon, 
@@ -10,7 +15,9 @@ import {
   StoreIcon, 
   ChatIcon, 
   ClipboardIcon, 
-  CalendarIcon 
+  CalendarIcon,
+  BellIcon,
+  CheckIcon,
 } from '../common/Icons';
 
 export const Navbar = ({ currentPath = '/', onNavigate }) => {
@@ -19,20 +26,25 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
   const isMitraArea = currentPath.startsWith('/mitra');
   const isAdminArea = currentPath.startsWith('/admin');
 
+  const [notifications, setNotifications] = useState([]);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
+
   const buyerNavItems = [
     { label: 'Beranda', path: '/', icon: HomeIcon },
     { label: 'Cari Jasa', path: '/jasa', icon: SearchIcon },
-    { label: 'Buku Alamat', path: '/alamat', icon: MapPinIcon },
+    { label: 'Pesan', path: '/pesan', icon: ChatIcon },
     { label: 'Pesanan', path: '/pesanan', icon: ReceiptIcon },
-    { label: 'Cara Kerja', path: '/cara-kerja', icon: InfoIcon },
+    { label: 'Alamat', path: '/alamat', icon: MapPinIcon },
   ];
 
   const providerNavItems = [
     { label: 'Ringkasan', path: '/mitra', icon: StoreIcon },
-    { label: 'Antrean Tanya', path: '/mitra/permintaan-langsung', icon: ChatIcon },
-    { label: 'Pesanan Kerja', path: '/mitra/pesanan', icon: ClipboardIcon },
-    { label: 'Jadwal & Cuti', path: '/mitra/jadwal', icon: CalendarIcon },
-    { label: 'Wilayah Layanan', path: '/mitra/wilayah-layanan', icon: MapPinIcon },
+    { label: 'Pesan', path: '/mitra/pesan', icon: ChatIcon },
+    { label: 'Pertanyaan', path: '/mitra/permintaan-langsung', icon: ChatIcon },
+    { label: 'Pesanan', path: '/mitra/pesanan', icon: ClipboardIcon },
+    { label: 'Jadwal', path: '/mitra/jadwal', icon: CalendarIcon },
   ];
 
   const adminNavItems = [
@@ -42,6 +54,33 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
   ];
 
   const navItems = isAdminArea ? adminNavItems : isMitraArea ? providerNavItems : buyerNavItems;
+
+  const loadNotifs = async () => {
+    try {
+      const res = await fetchNotifications();
+      if (res && res.data) {
+        setNotifications(res.data);
+        setUnreadNotifCount(res.unread_count || 0);
+      }
+    } catch (e) {
+    }
+  };
+
+  useEffect(() => {
+    loadNotifs();
+    const interval = setInterval(loadNotifs, 10000);
+    return () => clearInterval(interval);
+  }, [user]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleNav = (path) => {
     if (onNavigate) {
@@ -55,8 +94,35 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
     if (path === '/') return currentPath === '/';
     if (path === '/mitra') return currentPath === '/mitra' || currentPath === '/mitra/ringkasan';
     if (path === '/pesanan') return currentPath === '/pesanan' || currentPath.startsWith('/pesanan/');
+    if (path === '/pesan') return currentPath === '/pesan' || currentPath.startsWith('/pesan/');
+    if (path === '/mitra/pesan') return currentPath === '/mitra/pesan' || currentPath.startsWith('/mitra/pesan/');
     if (path === '/admin') return currentPath.startsWith('/admin');
     return currentPath === path || currentPath.startsWith(path + '/');
+  };
+
+  const handleNotifClick = async (notif) => {
+    await markNotificationRead(notif.id);
+    setUnreadNotifCount((prev) => Math.max(0, prev - 1));
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+    );
+    setNotifOpen(false);
+
+    if (notif.related_type === 'conversation') {
+      handleNav(isMitraArea ? `/mitra/pesan` : `/pesan`);
+    } else if (notif.related_type === 'booking') {
+      handleNav(isMitraArea ? `/mitra/pesanan` : `/pesanan`);
+    } else if (notif.related_type === 'inquiry') {
+      handleNav(isMitraArea ? `/mitra/permintaan-langsung` : `/pesanan`);
+    } else {
+      handleNav(isMitraArea ? `/mitra` : `/`);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    await markAllNotificationsRead();
+    setUnreadNotifCount(0);
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
   };
 
   const getInitial = () => {
@@ -73,7 +139,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
 
   const getSubtitle = () => {
     if (isAdminArea) return 'Pusat Kendali & Moderasi Platform';
-    if (isMitraArea) return 'Panel Pengelolaan Jasa & SPK';
+    if (isMitraArea) return 'Panel Pengelolaan Kios Jasa';
     return 'Direktori & Pemesanan Jasa Lokal';
   };
 
@@ -87,23 +153,25 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
             onClick={() => handleNav(isAdminArea ? '/admin' : isMitraArea ? '/mitra' : '/')}
             className="flex items-center gap-3 cursor-pointer select-none"
           >
-            <div className={`w-8 h-8 rounded-md flex items-center justify-center text-white font-bold text-lg ${isAdminArea || isMitraArea ? 'bg-ink' : 'bg-brick'}`}>
+            <div className="w-10 h-10 rounded-lg bg-brick flex items-center justify-center text-white font-black text-lg tracking-wider shadow-sm">
               {getInitial()}
             </div>
-            <div className="flex flex-col">
+            <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-lg tracking-tight text-ink">SKILLOKA</span>
-                <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold tracking-wider ${isAdminArea || isMitraArea ? 'bg-ink text-white' : 'bg-amber-500 text-ink'}`}>
+                <span className="font-bold text-lg tracking-tight text-ink font-serif">
+                  SKILLOKA
+                </span>
+                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-hairline text-ink-soft border border-hairline">
                   {getBadgeText()}
                 </span>
               </div>
-              <span className="text-[11px] text-ink-soft hidden sm:block leading-none">
+              <p className="text-[11px] text-ink-soft hidden sm:block leading-none mt-0.5">
                 {getSubtitle()}
-              </span>
+              </p>
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-1.5">
+          <nav className="hidden md:flex items-center gap-1">
             {navItems.map((item) => {
               const active = isItemActive(item.path);
               return (
@@ -124,6 +192,68 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
           </nav>
 
           <div className="flex items-center gap-2">
+            <div className="relative" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => setNotifOpen(!notifOpen)}
+                className="relative p-2 text-ink-soft hover:text-ink hover:bg-paper rounded-md border border-hairline transition-colors"
+                title="Pemberitahuan"
+              >
+                <BellIcon className="w-4 h-4" />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-brick text-white text-[9px] font-bold rounded-full flex items-center justify-center tabular-nums">
+                    {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface border border-hairline rounded-lg shadow-xl overflow-hidden z-50 animate-fade-in">
+                  <div className="p-3 border-b border-hairline bg-paper/60 flex items-center justify-between">
+                    <span className="text-xs font-bold text-ink">Pemberitahuan</span>
+                    {unreadNotifCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="text-[11px] text-brick hover:underline font-semibold"
+                      >
+                        Tandai Semua Dibaca
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto divide-y divide-hairline">
+                    {notifications.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-ink-soft">
+                        Tidak ada pemberitahuan baru.
+                      </div>
+                    ) : (
+                      notifications.map((notif) => (
+                        <div
+                          key={notif.id}
+                          onClick={() => handleNotifClick(notif)}
+                          className={`p-3 text-left cursor-pointer transition-colors ${
+                            notif.is_read ? 'bg-surface hover:bg-paper/40 opacity-70' : 'bg-paper/70 hover:bg-paper'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-ink truncate">
+                              {notif.title}
+                            </span>
+                            {!notif.is_read && (
+                              <span className="w-2 h-2 rounded-full bg-brick shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-xs text-ink-soft mt-0.5 line-clamp-2">
+                            {notif.message}
+                          </p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => openAuthModal('demo')}

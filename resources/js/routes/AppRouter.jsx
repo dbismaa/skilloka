@@ -17,6 +17,7 @@ import { ProviderBookingDetailPage } from '../pages/provider/ProviderBookingDeta
 import { ProviderSchedulePage } from '../pages/provider/ProviderSchedulePage';
 import { ProviderCoveragePage } from '../pages/provider/ProviderCoveragePage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
+import { ChatPage } from '../components/chat/ChatPage';
 
 export const AppRouter = () => {
   const [currentPath, setCurrentPath] = useState(window.location.pathname || '/');
@@ -87,6 +88,16 @@ export const AppRouter = () => {
 
     if (currentPath === '/pesanan') {
       return <BuyerBookingsPage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/pesan' || currentPath.startsWith('/pesan/')) {
+      const convId = currentPath.startsWith('/pesan/') ? parseInt(currentPath.replace('/pesan/', ''), 10) : null;
+      return <ChatPage onNavigate={navigate} initialConversationId={convId} />;
+    }
+
+    if (currentPath === '/mitra/pesan' || currentPath.startsWith('/mitra/pesan/')) {
+      const convId = currentPath.startsWith('/mitra/pesan/') ? parseInt(currentPath.replace('/mitra/pesan/', ''), 10) : null;
+      return <ChatPage onNavigate={navigate} initialConversationId={convId} />;
     }
 
     if (currentPath.startsWith('/pesanan/')) {

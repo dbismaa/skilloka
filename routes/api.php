@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BuyerController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OsmProxyController;
 use App\Http\Controllers\Api\ProviderController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +25,16 @@ Route::prefix('v1')->group(function () {
     Route::get('/providers/{id}', [CatalogController::class, 'providerDetail']);
 
     Route::get('/osm/reverse', [OsmProxyController::class, 'reverse']);
+
+    Route::get('/conversations', [ChatController::class, 'index']);
+    Route::post('/conversations', [ChatController::class, 'start']);
+    Route::get('/conversations/{id}', [ChatController::class, 'show']);
+    Route::post('/conversations/{id}/messages', [ChatController::class, 'sendMessage']);
+    Route::patch('/conversations/{id}/read', [ChatController::class, 'markAsRead']);
+
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 
     Route::get('/me/addresses', [BuyerController::class, 'getAddresses']);
     Route::post('/me/addresses', [BuyerController::class, 'storeAddress']);
