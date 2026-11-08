@@ -1,0 +1,53 @@
+<?php
+
+use App\Http\Controllers\Api\BuyerController;
+use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\OsmProxyController;
+use App\Http\Controllers\Api\ProviderController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function () {
+    Route::get('/home', [CatalogController::class, 'home']);
+    Route::get('/categories', [CatalogController::class, 'categories']);
+    Route::get('/areas', [CatalogController::class, 'areas']);
+    Route::get('/services', [CatalogController::class, 'services']);
+    Route::get('/services/{id}', [CatalogController::class, 'serviceDetail']);
+    Route::get('/providers/{id}', [CatalogController::class, 'providerDetail']);
+
+    Route::get('/osm/reverse', [OsmProxyController::class, 'reverse']);
+
+    Route::get('/me/addresses', [BuyerController::class, 'getAddresses']);
+    Route::post('/me/addresses', [BuyerController::class, 'storeAddress']);
+    Route::patch('/me/addresses/{id}', [BuyerController::class, 'updateAddress']);
+    Route::delete('/me/addresses/{id}', [BuyerController::class, 'deleteAddress']);
+
+    Route::get('/inquiries', [BuyerController::class, 'getInquiries']);
+    Route::post('/inquiries', [BuyerController::class, 'storeInquiry']);
+    Route::get('/inquiries/{id}', [BuyerController::class, 'getInquiryDetail']);
+    Route::get('/offers/{id}', [BuyerController::class, 'getOfferDetail']);
+    Route::post('/offers/{id}/accept', [BuyerController::class, 'acceptOffer']);
+    Route::post('/offers/{id}/decline', [BuyerController::class, 'declineOffer']);
+
+    Route::get('/bookings', [BuyerController::class, 'getBookings']);
+    Route::get('/bookings/{id}', [BuyerController::class, 'getBookingDetail']);
+    Route::post('/bookings/{id}/accept-completion', [BuyerController::class, 'acceptBookingCompletion']);
+    Route::post('/change-requests/{id}/respond', [BuyerController::class, 'respondChangeRequest']);
+    Route::post('/bookings/{id}/reviews', [BuyerController::class, 'storeReview']);
+
+    Route::get('/provider/profile', [ProviderController::class, 'getProfile']);
+    Route::patch('/provider/profile', [ProviderController::class, 'updateProfile']);
+    Route::patch('/provider/availability', [ProviderController::class, 'toggleAvailability']);
+    Route::put('/provider/service-areas', [ProviderController::class, 'updateServiceAreas']);
+    Route::put('/provider/weekly-schedules', [ProviderController::class, 'updateWeeklySchedules']);
+    Route::post('/provider/unavailabilities', [ProviderController::class, 'storeUnavailability']);
+    Route::delete('/provider/unavailabilities/{id}', [ProviderController::class, 'deleteUnavailability']);
+
+    Route::get('/provider/inquiries', [ProviderController::class, 'getInquiries']);
+    Route::get('/provider/inquiries/{id}', [ProviderController::class, 'getInquiryDetail']);
+    Route::post('/provider/inquiries/{id}/offers', [ProviderController::class, 'storeOffer']);
+
+    Route::get('/provider/bookings', [ProviderController::class, 'getBookings']);
+    Route::get('/provider/bookings/{id}', [ProviderController::class, 'getBookingDetail']);
+    Route::post('/provider/bookings/{id}/status', [ProviderController::class, 'updateBookingStatus']);
+    Route::post('/provider/bookings/{id}/change-requests', [ProviderController::class, 'storeChangeRequest']);
+});

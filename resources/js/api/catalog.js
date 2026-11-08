@@ -1,29 +1,62 @@
 import { mockAreas, mockCategories, mockServices } from './mockData';
 
 export const fetchAreas = async () => {
-  await new Promise((resolve) => setTimeout(resolve, 80));
+  try {
+    const res = await fetch('/api/v1/areas?area_type=district');
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data && json.data.length > 0) {
+        return json.data;
+      }
+    }
+  } catch (e) {
+  }
   return mockAreas;
 };
 
 export const fetchCategories = async () => {
-  await new Promise((resolve) => setTimeout(resolve, 80));
+  try {
+    const res = await fetch('/api/v1/categories');
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data && json.data.length > 0) {
+        return json.data;
+      }
+    }
+  } catch (e) {
+  }
   return mockCategories;
 };
 
 export const fetchServices = async ({ keyword = '', category_id = '', area_id = '', service_mode = '' } = {}) => {
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  try {
+    const params = new URLSearchParams();
+    if (keyword) params.append('q', keyword);
+    if (category_id && category_id !== 'all') params.append('category_id', category_id);
+    if (area_id && area_id !== 'all') params.append('area_id', area_id);
+    if (service_mode && service_mode !== 'all') params.append('mode', service_mode);
+
+    const res = await fetch(`/api/v1/services?${params.toString()}`);
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data) {
+        const items = Array.isArray(json.data) ? json.data : json.data.data;
+        if (items && items.length > 0) {
+          return items;
+        }
+      }
+    }
+  } catch (e) {
+  }
 
   let results = [...mockServices];
-
-  if (category_id) {
+  if (category_id && category_id !== 'all') {
     results = results.filter((s) => s.category_id === Number(category_id));
   }
-
-  if (service_mode) {
+  if (service_mode && service_mode !== 'all') {
     results = results.filter((s) => s.service_mode === service_mode);
   }
-
-  if (area_id) {
+  if (area_id && area_id !== 'all') {
     const selectedArea = mockAreas.find((a) => a.id === Number(area_id));
     if (selectedArea) {
       results = results.filter((s) => {
@@ -37,23 +70,31 @@ export const fetchServices = async ({ keyword = '', category_id = '', area_id = 
       });
     }
   }
-
   if (keyword.trim()) {
     const q = keyword.toLowerCase().trim();
     results = results.filter((s) => {
       const matchTitle = s.title.toLowerCase().includes(q);
       const matchDesc = s.description.toLowerCase().includes(q);
-      const matchCategory = s.category_name.toLowerCase().includes(q);
-      const matchProvider = s.provider.display_name.toLowerCase().includes(q);
+      const matchCategory = (s.category_name || '').toLowerCase().includes(q);
+      const matchProvider = (s.provider?.display_name || '').toLowerCase().includes(q);
       return matchTitle || matchDesc || matchCategory || matchProvider;
     });
   }
-
   return results;
 };
 
 export const fetchServiceDetail = async (id) => {
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  try {
+    const res = await fetch(`/api/v1/services/${id}`);
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data) {
+        return json.data;
+      }
+    }
+  } catch (e) {
+  }
+
   const service = mockServices.find((s) => s.id === Number(id));
   if (!service) {
     throw new Error('Layanan tidak ditemukan.');
@@ -62,7 +103,17 @@ export const fetchServiceDetail = async (id) => {
 };
 
 export const fetchProviderDetail = async (id) => {
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  try {
+    const res = await fetch(`/api/v1/providers/${id}`);
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data) {
+        return json.data;
+      }
+    }
+  } catch (e) {
+  }
+
   const serviceWithProvider = mockServices.find((s) => s.provider && s.provider.id === Number(id));
   if (!serviceWithProvider) {
     throw new Error('Penyedia tidak ditemukan.');

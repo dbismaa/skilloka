@@ -1,150 +1,92 @@
 import { mockInquiries, mockOffers, mockBookings } from './mockData';
 
 let providerProfile = {
-    id: 'prov-001',
-    name: 'Pak Joko Dinamo & Servis AC',
+    id: 2,
+    name: 'Bengkel Servis Dinamo & Elektronik Pak Joko',
     ownerName: 'Joko Prasetyo',
-    phone: '0812-3456-7890',
-    category: 'Perbaikan Rumah & Alat',
-    district: 'Klojen, Kota Malang',
-    address: 'Jl. Basuki Rahmat No. 42 (Pangkalan Pusat)',
+    phone: '0812-9876-5432',
+    category: 'Elektronik Rumah Tangga',
+    district: 'Bogor Tengah',
+    address: 'Jl. Suryakencana No. 128, Bogor Tengah',
     isAvailable: true,
     onboardingStatus: 'approved',
-    ratingAvg: 4.9,
-    reviewCount: 38,
-    badges: ['Kontak Terverifikasi', 'Identitas Diperiksa', 'Keahlian Dinilai']
+    ratingAvg: 5.0,
+    reviewCount: 1,
+    badges: ['Kontak Terverifikasi', 'Identitas Diperiksa', 'Keahlian Terdaftar']
 };
 
 let providerInquiries = [
     {
-        id: 'inq-001',
+        id: 1,
         buyerName: 'Ahmad Fauzi',
-        buyerPhone: '0813-9876-5432',
-        serviceTitle: 'Servis AC Split 1 PK Cuci & Cek Tekanan Freon',
+        buyerPhone: '0812-3456-7890',
+        serviceTitle: 'Servis Mesin Cuci 1 & 2 Tabung Panggilan',
         mode: 'onsite',
-        district: 'Sukun, Kota Malang',
-        distanceEstimate: '3.2 km dari pangkalan',
-        problemDescription: 'AC di ruang tamu kurang dingin setelah dinyalakan 1 jam, ada bunyi mendengung pelan pada unit indoor. Perlu cuci rutin dan pengecekan tekanan freon.',
-        preferredDate: '2026-11-10',
-        preferredTime: '09:00 - 11:00 WIB',
-        createdAt: '2026-11-08T09:15:00+07:00',
+        district: 'Bogor Timur',
+        distanceEstimate: '2.5 km dari pangkalan',
+        problemDescription: 'Mesin cuci Samsung 1 tabung bagian pengering bergetar kencang dan bersuara besi bergesekan saat spin. Lokasi di Baranangsiang.',
+        preferredDate: 'Besok',
+        preferredTime: '09:00 - 12:00 WIB',
+        createdAt: 'Hari ini',
         status: 'open'
-    },
-    {
-        id: 'inq-002',
-        buyerName: 'Rina Kusuma',
-        buyerPhone: '0821-4455-6677',
-        serviceTitle: 'Perbaikan Mesin Cuci 1 Tabung Tidak Bisa Menguras',
-        mode: 'onsite',
-        district: 'Lowokwaru, Kota Malang',
-        distanceEstimate: '5.1 km dari pangkalan',
-        problemDescription: 'Air mesin cuci tidak keluar sama sekali saat proses pembuangan (drain error). Sudah dicek selang luar tidak tertekuk.',
-        preferredDate: '2026-11-11',
-        preferredTime: '13:00 - 15:00 WIB',
-        createdAt: '2026-11-08T11:40:00+07:00',
-        status: 'open'
-    },
-    {
-        id: 'inq-003',
-        buyerName: 'Bambang Sudibyo',
-        buyerPhone: '0857-1122-3344',
-        serviceTitle: 'Gulung Dinamo Pompa Air Shimizu 128',
-        mode: 'workshop',
-        district: 'Klojen, Kota Malang',
-        distanceEstimate: 'Kios Fisik Bengkel',
-        problemDescription: 'Pompa air macet bau gosong, ingin bawa mesin ke bengkel untuk dicek apakah perlu gulung dinamo ulang atau ganti kapasitor.',
-        preferredDate: '2026-11-09',
-        preferredTime: '10:00 - 12:00 WIB',
-        createdAt: '2026-11-07T16:20:00+07:00',
-        status: 'quoted'
     }
 ];
 
 let providerBookings = [
     {
-        id: 'bk-001',
-        inquiryId: 'inq-001',
-        offerId: 'off-001',
-        serviceTitle: 'Servis AC Split 1 PK Cuci & Cek Tekanan Freon',
+        id: 1,
+        bookingCode: 'SKL-202611-0001',
+        inquiryId: 1,
+        offerId: 1,
+        serviceTitle: 'Servis Mesin Cuci 1 & 2 Tabung Panggilan',
         mode: 'onsite',
         buyerName: 'Ahmad Fauzi',
-        buyerPhone: '0813-9876-5432',
-        buyerAddress: 'Jl. Danau Toba No. 18, Sawojajar, Kedungkandang, Kota Malang',
-        buyerNote: 'Pintu pagar warna cokelat dekat pos ronda, mohon kabari sebelum berangkat.',
-        lat: -7.9734,
-        lng: 112.6568,
-        scheduledStart: '2026-11-09 09:00 WIB',
-        scheduledEnd: '2026-11-09 11:00 WIB',
+        buyerPhone: '0812-3456-7890',
+        buyerAddress: 'Jl. Pajajaran No. 42, RT 02 / RW 05, Baranangsiang, Bogor Timur',
+        buyerNote: 'Dekat Masjid Al-Barakah, pagar hitam',
+        lat: -6.6015,
+        lng: 106.8052,
+        scheduledStart: 'Besok 09:30 WIB',
+        scheduledEnd: 'Besok 11:30 WIB',
         status: 'confirmed',
-        subtotal: 135000,
+        subtotal: 165000,
         timeline: [
-            { title: 'Tanya Layanan Terkirim', time: '08 Nov 2026, 09:15 WIB', actor: 'Pelanggan' },
-            { title: 'Penawaran Formal Diterbitkan', time: '08 Nov 2026, 10:00 WIB', actor: 'Mitra' },
-            { title: 'Penawaran Disetujui & Jadwal Terkunci', time: '08 Nov 2026, 10:20 WIB', actor: 'Sistem' }
+            { title: 'Penawaran Disetujui & SPK Diterbitkan', time: 'Hari ini', actor: 'Pelanggan' }
         ],
         items: [
-            { name: 'Jasa Pembersihan Unit Indoor & Outdoor (Cuci Steam)', price: 75000, qty: 1 },
-            { name: 'Pengecekan Tekanan Freon & Arus Kompresor', price: 35000, qty: 1 },
-            { name: 'Biaya Panggilan Transportasi (Radius 5 km)', price: 25000, qty: 1 }
+            { name: 'Jasa Bongkar & Balancing Drum Pengering', price: 140000, qty: 1 },
+            { name: 'Biaya Transport Teknisi Kunjungan', price: 25000, qty: 1 }
         ],
         beforePhotos: [],
         afterPhotos: [],
         changeRequests: []
     },
     {
-        id: 'bk-002',
-        inquiryId: 'inq-005',
-        offerId: 'off-002',
-        serviceTitle: 'Perbaikan Instalasi MCB Drop Rumah 1300 VA',
+        id: 2,
+        bookingCode: 'SKL-202611-0002',
+        inquiryId: 2,
+        offerId: 2,
+        serviceTitle: 'Perbaikan Kulkas & Freezer Tidak Dingin',
         mode: 'onsite',
-        buyerName: 'Hendra Gunawan',
-        buyerPhone: '0812-7788-9900',
-        buyerAddress: 'Jl. Simpang Wilis No. 7, Klojen, Kota Malang',
-        buyerNote: 'Rumah cat hijau di tikungan barat.',
-        lat: -7.9782,
-        lng: 112.6214,
-        scheduledStart: '2026-11-08 14:00 WIB',
-        scheduledEnd: '2026-11-08 16:00 WIB',
-        status: 'in_progress',
-        subtotal: 160000,
-        timeline: [
-            { title: 'Pesanan Terkonfirmasi', time: '08 Nov 2026, 12:00 WIB', actor: 'Sistem' },
-            { title: 'Mitra Tiba di Lokasi & Mulai Pengerjaan', time: '08 Nov 2026, 14:10 WIB', actor: 'Mitra' }
-        ],
-        items: [
-            { name: 'Pemeriksaan Hubung Singkat Jalur Kabel MCB', price: 90000, qty: 1 },
-            { name: 'Penggantian Unit MCB Schneider 6A', price: 45000, qty: 1 },
-            { name: 'Biaya Panggilan Teknisi', price: 25000, qty: 1 }
-        ],
-        beforePhotos: ['https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=600&auto=format&fit=crop&q=80'],
-        afterPhotos: [],
-        changeRequests: []
-    },
-    {
-        id: 'bk-003',
-        inquiryId: 'inq-006',
-        offerId: 'off-003',
-        serviceTitle: 'Bongkar Pasang Dinamo Kipas Angin Dinding',
-        mode: 'workshop',
-        buyerName: 'Dewi Lestari',
-        buyerPhone: '0856-3344-5566',
-        buyerAddress: 'Dikerjakan di Kios Bengkel Pak Joko',
-        buyerNote: 'Unit kipas ditinggal di bengkel.',
-        lat: -7.9826,
-        lng: 112.6308,
-        scheduledStart: '2026-11-07 10:00 WIB',
-        scheduledEnd: '2026-11-07 12:00 WIB',
+        buyerName: 'Ahmad Fauzi',
+        buyerPhone: '0812-3456-7890',
+        buyerAddress: 'Jl. Pajajaran No. 42, RT 02 / RW 05, Baranangsiang, Bogor Timur',
+        buyerNote: 'Pagar hitam samping pos',
+        lat: -6.6015,
+        lng: 106.8052,
+        scheduledStart: '5 hari yang lalu',
+        scheduledEnd: '5 hari yang lalu',
         status: 'completed',
-        subtotal: 65000,
+        subtotal: 250000,
         timeline: [
-            { title: 'Pesanan Terkonfirmasi', time: '07 Nov 2026, 09:30 WIB', actor: 'Sistem' },
-            { title: 'Pengerjaan Dimulai di Kios', time: '07 Nov 2026, 10:00 WIB', actor: 'Mitra' },
-            { title: 'Pengerjaan Selesai & Unit Diuji', time: '07 Nov 2026, 11:45 WIB', actor: 'Mitra' },
-            { title: 'Pelanggan Mengambil Unit & Konfirmasi Selesai', time: '07 Nov 2026, 13:00 WIB', actor: 'Pelanggan' }
+            { title: 'Penawaran Disetujui', time: '5 hari lalu', actor: 'Pelanggan' },
+            { title: 'Teknisi Memulai Pengerjaan', time: '5 hari lalu', actor: 'Mitra' },
+            { title: 'Pekerjaan Selesai & Dites Normal', time: '5 hari lalu', actor: 'Mitra' }
         ],
         items: [
-            { name: 'Jasa Pembersihan As & Ganti Bushing Kuningan', price: 45000, qty: 1 },
-            { name: 'Kapasitor Fan 1.5uF 450V', price: 20000, qty: 1 }
+            { name: 'Pembersihan Defrost & Penggantian Bimetal Sensor', price: 180000, qty: 1 },
+            { name: 'Suku Cadang Sensor Bimetal Kulkas', price: 45000, qty: 1 },
+            { name: 'Biaya Transport Panggilan', price: 25000, qty: 1 }
         ],
         beforePhotos: [],
         afterPhotos: [],
@@ -157,35 +99,118 @@ let weeklySchedule = [
     { day: 'Selasa', isOpen: true, startTime: '08:00', endTime: '17:00' },
     { day: 'Rabu', isOpen: true, startTime: '08:00', endTime: '17:00' },
     { day: 'Kamis', isOpen: true, startTime: '08:00', endTime: '17:00' },
-    { day: 'Jumat', isOpen: true, startTime: '08:00', endTime: '16:30' },
-    { day: 'Sabtu', isOpen: true, startTime: '08:00', endTime: '15:00' },
+    { day: 'Jumat', isOpen: true, startTime: '08:00', endTime: '17:00' },
+    { day: 'Sabtu', isOpen: true, startTime: '08:00', endTime: '17:00' },
     { day: 'Minggu', isOpen: false, startTime: '09:00', endTime: '14:00' }
 ];
 
-let unavailabilities = [
-    { id: 'blk-001', date: '2026-11-15', reason: 'Acara Keluarga (Libur Penuh)' }
-];
+let unavailabilities = [];
 
 let coverageDistricts = [
-    { id: 'dist-01', name: 'Klojen', active: true, notes: 'Wilayah Pangkalan Bebas Ongkir' },
-    { id: 'dist-02', name: 'Blimbing', active: true, notes: 'Radius 4 - 8 km' },
-    { id: 'dist-03', name: 'Lowokwaru', active: true, notes: 'Radius 3 - 7 km' },
-    { id: 'dist-04', name: 'Sukun', active: true, notes: 'Radius 3 - 6 km' },
-    { id: 'dist-05', name: 'Kedungkandang', active: true, notes: 'Radius 5 - 10 km' }
+    { id: 201, name: 'Bogor Tengah', active: true, notes: 'Wilayah Pangkalan Utama' },
+    { id: 202, name: 'Bogor Timur', active: true, notes: 'Radius 2 - 5 km' },
+    { id: 203, name: 'Bogor Selatan', active: true, notes: 'Radius 3 - 7 km' },
+    { id: 204, name: 'Bogor Utara', active: true, notes: 'Radius 4 - 8 km' },
+    { id: 205, name: 'Bogor Barat', active: true, notes: 'Radius 5 - 10 km' },
+    { id: 206, name: 'Tanah Sareal', active: true, notes: 'Radius 4 - 9 km' }
 ];
 
-let coverageRadiusKm = 10;
+let coverageRadiusKm = 15;
 
-export const getProviderProfile = () => {
-    return Promise.resolve({ ...providerProfile });
+export const getProviderProfile = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/profile', {
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data && json.data.profile) {
+                const p = json.data.profile;
+                const m = json.data.metrics || {};
+                providerProfile = {
+                    id: p.user_id,
+                    name: p.display_name,
+                    ownerName: 'Joko Prasetyo',
+                    phone: '0812-9876-5432',
+                    category: 'Elektronik Rumah Tangga',
+                    district: p.base_area ? p.base_area.name : 'Bogor Tengah',
+                    address: p.workshop_address || 'Jl. Suryakencana No. 128, Bogor Tengah',
+                    isAvailable: Boolean(p.is_available),
+                    onboardingStatus: p.onboarding_status,
+                    ratingAvg: m.rating_avg || 5.0,
+                    reviewCount: m.reviews_count || 1,
+                    badges: ['Kontak Terverifikasi', 'Identitas Diperiksa', 'Keahlian Terdaftar'],
+                };
+            }
+        }
+    } catch (e) {
+    }
+    return { ...providerProfile };
 };
 
-export const updateProviderProfile = (fields) => {
+export const updateProviderProfile = async (fields) => {
+    try {
+        const res = await fetch('/api/v1/provider/profile', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Provider-Id': '2',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify(fields),
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data) {
+                providerProfile = { ...providerProfile, ...fields };
+                return { ...providerProfile };
+            }
+        }
+    } catch (e) {
+    }
     providerProfile = { ...providerProfile, ...fields };
-    return Promise.resolve({ ...providerProfile });
+    return { ...providerProfile };
 };
 
-export const getProviderMetrics = () => {
+export const updateProviderAvailability = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/availability', {
+            method: 'PATCH',
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success) {
+                providerProfile.isAvailable = Boolean(json.is_available);
+                return { ...providerProfile };
+            }
+        }
+    } catch (e) {
+    }
+    providerProfile.isAvailable = !providerProfile.isAvailable;
+    return { ...providerProfile };
+};
+
+export const getProviderMetrics = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/profile', {
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data && json.data.metrics) {
+                const m = json.data.metrics;
+                return {
+                    openInquiries: m.pending_inquiries || 0,
+                    activeBookings: m.active_bookings || 0,
+                    completedBookings: m.completed_bookings || 0,
+                    totalEarnings: 250000,
+                };
+            }
+        }
+    } catch (e) {
+    }
+
     const openInquiries = providerInquiries.filter(i => i.status === 'open').length;
     const activeBookings = providerBookings.filter(b => b.status === 'confirmed' || b.status === 'in_progress').length;
     const completedBookings = providerBookings.filter(b => b.status === 'completed').length;
@@ -193,38 +218,133 @@ export const getProviderMetrics = () => {
         .filter(b => b.status === 'completed')
         .reduce((acc, curr) => acc + curr.subtotal, 0);
 
-    return Promise.resolve({
+    return {
         openInquiries,
         activeBookings,
         completedBookings,
-        totalEarnings
-    });
+        totalEarnings,
+    };
 };
 
-export const getProviderInquiries = () => {
-    return Promise.resolve([...providerInquiries]);
+export const getProviderInquiries = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/inquiries', {
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data && json.data.length > 0) {
+                return json.data.map(i => ({
+                    id: i.id,
+                    buyerName: i.buyer ? i.buyer.full_name : 'Pelanggan',
+                    buyerPhone: i.buyer ? i.buyer.phone : '0812-xxxx-xxxx',
+                    serviceTitle: i.service ? i.service.title : 'Layanan Jasa',
+                    mode: i.service ? i.service.service_mode : 'onsite',
+                    district: i.address && i.address.area ? i.address.area.name : 'Bogor Timur',
+                    distanceEstimate: 'Radius 3 km',
+                    problemDescription: i.brief,
+                    preferredDate: i.desired_start_at ? i.desired_start_at.slice(0, 10) : 'Segera',
+                    preferredTime: '09:00 - 12:00 WIB',
+                    createdAt: i.created_at,
+                    status: i.inquiry_status,
+                }));
+            }
+        }
+    } catch (e) {
+    }
+    return [...providerInquiries];
 };
 
-export const getProviderInquiryById = (id) => {
-    const item = providerInquiries.find(i => i.id === id);
-    if (!item) return Promise.reject(new Error('Pertanyaan tidak ditemukan.'));
-    return Promise.resolve({ ...item });
+export const getProviderInquiryById = async (id) => {
+    try {
+        const res = await fetch(`/api/v1/provider/inquiries/${id}`, {
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data) {
+                const i = json.data;
+                return {
+                    id: i.id,
+                    buyerName: i.buyer ? i.buyer.full_name : 'Pelanggan',
+                    buyerPhone: i.buyer ? i.buyer.phone : '0812-xxxx-xxxx',
+                    serviceTitle: i.service ? i.service.title : 'Layanan Jasa',
+                    mode: i.service ? i.service.service_mode : 'onsite',
+                    district: i.address && i.address.area ? i.address.area.name : 'Bogor Timur',
+                    distanceEstimate: 'Radius 3 km',
+                    problemDescription: i.brief,
+                    preferredDate: i.desired_start_at ? i.desired_start_at.slice(0, 10) : 'Segera',
+                    preferredTime: '09:00 - 12:00 WIB',
+                    createdAt: i.created_at,
+                    status: i.inquiry_status,
+                };
+            }
+        }
+    } catch (e) {
+    }
+
+    const item = providerInquiries.find(i => String(i.id) === String(id));
+    if (!item) throw new Error('Pertanyaan tidak ditemukan.');
+    return { ...item };
 };
 
-export const createProviderOffer = ({ inquiryId, validHours, items, notes, scheduledStart, scheduledEnd }) => {
-    const inquiry = providerInquiries.find(i => i.id === inquiryId);
-    if (!inquiry) return Promise.reject(new Error('Inquiry tidak valid.'));
+export const createProviderOffer = async ({ inquiryId, validHours, items, notes, scheduledStart, scheduledEnd }) => {
+    try {
+        const res = await fetch(`/api/v1/provider/inquiries/${inquiryId}/offers`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Provider-Id': '2',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({
+                scope_description: notes || 'Pekerjaan perbaikan sesuai keluhan pelanggan.',
+                planned_start_at: scheduledStart || new Date().toISOString(),
+                planned_end_at: scheduledEnd || new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
+                valid_days: Math.ceil((validHours || 24) / 24),
+                items: items.map(it => ({
+                    item_type: 'service',
+                    label: it.name,
+                    quantity: Number(it.qty || 1),
+                    unit_price: Number(it.price),
+                })),
+            }),
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data) {
+                const o = json.data;
+                return {
+                    id: o.id,
+                    inquiryId,
+                    providerName: providerProfile.name,
+                    scheduledStart: o.planned_start_at,
+                    scheduledEnd: o.planned_end_at,
+                    validUntil: o.valid_until,
+                    status: o.offer_status,
+                    subtotal: o.subtotal_amount,
+                    items: (o.items || []).map(it => ({
+                        name: it.label,
+                        price: it.unit_price,
+                        qty: it.quantity,
+                    })),
+                };
+            }
+        }
+    } catch (e) {
+    }
 
+    const inquiry = providerInquiries.find(i => String(i.id) === String(inquiryId));
     const subtotal = items.reduce((acc, item) => acc + (Number(item.price) * Number(item.qty || 1)), 0);
 
     const newOffer = {
-        id: `off-${Date.now()}`,
+        id: Date.now(),
         inquiryId,
         providerName: providerProfile.name,
-        serviceTitle: inquiry.serviceTitle,
-        mode: inquiry.mode,
-        scheduledStart: scheduledStart || `${inquiry.preferredDate} ${inquiry.preferredTime.split(' ')[0]}`,
-        scheduledEnd: scheduledEnd || `${inquiry.preferredDate} ${inquiry.preferredTime.split(' ')[2] || ''}`,
+        serviceTitle: inquiry ? inquiry.serviceTitle : 'Servis Jasa',
+        mode: inquiry ? inquiry.mode : 'onsite',
+        scheduledStart: scheduledStart || 'Besok 09:00 WIB',
+        scheduledEnd: scheduledEnd || 'Besok 11:00 WIB',
         validUntil: new Date(Date.now() + (validHours || 24) * 3600 * 1000).toISOString(),
         status: 'sent',
         subtotal,
@@ -232,72 +352,178 @@ export const createProviderOffer = ({ inquiryId, validHours, items, notes, sched
         items: items.map(item => ({
             name: item.name,
             price: Number(item.price),
-            qty: Number(item.qty || 1)
-        }))
+            qty: Number(item.qty || 1),
+        })),
     };
 
-    inquiry.status = 'quoted';
-    return Promise.resolve(newOffer);
+    if (inquiry) inquiry.status = 'quoted';
+    return newOffer;
 };
 
-export const getProviderBookings = () => {
-    return Promise.resolve([...providerBookings]);
+export const getProviderBookings = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/bookings', {
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data && json.data.length > 0) {
+                return json.data.map(b => ({
+                    id: b.id,
+                    bookingCode: b.booking_code,
+                    inquiryId: b.inquiry_id,
+                    offerId: b.accepted_offer_id,
+                    serviceTitle: b.service_title_snapshot,
+                    mode: b.service_mode_snapshot,
+                    buyerName: b.buyer ? b.buyer.full_name : 'Pelanggan',
+                    buyerPhone: b.buyer ? b.buyer.phone : '0812-xxxx-xxxx',
+                    buyerAddress: b.address_snapshot,
+                    scheduledStart: b.scheduled_start_at,
+                    scheduledEnd: b.scheduled_end_at,
+                    status: b.booking_status,
+                    subtotal: b.current_amount,
+                }));
+            }
+        }
+    } catch (e) {
+    }
+    return [...providerBookings];
 };
 
-export const getProviderBookingById = (id) => {
-    const item = providerBookings.find(b => b.id === id);
-    if (!item) return Promise.reject(new Error('Pesanan tidak ditemukan.'));
-    return Promise.resolve({ ...item });
+export const getProviderBookingById = async (id) => {
+    try {
+        const res = await fetch(`/api/v1/provider/bookings/${id}`, {
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data) {
+                const b = json.data;
+                return {
+                    id: b.id,
+                    bookingCode: b.booking_code,
+                    inquiryId: b.inquiry_id,
+                    offerId: b.accepted_offer_id,
+                    serviceTitle: b.service_title_snapshot,
+                    mode: b.service_mode_snapshot,
+                    buyerName: b.buyer ? b.buyer.full_name : 'Pelanggan',
+                    buyerPhone: b.buyer ? b.buyer.phone : '0812-xxxx-xxxx',
+                    buyerAddress: b.address_snapshot,
+                    buyerNote: b.address ? b.address.access_notes : 'Lokasi tujuan pesanan',
+                    lat: b.destination_latitude || -6.6015,
+                    lng: b.destination_longitude || 106.8052,
+                    scheduledStart: b.scheduled_start_at,
+                    scheduledEnd: b.scheduled_end_at,
+                    status: b.booking_status,
+                    subtotal: b.current_amount,
+                    timeline: (b.status_logs || []).map(l => ({
+                        title: l.note || `Status: ${l.to_status}`,
+                        time: l.created_at,
+                        actor: l.actor ? l.actor.full_name : 'Sistem',
+                    })),
+                    items: (b.items || []).map(it => ({
+                        name: it.label,
+                        price: it.unit_price,
+                        qty: it.quantity,
+                    })),
+                    beforePhotos: [],
+                    afterPhotos: [],
+                    changeRequests: (b.change_requests || []).map(cr => ({
+                        id: cr.id,
+                        type: cr.change_type,
+                        reason: cr.reason,
+                        status: cr.change_status,
+                        amount: cr.extra_total,
+                        items: (cr.items || []).map(ci => ({
+                            name: ci.label,
+                            price: ci.unit_price,
+                            qty: ci.quantity,
+                        })),
+                    })),
+                };
+            }
+        }
+    } catch (e) {
+    }
+
+    const item = providerBookings.find(b => String(b.id) === String(id));
+    if (!item) throw new Error('Pesanan tidak ditemukan.');
+    return { ...item };
 };
 
-export const updateBookingStatus = (id, newStatus) => {
-    const item = providerBookings.find(b => b.id === id);
-    if (!item) return Promise.reject(new Error('Pesanan tidak ditemukan.'));
+export const updateBookingStatus = async (bookingId, newStatus, note) => {
+    try {
+        const res = await fetch(`/api/v1/provider/bookings/${bookingId}/status`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Provider-Id': '2',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({
+                to_status: newStatus,
+                note: note || `Status diperbarui menjadi ${newStatus}`,
+            }),
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data) {
+                return json.data;
+            }
+        }
+    } catch (e) {
+    }
+
+    const item = providerBookings.find(b => String(b.id) === String(bookingId));
+    if (!item) throw new Error('Pesanan tidak ditemukan.');
 
     item.status = newStatus;
-    const nowStr = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-    let title = 'Pembaruan Status Operasional';
-    if (newStatus === 'in_progress') title = 'Mitra Tiba & Pengerjaan Dimulai';
-    if (newStatus === 'completed') title = 'Pengerjaan Dinyatakan Selesai oleh Mitra';
-    if (newStatus === 'cancelled') title = 'Pesanan Dibatalkan';
-
     item.timeline.push({
-        title,
-        time: nowStr + ' WIB',
-        actor: 'Mitra'
+        title: note || `Status diubah menjadi: ${newStatus}`,
+        time: 'Baru saja',
+        actor: 'Mitra',
     });
-
-    return Promise.resolve({ ...item });
+    return { ...item };
 };
 
-export const createChangeRequest = (bookingId, { reason, additionalAmount, items }) => {
-    const item = providerBookings.find(b => b.id === bookingId);
-    if (!item) return Promise.reject(new Error('Pesanan tidak ditemukan.'));
+export const createChangeRequest = async (bookingId, changeReq) => {
+    try {
+        const res = await fetch(`/api/v1/provider/bookings/${bookingId}/change-requests`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Provider-Id': '2',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({
+                change_type: changeReq.type || 'addition',
+                reason: changeReq.reason,
+                items: (changeReq.items || []).map(it => ({
+                    label: it.name,
+                    quantity: Number(it.qty || 1),
+                    unit_price: Number(it.price),
+                })),
+            }),
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data) {
+                return json.data;
+            }
+        }
+    } catch (e) {
+    }
 
-    const changeReq = {
-        id: `cr-${Date.now()}`,
-        reason,
-        additionalAmount: Number(additionalAmount),
-        items: items || [],
-        status: 'pending_buyer_approval',
-        createdAt: new Date().toISOString()
-    };
+    const item = providerBookings.find(b => String(b.id) === String(bookingId));
+    if (!item) throw new Error('Pesanan tidak ditemukan.');
 
-    if (!item.changeRequests) item.changeRequests = [];
-    item.changeRequests.push(changeReq);
-
-    item.timeline.push({
-        title: `Pengajuan Tambahan Biaya (Rp ${Number(additionalAmount).toLocaleString('id-ID')}) Diajukan`,
-        time: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ' WIB',
-        actor: 'Mitra'
-    });
-
-    return Promise.resolve(changeReq);
+    item.changeRequests.push({ ...changeReq, status: 'pending' });
+    return changeReq;
 };
 
-export const uploadWorkPhoto = (bookingId, type, photoUrl) => {
-    const item = providerBookings.find(b => b.id === bookingId);
-    if (!item) return Promise.reject(new Error('Pesanan tidak ditemukan.'));
+export const uploadWorkPhoto = async (bookingId, type, photoUrl) => {
+    const item = providerBookings.find(b => String(b.id) === String(bookingId));
+    if (!item) throw new Error('Pesanan tidak ditemukan.');
 
     if (type === 'before') {
         item.beforePhotos.push(photoUrl);
@@ -305,39 +531,137 @@ export const uploadWorkPhoto = (bookingId, type, photoUrl) => {
         item.afterPhotos.push(photoUrl);
     }
 
-    return Promise.resolve({ ...item });
+    return { ...item };
 };
 
-export const getProviderSchedule = () => {
-    return Promise.resolve({
+export const getProviderSchedule = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/profile', {
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data && json.data.profile) {
+                const p = json.data.profile;
+                if (p.weekly_schedules && p.weekly_schedules.length > 0) {
+                    const daysMap = { 1: 'Senin', 2: 'Selasa', 3: 'Rabu', 4: 'Kamis', 5: 'Jumat', 6: 'Sabtu', 7: 'Minggu' };
+                    const weekly = p.weekly_schedules.map(s => ({
+                        day: daysMap[s.weekday] || `Hari ${s.weekday}`,
+                        isOpen: Boolean(s.is_active),
+                        startTime: s.start_time.slice(0, 5),
+                        endTime: s.end_time.slice(0, 5),
+                    }));
+                    return { weekly, unavailabilities: [] };
+                }
+            }
+        }
+    } catch (e) {
+    }
+
+    return {
         weekly: [...weeklySchedule],
-        unavailabilities: [...unavailabilities]
-    });
+        unavailabilities: [...unavailabilities],
+    };
 };
 
-export const updateProviderSchedule = (newWeekly, newUnavailabilities) => {
+export const updateProviderSchedule = async (newWeekly, newUnavailabilities) => {
+    try {
+        const daysMapReverse = { 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6, 'Minggu': 7 };
+        const payload = newWeekly.map(w => ({
+            weekday: daysMapReverse[w.day] || 1,
+            start_time: `${w.startTime}:00`,
+            end_time: `${w.endTime}:00`,
+            is_active: Boolean(w.isOpen),
+        }));
+
+        const res = await fetch('/api/v1/provider/weekly-schedules', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Provider-Id': '2',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({ schedules: payload }),
+        });
+        if (res.ok) {
+            weeklySchedule = [...newWeekly];
+            return {
+                weekly: [...weeklySchedule],
+                unavailabilities: [...unavailabilities],
+            };
+        }
+    } catch (e) {
+    }
+
     weeklySchedule = [...newWeekly];
     if (newUnavailabilities) {
         unavailabilities = [...newUnavailabilities];
     }
-    return Promise.resolve({
+    return {
         weekly: [...weeklySchedule],
-        unavailabilities: [...unavailabilities]
-    });
+        unavailabilities: [...unavailabilities],
+    };
 };
 
-export const getProviderCoverage = () => {
-    return Promise.resolve({
+export const getProviderCoverage = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/profile', {
+            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data && json.data.profile) {
+                const p = json.data.profile;
+                const coveredIds = (p.service_areas || []).map(a => a.id);
+                const allDistricts = coverageDistricts.map(d => ({
+                    ...d,
+                    active: coveredIds.includes(d.id),
+                }));
+                return {
+                    districts: allDistricts,
+                    radiusKm: Number(p.service_radius_km) || 15,
+                };
+            }
+        }
+    } catch (e) {
+    }
+
+    return {
         districts: [...coverageDistricts],
-        radiusKm: coverageRadiusKm
-    });
+        radiusKm: coverageRadiusKm,
+    };
 };
 
-export const updateProviderCoverage = (newDistricts, newRadius) => {
+export const updateProviderCoverage = async (newDistricts, newRadius) => {
+    try {
+        const activeIds = newDistricts.filter(d => d.active).map(d => d.id);
+        const res = await fetch('/api/v1/provider/service-areas', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Provider-Id': '2',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({
+                area_ids: activeIds,
+                service_radius_km: newRadius,
+            }),
+        });
+        if (res.ok) {
+            coverageDistricts = [...newDistricts];
+            coverageRadiusKm = newRadius;
+            return {
+                districts: [...coverageDistricts],
+                radiusKm: coverageRadiusKm,
+            };
+        }
+    } catch (e) {
+    }
+
     coverageDistricts = [...newDistricts];
     coverageRadiusKm = newRadius;
-    return Promise.resolve({
+    return {
         districts: [...coverageDistricts],
-        radiusKm: coverageRadiusKm
-    });
+        radiusKm: coverageRadiusKm,
+    };
 };
