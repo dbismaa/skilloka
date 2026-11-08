@@ -1,4 +1,6 @@
 import React from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { AuthModal } from '../auth/AuthModal';
 import { 
   HomeIcon, 
   SearchIcon, 
@@ -12,6 +14,8 @@ import {
 } from '../common/Icons';
 
 export const Navbar = ({ currentPath = '/', onNavigate }) => {
+  const { user, authModalOpen, closeAuthModal, openAuthModal } = useAuth();
+
   const isMitraArea = currentPath.startsWith('/mitra');
   const isAdminArea = currentPath.startsWith('/admin');
 
@@ -73,10 +77,12 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
     return 'Direktori & Pemesanan Jasa Lokal';
   };
 
+  const userInitial = user?.full_name ? user.full_name.charAt(0).toUpperCase() : 'U';
+
   return (
     <>
       <header className="sticky top-0 z-40 bg-surface border-b border-hairline">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div
             onClick={() => handleNav(isAdminArea ? '/admin' : isMitraArea ? '/mitra' : '/')}
             className="flex items-center gap-3 cursor-pointer select-none"
@@ -105,7 +111,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                   key={item.path}
                   type="button"
                   onClick={() => handleNav(item.path)}
-                  className={`px-3.5 py-2 text-sm font-medium rounded-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 ${
+                  className={`px-3 py-2 text-sm font-medium rounded-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 ${
                     active
                       ? 'text-brick font-bold bg-paper'
                       : 'text-ink-soft hover:text-ink hover:bg-paper'
@@ -118,48 +124,49 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
           </nav>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openAuthModal('demo')}
+              className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors text-left"
+              title="Ganti akun atau kelola sesi"
+            >
+              <div className="w-6 h-6 rounded bg-ink text-white font-bold text-xs flex items-center justify-center shrink-0">
+                {userInitial}
+              </div>
+              <div className="hidden sm:flex flex-col">
+                <span className="text-xs font-bold text-ink leading-none truncate max-w-[110px]">
+                  {user?.full_name || 'Tamu'}
+                </span>
+                <span className="text-[10px] text-ink-soft leading-none mt-0.5">
+                  {user?.primary_role === 'provider' ? 'Mitra' : user?.primary_role === 'admin' ? 'Admin' : 'Pelanggan'} • Ganti
+                </span>
+              </div>
+            </button>
+
             {isAdminArea ? (
               <button
                 type="button"
                 onClick={() => handleNav('/')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
               >
                 <span>Keluar Panel Admin</span>
               </button>
             ) : isMitraArea ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleNav('/')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
-                >
-                  <span>Beralih ke Pelanggan</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNav('/admin')}
-                  className="hidden sm:inline-flex px-2 py-1.5 text-xs text-ink-soft hover:text-ink hover:bg-paper rounded transition-colors"
-                >
-                  Admin
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => handleNav('/')}
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+              >
+                <span>Beralih ke Pelanggan</span>
+              </button>
             ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleNav('/mitra')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
-                >
-                  <span>Masuk Kios Mitra</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNav('/admin')}
-                  className="hidden sm:inline-flex px-2 py-1.5 text-xs text-ink-soft hover:text-ink hover:bg-paper rounded transition-colors"
-                >
-                  Admin
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => handleNav('/mitra')}
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+              >
+                <span>Masuk Kios Mitra</span>
+              </button>
             )}
           </div>
         </div>
@@ -185,6 +192,12 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
           );
         })}
       </nav>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={closeAuthModal}
+        onNavigate={handleNav}
+      />
     </>
   );
 };

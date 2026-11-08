@@ -1,5 +1,17 @@
 import { mockAddresses, mockInquiries, mockOffers, mockBookings, mockAreas } from './mockData';
 
+const getStoredUserId = () => {
+  try {
+    const saved = localStorage.getItem('skilloka_auth_user');
+    if (saved) {
+      const u = JSON.parse(saved);
+      return String(u.id);
+    }
+  } catch (e) {
+  }
+  return '1';
+};
+
 let localAddresses = [...mockAddresses];
 let localInquiries = [...mockInquiries];
 let localOffers = [...mockOffers];
@@ -8,7 +20,7 @@ let localBookings = [...mockBookings];
 export const fetchUserAddresses = async () => {
   try {
     const res = await fetch('/api/v1/me/addresses', {
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       const json = await res.json();
@@ -39,7 +51,7 @@ export const createUserAddress = async (data) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-User-Id': '1',
+        'X-User-Id': getStoredUserId(),
         'Accept': 'application/json',
       },
       body: JSON.stringify({
@@ -96,7 +108,7 @@ export const deleteUserAddress = async (id) => {
   try {
     const res = await fetch(`/api/v1/me/addresses/${id}`, {
       method: 'DELETE',
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       return true;
@@ -113,7 +125,7 @@ export const createInquiry = async (data) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-User-Id': '1',
+        'X-User-Id': getStoredUserId(),
         'Accept': 'application/json',
       },
       body: JSON.stringify({
@@ -156,7 +168,7 @@ export const createInquiry = async (data) => {
 export const fetchInquiryDetail = async (id) => {
   try {
     const res = await fetch(`/api/v1/inquiries/${id}`, {
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       const json = await res.json();
@@ -191,7 +203,7 @@ export const fetchInquiryDetail = async (id) => {
 export const fetchOfferDetail = async (id) => {
   try {
     const res = await fetch(`/api/v1/offers/${id}`, {
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       const json = await res.json();
@@ -239,7 +251,7 @@ export const acceptOffer = async (offerId) => {
   try {
     const res = await fetch(`/api/v1/offers/${offerId}/accept`, {
       method: 'POST',
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       const json = await res.json();
@@ -307,7 +319,7 @@ export const declineOffer = async (offerId) => {
   try {
     const res = await fetch(`/api/v1/offers/${offerId}/decline`, {
       method: 'POST',
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       return true;
@@ -325,7 +337,7 @@ export const declineOffer = async (offerId) => {
 export const fetchBookings = async () => {
   try {
     const res = await fetch('/api/v1/bookings', {
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       const json = await res.json();
@@ -357,7 +369,7 @@ export const fetchBookings = async () => {
 export const fetchBookingDetail = async (id) => {
   try {
     const res = await fetch(`/api/v1/bookings/${id}`, {
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       const json = await res.json();
@@ -431,7 +443,7 @@ export const acceptBookingCompletion = async (bookingId) => {
   try {
     const res = await fetch(`/api/v1/bookings/${bookingId}/accept-completion`, {
       method: 'POST',
-      headers: { 'X-User-Id': '1', 'Accept': 'application/json' },
+      headers: { 'X-User-Id': getStoredUserId(), 'Accept': 'application/json' },
     });
     if (res.ok) {
       return true;
@@ -457,7 +469,7 @@ export const respondChangeRequest = async (changeRequestId, action) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-User-Id': '1',
+        'X-User-Id': getStoredUserId(),
         'Accept': 'application/json',
       },
       body: JSON.stringify({ action: action === true || action === 'approve' ? 'approve' : 'reject' }),
@@ -502,7 +514,7 @@ export const submitReview = async ({ booking_id, rating, comment }) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-User-Id': '1',
+        'X-User-Id': getStoredUserId(),
         'Accept': 'application/json',
       },
       body: JSON.stringify({ rating, comment }),

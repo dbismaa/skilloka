@@ -1,5 +1,19 @@
 import { mockInquiries, mockOffers, mockBookings } from './mockData';
 
+const getStoredProviderId = () => {
+    try {
+        const saved = localStorage.getItem('skilloka_auth_user');
+        if (saved) {
+            const u = JSON.parse(saved);
+            if (u.primary_role === 'provider') {
+                return String(u.id);
+            }
+        }
+    } catch (e) {
+    }
+    return '2';
+};
+
 let providerProfile = {
     id: 2,
     name: 'Bengkel Servis Dinamo & Elektronik Pak Joko',
@@ -120,7 +134,7 @@ let coverageRadiusKm = 15;
 export const getProviderProfile = async () => {
     try {
         const res = await fetch('/api/v1/provider/profile', {
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -154,7 +168,7 @@ export const updateProviderProfile = async (fields) => {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Provider-Id': '2',
+                'X-Provider-Id': getStoredProviderId(),
                 'Accept': 'application/json',
             },
             body: JSON.stringify(fields),
@@ -176,7 +190,7 @@ export const updateProviderAvailability = async () => {
     try {
         const res = await fetch('/api/v1/provider/availability', {
             method: 'PATCH',
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -194,7 +208,7 @@ export const updateProviderAvailability = async () => {
 export const getProviderMetrics = async () => {
     try {
         const res = await fetch('/api/v1/provider/profile', {
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -229,7 +243,7 @@ export const getProviderMetrics = async () => {
 export const getProviderInquiries = async () => {
     try {
         const res = await fetch('/api/v1/provider/inquiries', {
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -258,7 +272,7 @@ export const getProviderInquiries = async () => {
 export const getProviderInquiryById = async (id) => {
     try {
         const res = await fetch(`/api/v1/provider/inquiries/${id}`, {
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -294,7 +308,7 @@ export const createProviderOffer = async ({ inquiryId, validHours, items, notes,
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Provider-Id': '2',
+                'X-Provider-Id': getStoredProviderId(),
                 'Accept': 'application/json',
             },
             body: JSON.stringify({
@@ -363,7 +377,7 @@ export const createProviderOffer = async ({ inquiryId, validHours, items, notes,
 export const getProviderBookings = async () => {
     try {
         const res = await fetch('/api/v1/provider/bookings', {
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -393,7 +407,7 @@ export const getProviderBookings = async () => {
 export const getProviderBookingById = async (id) => {
     try {
         const res = await fetch(`/api/v1/provider/bookings/${id}`, {
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -457,7 +471,7 @@ export const updateBookingStatus = async (bookingId, newStatus, note) => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Provider-Id': '2',
+                'X-Provider-Id': getStoredProviderId(),
                 'Accept': 'application/json',
             },
             body: JSON.stringify({
@@ -492,7 +506,7 @@ export const createChangeRequest = async (bookingId, changeReq) => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Provider-Id': '2',
+                'X-Provider-Id': getStoredProviderId(),
                 'Accept': 'application/json',
             },
             body: JSON.stringify({
@@ -537,7 +551,7 @@ export const uploadWorkPhoto = async (bookingId, type, photoUrl) => {
 export const getProviderSchedule = async () => {
     try {
         const res = await fetch('/api/v1/provider/profile', {
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -578,7 +592,7 @@ export const updateProviderSchedule = async (newWeekly, newUnavailabilities) => 
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Provider-Id': '2',
+                'X-Provider-Id': getStoredProviderId(),
                 'Accept': 'application/json',
             },
             body: JSON.stringify({ schedules: payload }),
@@ -606,7 +620,7 @@ export const updateProviderSchedule = async (newWeekly, newUnavailabilities) => 
 export const getProviderCoverage = async () => {
     try {
         const res = await fetch('/api/v1/provider/profile', {
-            headers: { 'X-Provider-Id': '2', 'Accept': 'application/json' },
+            headers: { 'X-Provider-Id': getStoredProviderId(), 'Accept': 'application/json' },
         });
         if (res.ok) {
             const json = await res.json();
@@ -639,7 +653,7 @@ export const updateProviderCoverage = async (newDistricts, newRadius) => {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Provider-Id': '2',
+                'X-Provider-Id': getStoredProviderId(),
                 'Accept': 'application/json',
             },
             body: JSON.stringify({

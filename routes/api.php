@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BuyerController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\OsmProxyController;
@@ -8,6 +9,12 @@ use App\Http\Controllers\Api\ProviderController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    Route::get('/auth/demo-users', [AuthController::class, 'demoUsers']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+
     Route::get('/home', [CatalogController::class, 'home']);
     Route::get('/categories', [CatalogController::class, 'categories']);
     Route::get('/areas', [CatalogController::class, 'areas']);
