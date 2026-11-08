@@ -7,6 +7,7 @@ import { HowItWorksPage } from '../pages/public/HowItWorksPage';
 import { DirectInquiryPage } from '../pages/buyer/DirectInquiryPage';
 import { OfferDetailPage } from '../pages/buyer/OfferDetailPage';
 import { BookingDetailPage } from '../pages/buyer/BookingDetailPage';
+import { BuyerBookingsPage } from '../pages/buyer/BuyerBookingsPage';
 import { AddressBookPage } from '../pages/buyer/AddressBookPage';
 import { ProviderDashboardPage } from '../pages/provider/ProviderDashboardPage';
 import { ProviderInquiriesPage } from '../pages/provider/ProviderInquiriesPage';
@@ -15,6 +16,7 @@ import { ProviderBookingsPage } from '../pages/provider/ProviderBookingsPage';
 import { ProviderBookingDetailPage } from '../pages/provider/ProviderBookingDetailPage';
 import { ProviderSchedulePage } from '../pages/provider/ProviderSchedulePage';
 import { ProviderCoveragePage } from '../pages/provider/ProviderCoveragePage';
+import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 
 export const AppRouter = () => {
   const [currentPath, setCurrentPath] = useState(window.location.pathname || '/');
@@ -83,6 +85,10 @@ export const AppRouter = () => {
       return <OfferDetailPage offerId={offerId} onNavigate={navigate} />;
     }
 
+    if (currentPath === '/pesanan') {
+      return <BuyerBookingsPage onNavigate={navigate} />;
+    }
+
     if (currentPath.startsWith('/pesanan/')) {
       const bookingId = currentPath.replace('/pesanan/', '');
       return <BookingDetailPage bookingId={bookingId} onNavigate={navigate} />;
@@ -124,6 +130,10 @@ export const AppRouter = () => {
 
     if (currentPath === '/mitra/wilayah-layanan') {
       return <ProviderCoveragePage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/admin' || currentPath === '/admin/dashboard') {
+      return <AdminDashboardPage onNavigate={navigate} />;
     }
 
     return <HomePage onNavigate={navigate} />;

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\BuyerController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\OsmProxyController;
@@ -50,4 +51,15 @@ Route::prefix('v1')->group(function () {
     Route::get('/provider/bookings/{id}', [ProviderController::class, 'getBookingDetail']);
     Route::post('/provider/bookings/{id}/status', [ProviderController::class, 'updateBookingStatus']);
     Route::post('/provider/bookings/{id}/change-requests', [ProviderController::class, 'storeChangeRequest']);
+
+    Route::get('/admin/dashboard', [AdminController::class, 'getDashboard']);
+    Route::get('/admin/providers', [AdminController::class, 'getProviders']);
+    Route::post('/admin/providers/{id}/approve', [AdminController::class, 'approveProvider']);
+    Route::post('/admin/providers/{id}/reject', [AdminController::class, 'rejectProvider']);
+    Route::get('/admin/services', [AdminController::class, 'getServices']);
+    Route::post('/admin/services/{id}/moderate', [AdminController::class, 'moderateService']);
+    Route::get('/admin/bookings', [AdminController::class, 'getBookings']);
+    Route::get('/admin/disputes', [AdminController::class, 'getDisputes']);
+    Route::post('/admin/disputes/{id}/resolve', [AdminController::class, 'resolveDispute']);
+    Route::get('/admin/audit-logs', [AdminController::class, 'getAuditLogs']);
 });
