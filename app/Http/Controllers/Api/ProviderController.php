@@ -12,14 +12,17 @@ use App\Models\BookingStatusLog;
 use App\Models\Offer;
 use App\Models\OfferItem;
 use App\Models\ProviderProfile;
+use App\Models\ProviderPortfolio;
 use App\Models\ProviderUnavailability;
 use App\Models\ProviderWeeklySchedule;
 use App\Models\Review;
+use App\Models\Service;
 use App\Models\ServiceInquiry;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ProviderController extends Controller
 {
@@ -453,5 +456,215 @@ class ProviderController extends Controller
             'message' => 'Pengajuan perubahan biaya berhasil dikirim ke pelanggan.',
             'data' => $changeRequest->load('items'),
         ], 201);
+    }
+
+    public function getServices(Request $request): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+        $services = Service::where('provider_id', $providerId)
+            ->with(['category', 'media'])
+            ->withCount('bookings')
+            ->withAvg('reviews', 'rating')
+            ->latest('id')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $services,
+        ]);
+    }
+
+    public function storeService(Request $request): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+        $profile = ProviderProfile::findOrFail($providerId);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:160',
+            'category_id' => 'required|exists:service_categories,id',
+            'description' => 'required|string|min:20',
+            'service_mode' => 'required|in:onsite,workshop,remote',
+            'price_type' => 'required|in:starting_from,fixed,quote_only',
+            'base_price' => 'required|numeric|min:0',
+            'estimated_duration_minutes' => 'nullable|integer|min:15',
+        ]);
+
+        if ($validated['service_mode'] === 'workshop' && empty($profile->workshop_address)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Layanan workshop memerlukan alamat kios fisik yang terdaftar pada profil mitra.',
+            ], 422);
+        }
+
+        $baseSlug = Str::slug($validated['title']);
+        $slug = $baseSlug . '-' . rand(100, 999);
+
+        $service = Service::create([
+            'provider_id' => $providerId,
+            'category_id' => $validated['category_id'],
+            'title' => $validated['title'],
+            'slug' => $slug,
+            'description' => $validated['description'],
+            'service_mode' => $validated['service_mode'],
+            'price_type' => $validated['price_type'],
+            'base_price' => $validated['base_price'],
+            'estimated_duration_minutes' => $validated['estimated_duration_minutes'] ?? 60,
+            'listing_status' => 'published',
+            'published_at' => Carbon::now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Layanan baru berhasil diterbitkan.',
+            'data' => $service->load('category'),
+        ], 201);
+    }
+
+    public function updateService(Request $request, $id): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+        $service = Service::where('provider_id', $providerId)->findOrFail($id);
+        $profile = ProviderProfile::findOrFail($providerId);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:160',
+            'category_id' => 'required|exists:service_categories,id',
+            'description' => 'required|string|min:20',
+            'service_mode' => 'required|in:onsite,workshop,remote',
+            'price_type' => 'required|in:starting_from,fixed,quote_only',
+            'base_price' => 'required|numeric|min:0',
+            'estimated_duration_minutes' => 'nullable|integer|min:15',
+            'listing_status' => 'nullable|in:published,draft,suspended',
+        ]);
+
+        if ($validated['service_mode'] === 'workshop' && empty($profile->workshop_address)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Layanan workshop memerlukan alamat kios fisik yang terdaftar pada profil mitra.',
+            ], 422);
+        }
+
+        $service->update([
+            'title' => $validated['title'],
+            'category_id' => $validated['category_id'],
+            'description' => $validated['description'],
+            'service_mode' => $validated['service_mode'],
+            'price_type' => $validated['price_type'],
+            'base_price' => $validated['base_price'],
+            'estimated_duration_minutes' => $validated['estimated_duration_minutes'] ?? $service->estimated_duration_minutes,
+            'listing_status' => $validated['listing_status'] ?? $service->listing_status,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Layanan berhasil diperbarui.',
+            'data' => $service->load('category'),
+        ]);
+    }
+
+    public function deleteService(Request $request, $id): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+        $service = Service::where('provider_id', $providerId)->findOrFail($id);
+
+        $hasActiveBookings = Booking::where('service_id', $service->id)
+            ->whereIn('booking_status', ['confirmed', 'on_the_way', 'in_progress', 'awaiting_buyer_approval'])
+            ->exists();
+
+        if ($hasActiveBookings) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Layanan tidak dapat dihapus karena masih memiliki pesanan aktif.',
+            ], 422);
+        }
+
+        $service->update(['listing_status' => 'suspended']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Layanan berhasil dinonaktifkan.',
+        ]);
+    }
+
+    public function getPortfolios(Request $request): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+        $portfolios = ProviderPortfolio::where('provider_id', $providerId)
+            ->with('service')
+            ->latest('id')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $portfolios,
+        ]);
+    }
+
+    public function storePortfolio(Request $request): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:160',
+            'description' => 'nullable|string|max:1000',
+            'service_id' => 'nullable|exists:services,id',
+            'media_path' => 'nullable|string|max:255',
+            'is_published' => 'nullable|boolean',
+        ]);
+
+        $portfolio = ProviderPortfolio::create([
+            'provider_id' => $providerId,
+            'service_id' => $validated['service_id'] ?? null,
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'media_path' => $validated['media_path'] ?? 'portfolios/default.jpg',
+            'is_published' => $validated['is_published'] ?? true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Karya portofolio berhasil disimpan.',
+            'data' => $portfolio->load('service'),
+        ], 201);
+    }
+
+    public function updatePortfolio(Request $request, $id): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+        $portfolio = ProviderPortfolio::where('provider_id', $providerId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:160',
+            'description' => 'nullable|string|max:1000',
+            'service_id' => 'nullable|exists:services,id',
+            'media_path' => 'nullable|string|max:255',
+            'is_published' => 'nullable|boolean',
+        ]);
+
+        $portfolio->update([
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? $portfolio->description,
+            'service_id' => $validated['service_id'] ?? $portfolio->service_id,
+            'media_path' => $validated['media_path'] ?? $portfolio->media_path,
+            'is_published' => $validated['is_published'] ?? $portfolio->is_published,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Portofolio berhasil diperbarui.',
+            'data' => $portfolio->load('service'),
+        ]);
+    }
+
+    public function deletePortfolio(Request $request, $id): JsonResponse
+    {
+        $providerId = $this->getActiveProviderId($request);
+        $portfolio = ProviderPortfolio::where('provider_id', $providerId)->findOrFail($id);
+        $portfolio->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Karya portofolio berhasil dihapus.',
+        ]);
     }
 }

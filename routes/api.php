@@ -72,6 +72,16 @@ Route::prefix('v1')->group(function () {
     Route::post('/provider/bookings/{id}/status', [ProviderController::class, 'updateBookingStatus']);
     Route::post('/provider/bookings/{id}/change-requests', [ProviderController::class, 'storeChangeRequest']);
 
+    Route::get('/provider/services', [ProviderController::class, 'getServices']);
+    Route::post('/provider/services', [ProviderController::class, 'storeService']);
+    Route::put('/provider/services/{id}', [ProviderController::class, 'updateService']);
+    Route::delete('/provider/services/{id}', [ProviderController::class, 'deleteService']);
+
+    Route::get('/provider/portfolios', [ProviderController::class, 'getPortfolios']);
+    Route::post('/provider/portfolios', [ProviderController::class, 'storePortfolio']);
+    Route::put('/provider/portfolios/{id}', [ProviderController::class, 'updatePortfolio']);
+    Route::delete('/provider/portfolios/{id}', [ProviderController::class, 'deletePortfolio']);
+
     Route::get('/admin/dashboard', [AdminController::class, 'getDashboard']);
     Route::get('/admin/providers', [AdminController::class, 'getProviders']);
     Route::post('/admin/providers/{id}/approve', [AdminController::class, 'approveProvider']);

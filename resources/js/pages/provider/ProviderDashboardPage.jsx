@@ -139,7 +139,23 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <button 
+                    type="button"
+                    onClick={() => handleNav('/mitra/layanan')} 
+                    className="bg-surface hover:bg-paper border border-hairline p-3 text-center transition-colors"
+                >
+                    <p className="text-xs text-ink-soft">Katalog Kios</p>
+                    <p className="text-sm font-bold text-ink mt-0.5">Kelola Jasa</p>
+                </button>
+                <button 
+                    type="button"
+                    onClick={() => handleNav('/mitra/portofolio')} 
+                    className="bg-surface hover:bg-paper border border-hairline p-3 text-center transition-colors"
+                >
+                    <p className="text-xs text-ink-soft">Bukti Karya</p>
+                    <p className="text-sm font-bold text-ink mt-0.5">Portofolio</p>
+                </button>
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra/permintaan-langsung')} 

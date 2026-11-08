@@ -679,3 +679,141 @@ export const updateProviderCoverage = async (newDistricts, newRadius) => {
         radiusKm: coverageRadiusKm,
     };
 };
+
+export const getProviderServices = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/services', {
+            headers: {
+                'X-Provider-Id': getStoredProviderId(),
+                'Accept': 'application/json',
+            },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            return json.data || [];
+        }
+    } catch (e) {
+    }
+    return [];
+};
+
+export const createProviderService = async (data) => {
+    const res = await fetch('/api/v1/provider/services', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Provider-Id': getStoredProviderId(),
+            'Accept': 'application/json',
+        },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Gagal menambahkan layanan');
+    }
+    const json = await res.json();
+    return json.data;
+};
+
+export const updateProviderService = async (id, data) => {
+    const res = await fetch(`/api/v1/provider/services/${id}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Provider-Id': getStoredProviderId(),
+            'Accept': 'application/json',
+        },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Gagal memperbarui layanan');
+    }
+    const json = await res.json();
+    return json.data;
+};
+
+export const deleteProviderService = async (id) => {
+    const res = await fetch(`/api/v1/provider/services/${id}`, {
+        method: 'DELETE',
+        headers: {
+            'X-Provider-Id': getStoredProviderId(),
+            'Accept': 'application/json',
+        },
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Gagal menonaktifkan layanan');
+    }
+    const json = await res.json();
+    return json;
+};
+
+export const getProviderPortfolios = async () => {
+    try {
+        const res = await fetch('/api/v1/provider/portfolios', {
+            headers: {
+                'X-Provider-Id': getStoredProviderId(),
+                'Accept': 'application/json',
+            },
+        });
+        if (res.ok) {
+            const json = await res.json();
+            return json.data || [];
+        }
+    } catch (e) {
+    }
+    return [];
+};
+
+export const createProviderPortfolio = async (data) => {
+    const res = await fetch('/api/v1/provider/portfolios', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Provider-Id': getStoredProviderId(),
+            'Accept': 'application/json',
+        },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Gagal menyimpan karya portofolio');
+    }
+    const json = await res.json();
+    return json.data;
+};
+
+export const updateProviderPortfolio = async (id, data) => {
+    const res = await fetch(`/api/v1/provider/portfolios/${id}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Provider-Id': getStoredProviderId(),
+            'Accept': 'application/json',
+        },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Gagal memperbarui portofolio');
+    }
+    const json = await res.json();
+    return json.data;
+};
+
+export const deleteProviderPortfolio = async (id) => {
+    const res = await fetch(`/api/v1/provider/portfolios/${id}`, {
+        method: 'DELETE',
+        headers: {
+            'X-Provider-Id': getStoredProviderId(),
+            'Accept': 'application/json',
+        },
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Gagal menghapus portofolio');
+    }
+    const json = await res.json();
+    return json;
+};

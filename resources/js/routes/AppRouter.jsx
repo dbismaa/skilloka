@@ -16,6 +16,8 @@ import { ProviderBookingsPage } from '../pages/provider/ProviderBookingsPage';
 import { ProviderBookingDetailPage } from '../pages/provider/ProviderBookingDetailPage';
 import { ProviderSchedulePage } from '../pages/provider/ProviderSchedulePage';
 import { ProviderCoveragePage } from '../pages/provider/ProviderCoveragePage';
+import { ProviderServicesPage } from '../pages/provider/ProviderServicesPage';
+import { ProviderPortfoliosPage } from '../pages/provider/ProviderPortfoliosPage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { ChatPage } from '../components/chat/ChatPage';
 
@@ -141,6 +143,14 @@ export const AppRouter = () => {
 
     if (currentPath === '/mitra/wilayah-layanan') {
       return <ProviderCoveragePage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/mitra/layanan') {
+      return <ProviderServicesPage onNavigate={navigate} />;
+    }
+
+    if (currentPath === '/mitra/portofolio') {
+      return <ProviderPortfoliosPage onNavigate={navigate} />;
     }
 
     if (currentPath === '/admin' || currentPath === '/admin/dashboard') {

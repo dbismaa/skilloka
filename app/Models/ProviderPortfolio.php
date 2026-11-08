@@ -7,22 +7,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProviderPortfolio extends Model
 {
-    public $timestamps = false;
-
     protected $fillable = [
         'provider_id',
         'service_id',
         'title',
         'description',
-        'image_path',
-        'completed_year',
+        'media_path',
+        'is_published',
     ];
 
     protected function casts(): array
     {
         return [
-            'completed_year' => 'integer',
+            'is_published' => 'boolean',
             'created_at' => 'datetime',
+            'updated_at' => 'datetime',
         ];
     }
 
