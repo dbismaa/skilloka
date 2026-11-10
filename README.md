@@ -1,17 +1,113 @@
-# Skilloka
+# SKILLOKA
 
-Platform marketplace jasa lokal transparan berbasis web (Laravel + React) yang menghubungkan pencari jasa dengan mitra penyedia jasa lokal (onsite, workshop, remote).
+Direktori dan pemesanan jasa lokal (Kota Bogor) yang transparan dan aman. SKILLOKA menghubungkan pencari jasa (pelanggan) dengan mitra penyedia jasa lokal yang bekerja secara onsite, di kios/workshop, atau jarak jauh.
 
-## Fitur Utama
+Proyek UTS Pemrograman Fullstack, dibangun dengan **Node.js (Express)**, **React JS (Vite + Tailwind CSS)**, dan **PostgreSQL**. Peta memakai Leaflet dan OpenStreetMap.
 
-- **Pencarian & Eksplorasi Layanan:** Pencarian jasa lokal dengan penyaring mode kerja (onsite, workshop, remote), radius jangkauan, dan ketersediaan jadwal.
-- **Transparansi SPK & Penawaran:** Rincian biaya transparan (biaya jasa, material/suku cadang, transport/panggilan) dalam format nota/ledger.
-- **Sistem Booking & Timeline Status:** Pelacakan pesanan secara bertahap mulai dari pengajuan, penawaran harga, persetujuan kerja, eksekusi, hingga selesai.
-- **Privasi Lokasi Bertahap:** Alamat lengkap dan nomor kontak hanya terbuka setelah ada persetujuan pesanan timbal balik.
-- **Buku Alamat Interaktif:** Pemilihan titik koordinat berbasis peta OpenStreetMap dan Leaflet yang ramah privasi.
+## Fitur
 
-## Teknologi
+**Pelanggan**
+- Katalog jasa dengan filter kecamatan, kategori, mode layanan, dan harga.
+- Detail layanan, profil mitra, peta jangkauan, dan ulasan.
+- Pertanyaan langsung (*direct inquiry*) ke mitra.
+- Penawaran resmi dengan rincian biaya (SPK).
+- Pelacakan pesanan beserta riwayat status.
+- Persetujuan perubahan biaya, ulasan, dan pengajuan sengketa.
+- Chat dengan mitra.
+- Buku alamat dengan titik lokasi di peta.
 
-- **Backend:** Laravel (PHP)
-- **Frontend:** React, Tailwind CSS
-- **Peta:** Leaflet.js & OpenStreetMap
+**Mitra**
+- Ringkasan kios dan tombol buka/tutup penerimaan pesanan.
+- Menanggapi permintaan dan menyusun penawaran.
+- Mengelola status pesanan.
+- Mengajukan perubahan biaya.
+- Mengunggah foto bukti kerja (berkas privat).
+- Mengelola layanan, portofolio (unggah foto), jadwal mingguan dan hari libur, serta wilayah layanan.
+
+**Admin**
+- Pusat kendali: verifikasi mitra, moderasi layanan, pemantauan pesanan, penyelesaian sengketa, dan log audit.
+
+**Keamanan (syarat UTS)**
+- **Login/logout berbasis sesi**: JWT disimpan di cookie httpOnly, sesi dicatat di tabel `sessions`, dan dicabut di server saat logout.
+- **Pembatasan akses**: setiap endpoint dicek perannya (pelanggan, mitra, admin), dan pengguna hanya bisa mengakses data miliknya sendiri.
+- **Enkripsi AES-256-GCM** untuk data sensitif sebelum disimpan ke PostgreSQL, lalu didekripsi saat ditampilkan:
+  - nomor HP pengguna;
+  - nama, nomor HP, alamat, dan catatan akses pada buku alamat;
+  - isi pesan chat;
+  - deskripsi kebutuhan pada permintaan;
+  - alamat tujuan pesanan;
+  - kronologi sengketa.
+- **Blind index HMAC-SHA256** agar pengguna tetap bisa login dengan nomor HP yang tersimpan terenkripsi.
+- **Kata sandi**: di-hash dengan bcrypt.
+- **Proteksi lain**: query berparameter, Helmet, rate limit login, validasi isi file unggahan, dan berkas bukti kerja privat yang hanya bisa diunduh pihak terkait.
+- **Halaman Keamanan** (`/keamanan`): membandingkan isi kolom terenkripsi di database dengan hasil dekripsinya, dilengkapi alat uji enkripsi.
+
+## Struktur folder
+
+```
+server/                    REST API Node.js + Express
+  src/index.js             titik masuk; semua route di /api/v1
+  src/schema.sql           skema PostgreSQL (kolom *_enc = terenkripsi)
+  src/seed.js              data contoh
+  src/utils/crypto.js      encrypt(), decrypt(), blindIndex() — AES-256-GCM & HMAC
+  src/middleware/auth.js   requireAuth / requireRole (sesi + JWT)
+  src/routes/              auth, catalog, buyer, provider, chat, admin, notifications, osm, security
+  storage/                 file unggahan (public = portofolio, private = bukti kerja)
+client/                    Frontend React JS
+  src/api/                 penghubung React ↔ REST API (http.js, catalog.js, buyer.js, provider.js, chat.js)
+  src/context/AuthContext.jsx  status login dari GET /api/v1/auth/me
+  src/pages/               halaman publik, pelanggan, mitra, admin, keamanan
+  public/images/services/  foto layanan & portofolio
+```
+
+## Menjalankan aplikasi
+
+Kebutuhan: Node.js 18 atau lebih baru, serta PostgreSQL 14 atau lebih baru.
+
+1. Buat database UTF8:
+   ```sql
+   CREATE DATABASE skilloka WITH ENCODING 'UTF8' TEMPLATE template0;
+   ```
+2. Siapkan aplikasi:
+   ```bash
+   npm run install:all
+   cp server/.env.example server/.env   # isi DATABASE_URL, JWT_SECRET, ENCRYPTION_KEY
+   npm run dev                          # REST API (port 5000) + React (port 5173)
+   ```
+3. Buka http://localhost:5173. Tabel dan data contoh dibuat otomatis saat server pertama kali jalan.
+
+Untuk membuat `ENCRYPTION_KEY`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Untuk mengembalikan database ke data awal, jalankan `npm run db:reset`. Kalau belum memasang PostgreSQL, gunakan `npm run dev:embedded-db` (PostgreSQL portabel di port 5433).
+
+### Akun demo
+
+Kata sandi semua akun demo: `password123`. Login bisa dengan email atau nomor HP.
+
+| Peran     | Nama                   | Email                      |
+|-----------|------------------------|----------------------------|
+| Pelanggan | Ahmad Fauzi            | ahmad.fauzi@example.com    |
+| Mitra     | Joko Prasetyo          | joko.prasetyo@example.com  |
+| Mitra     | Siti Aminah            | siti.aminah@example.com    |
+| Mitra     | Bambang Hermawan       | bambang.ac@example.com     |
+| Admin     | Administrator Skilloka | admin@skilloka.test        |
+
+## Ringkasan REST API (`/api/v1`)
+
+| Kelompok   | Endpoint utama |
+|------------|----------------|
+| Auth       | `POST /auth/login`, `POST /auth/register`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/demo-users` |
+| Katalog    | `GET /home`, `/categories`, `/areas`, `/services`, `/services/:id`, `/providers/:id` |
+| Pelanggan  | `/me/addresses`, `/inquiries`, `/offers/:id` (+ `accept`/`decline`), `/bookings`, `/bookings/:id` (+ `accept-completion`, `reviews`, `disputes`, `media/:mediaId`), `/change-requests/:id/respond` |
+| Mitra      | `/provider/profile`, `/provider/availability`, `/provider/service-areas`, `/provider/weekly-schedules`, `/provider/unavailabilities`, `/provider/inquiries` (+ `offers`), `/provider/bookings` (+ `status`, `change-requests`, `media`), `/provider/services`, `/provider/portfolios` |
+| Chat       | `/conversations`, `/conversations/:id`, `/conversations/:id/messages`, `/conversations/:id/read` |
+| Notifikasi | `/notifications`, `/notifications/:id/read`, `/notifications/read-all` |
+| Peta       | `/osm/reverse`, `/osm/search` (proxy Nominatim) |
+| Admin      | `/admin/dashboard`, `/admin/providers` (+ `approve`/`reject`), `/admin/services` (+ `moderate`), `/admin/bookings`, `/admin/disputes` (+ `resolve`), `/admin/audit-logs` |
+| Keamanan   | `GET /security/encrypted-data`, `POST /security/playground` |
+
+Format respons: `{ "success": true, "message": "...", "data": ... }`. Bila gagal: `{ "success": false, "message": "...", "errors": { "field": ["..."] } }`.

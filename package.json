@@ -1,24 +1,16 @@
 {
-    "$schema": "https://www.schemastore.org/package.json",
-    "private": true,
-    "type": "module",
-    "scripts": {
-        "build": "vite build",
-        "dev": "vite"
-    },
-    "devDependencies": {
-        "@tailwindcss/vite": "^4.0.0",
-        "@vitejs/plugin-react": "^6.2.1",
-        "concurrently": "^10.0.3",
-        "laravel-vite-plugin": "^3.1",
-        "tailwindcss": "^4.0.0",
-        "vite": "^8.0.0"
-    },
-    "optionalDependencies": {
-        "@laravel/multiplex": "^0.4.1"
-    },
-    "dependencies": {
-        "react": "^19.3.1",
-        "react-dom": "^19.3.1"
-    }
+  "name": "skilloka",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Skilloka - marketplace jasa lokal (Node.js + React JS + PostgreSQL)",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -k -n api,web -c magenta,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:embedded-db": "concurrently -k -n db,api,web -c blue,magenta,green \"npm --prefix server run db\" \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "db:reset": "npm --prefix server run db:reset",
+    "build": "npm --prefix client run build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
 }

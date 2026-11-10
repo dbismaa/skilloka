@@ -1,0 +1,73 @@
+// Titik masuk server REST API SKILLOKA (Node.js + Express + PostgreSQL)
+import 'dotenv/config';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { waitForDatabase } from './db.js';
+import { migrate } from './migrate.js';
+import { fail } from './utils/http.js';
+import authRoutes from './routes/auth.js';
+import catalogRoutes from './routes/catalog.js';
+import notificationRoutes from './routes/notifications.js';
+import osmRoutes from './routes/osm.js';
+import chatRoutes from './routes/chat.js';
+import buyerRoutes from './routes/buyer.js';
+import providerRoutes from './routes/provider.js';
+import adminRoutes from './routes/admin.js';
+import securityRoutes from './routes/security.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const STORAGE_DIR = path.join(__dirname, '..', 'storage');
+fs.mkdirSync(path.join(STORAGE_DIR, 'public'), { recursive: true });
+fs.mkdirSync(path.join(STORAGE_DIR, 'private'), { recursive: true });
+
+const app = express();
+const PORT = Number(process.env.PORT) || 5000;
+
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } })); // header keamanan HTTP
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+
+// File unggahan publik (foto layanan & portofolio). File privat (bukti kerja) TIDAK disajikan di sini.
+app.use('/uploads', express.static(path.join(STORAGE_DIR, 'public'), { maxAge: '1d' }));
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+
+const v1 = express.Router();
+v1.use(authRoutes);
+v1.use(catalogRoutes);
+v1.use(notificationRoutes);
+v1.use(osmRoutes);
+v1.use(chatRoutes);
+v1.use(buyerRoutes);
+v1.use(providerRoutes);
+v1.use(adminRoutes);
+v1.use(securityRoutes);
+app.use('/api/v1', v1);
+
+app.use('/api', (req, res) => fail(res, 404, 'Endpoint tidak ditemukan.'));
+
+// Penanganan error terpusat: detail error hanya dicatat di server, tidak dikirim ke klien
+app.use((err, req, res, next) => {
+  if (err.status && err.status < 500) return fail(res, err.status, err.message, err.errors);
+  if (err.type === 'entity.parse.failed') return fail(res, 400, 'Format JSON tidak valid.');
+  if (err.code === 'LIMIT_FILE_SIZE') return fail(res, 422, 'Ukuran file terlalu besar (maks. 5 MB).');
+  console.error('[error]', err);
+  return fail(res, 500, 'Terjadi kesalahan pada server.');
+});
+
+async function start() {
+  await waitForDatabase();
+  await migrate();
+  app.listen(PORT, () => console.log(`[api] SKILLOKA REST API berjalan di http://localhost:${PORT}`));
+}
+
+start().catch((err) => {
+  console.error('[api] Gagal menyalakan server:', err.message);
+  process.exit(1);
+});
