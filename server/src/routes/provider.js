@@ -5,7 +5,7 @@ import { Router } from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { STORAGE_DIR } from '../storage.js';
+import { STORAGE_DIR, persistFile, ensureLocalFile, removeStoredFile } from '../storage.js';
 import multer from 'multer';
 import { query, pool } from '../db.js';
 import { safeDecrypt } from '../utils/crypto.js';
@@ -54,7 +54,12 @@ function imageUpload(dir) {
         removeFile(req.file.path);
         return next(new HttpError(422, 'Isi berkas bukan gambar yang valid.', { file: ['Isi berkas bukan gambar yang valid.'] }));
       }
-      next();
+      if (!req.file) return next();
+      // Salin ke basis data agar file tetap ada walau folder hosting dikosongkan
+      persistFile(req.file.path, req.file.mimetype).then(() => next(), (e) => {
+        removeFile(req.file.path);
+        next(e);
+      });
     });
 }
 
@@ -75,7 +80,7 @@ function hasImageSignature(filePath) {
 }
 
 function removeFile(p) {
-  if (p) fs.unlink(p, () => {});
+  removeStoredFile(p); // hapus dari folder dan dari basis data
 }
 
 const bookingMediaUpload = imageUpload(BOOKING_MEDIA_DIR);
@@ -806,7 +811,7 @@ router.get('/provider/bookings/:id/media/:mediaId/file', auth, wrap(async (req, 
   const rel = rows[0]?.file_private_path;
   if (!rel || !rel.startsWith('booking-media/')) throw new HttpError(404, 'Berkas tidak ditemukan.');
   const abs = path.resolve(PRIVATE_DIR, rel);
-  if (!abs.startsWith(BOOKING_MEDIA_DIR + path.sep) || !fs.existsSync(abs)) throw new HttpError(404, 'Berkas tidak ditemukan.');
+  if (!abs.startsWith(BOOKING_MEDIA_DIR + path.sep) || !(await ensureLocalFile(abs))) throw new HttpError(404, 'Berkas tidak ditemukan.');
   res.set('Cache-Control', 'private, no-store');
   return res.sendFile(abs);
 }));

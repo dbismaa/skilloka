@@ -446,3 +446,12 @@ CREATE TABLE IF NOT EXISTS admin_audit_logs (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_audit ON admin_audit_logs(entity_type, entity_id, created_at);
+
+-- Salinan file unggahan (foto portofolio & bukti kerja). Folder di hosting bersifat sementara,
+-- jadi isi file disimpan di sini dan dipulihkan ke folder saat dibutuhkan.
+CREATE TABLE IF NOT EXISTS stored_files (
+  file_key   VARCHAR(255) PRIMARY KEY,   -- path relatif, mis. public/portfolios/<uuid>.jpg
+  mime_type  VARCHAR(100) NOT NULL,
+  data       BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

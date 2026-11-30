@@ -4,7 +4,7 @@
 import { Router } from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
-import { STORAGE_DIR } from '../storage.js';
+import { STORAGE_DIR, ensureLocalFile } from '../storage.js';
 import { query, pool } from '../db.js';
 import { encrypt, safeDecrypt } from '../utils/crypto.js';
 import { ok, fail, wrap, idParam, num, HttpError } from '../utils/http.js';
@@ -905,7 +905,8 @@ router.get('/bookings/:id/media/:mediaId', requireAuth, wrap(async (req, res) =>
 
   // Cegah path traversal: hasil resolve wajib tetap di dalam folder private
   const full = path.resolve(PRIVATE_DIR, p);
-  if (!p || !full.startsWith(PRIVATE_DIR + path.sep) || !fs.existsSync(full) || !fs.statSync(full).isFile()) {
+  const inPrivate = Boolean(p) && full.startsWith(PRIVATE_DIR + path.sep);
+  if (!inPrivate || !(await ensureLocalFile(full)) || !fs.statSync(full).isFile()) {
     return fail(res, 404, 'Berkas bukti fisik tidak ditemukan pada penyimpanan privat.');
   }
   res.set('Cache-Control', 'private, no-store');

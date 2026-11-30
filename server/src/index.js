@@ -19,7 +19,7 @@ import buyerRoutes from './routes/buyer.js';
 import providerRoutes from './routes/provider.js';
 import adminRoutes from './routes/admin.js';
 import securityRoutes from './routes/security.js';
-import { STORAGE_DIR } from './storage.js';
+import { STORAGE_DIR, ensureLocalFile } from './storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Di Vercel aplikasi berjalan sebagai fungsi serverless: tidak ada app.listen, Vercel yang memanggil `app`
@@ -75,7 +75,21 @@ app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
 // File unggahan publik (foto layanan & portofolio). File privat (bukti kerja) TIDAK disajikan di sini.
-app.use('/uploads', express.static(path.join(STORAGE_DIR, 'public'), { maxAge: '1d' }));
+// Foto unggahan publik (portofolio). Bila file tidak ada di folder, dipulihkan dulu dari basis data.
+const PUBLIC_DIR = path.join(STORAGE_DIR, 'public');
+app.use('/uploads', (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  let rel;
+  try {
+    rel = decodeURIComponent(req.path);
+  } catch {
+    return next();
+  }
+  const abs = path.resolve(PUBLIC_DIR, '.' + rel);
+  if (!abs.startsWith(PUBLIC_DIR + path.sep)) return next(); // cegah path traversal
+  ensureLocalFile(abs).then(() => next(), next);
+});
+app.use('/uploads', express.static(PUBLIC_DIR, { maxAge: '1d' }));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
