@@ -5,6 +5,7 @@ services:
     name: skilloka
     runtime: node
     plan: free
+    region: singapore
     buildCommand: npm run build:deploy
     startCommand: npm start
     healthCheckPath: /api/health
