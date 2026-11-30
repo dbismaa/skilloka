@@ -1,0 +1,21 @@
+# Konfigurasi deploy ke Render (https://render.com) — satu layanan web untuk REST API + frontend React.
+# Basis data PostgreSQL memakai layanan terpisah (mis. Neon); isi DATABASE_URL di dasbor Render.
+services:
+  - type: web
+    name: skilloka
+    runtime: node
+    plan: free
+    buildCommand: npm run build:deploy
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: DATABASE_URL
+        sync: false # string koneksi PostgreSQL (dengan ?sslmode=require)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        sync: false # 64 karakter heksadesimal; JANGAN diganti setelah ada data

@@ -80,17 +80,32 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
     }
   }, [selectedConvId, loadConversationDetail]);
 
+  // Sinkronisasi berkala: pesan balasan dan percakapan baru muncul sendiri tanpa memuat ulang halaman.
+  // Berhenti sementara saat tab tidak sedang dilihat.
   useEffect(() => {
-    if (!selectedConvId) return;
-    const interval = setInterval(() => {
-      loadConversationDetail(selectedConvId, true);
-    }, 6000);
+    let busy = false;
+    const tick = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        if (selectedConvId) await loadConversationDetail(selectedConvId, true);
+        const list = await fetchConversations();
+        setConversations(list.map((c) => (c.id === selectedConvId ? { ...c, unread_count: 0 } : c)));
+      } catch {
+        // gangguan jaringan sesaat: coba lagi pada putaran berikutnya
+      } finally {
+        busy = false;
+      }
+    };
+    const interval = setInterval(tick, 3000);
     return () => clearInterval(interval);
   }, [selectedConvId, loadConversationDetail]);
 
+  // Gulir ke bawah hanya saat ada pesan baru atau percakapan berganti (bukan setiap sinkronisasi)
+  const messageCount = activeConversation?.messages?.length || 0;
   useEffect(() => {
     scrollToBottom();
-  }, [activeConversation?.messages]);
+  }, [activeConversation?.id, messageCount]);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();

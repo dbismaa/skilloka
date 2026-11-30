@@ -111,6 +111,8 @@ function formatServiceCard(s) {
       reviews_count: s.reviews_count,
     },
     coverage_districts: s.coverage_districts,
+    // Jarak dari titik pengguna (km, 1 desimal); null bila pengguna tidak mengirim lokasinya
+    distance_km: s.distance_km == null ? null : Math.round(Number(s.distance_km) * 10) / 10,
   };
 }
 
@@ -200,12 +202,29 @@ router.get(
     if (filled(q.min_price) && asNum(q.min_price) !== null) add('s.base_price >= ?', asNum(q.min_price));
     if (filled(q.max_price) && asNum(q.max_price) !== null) add('s.base_price <= ?', asNum(q.max_price));
 
+    // Pencarian terdekat: bila pengguna mengirim titik lokasinya (lat, lng), hitung jarak ke
+    // titik mitra dengan rumus haversine. Layanan kios memakai titik kios, lainnya titik perkiraan.
+    const lat = filled(q.lat) ? asNum(q.lat) : null;
+    const lng = filled(q.lng) ? asNum(q.lng) : null;
+    const hasGeo = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    const pLat = `(CASE WHEN x.service_mode = 'workshop' THEN COALESCE(x.workshop_latitude, x.approximate_latitude)
+                        ELSE COALESCE(x.approximate_latitude, x.workshop_latitude) END)`;
+    const pLng = `(CASE WHEN x.service_mode = 'workshop' THEN COALESCE(x.workshop_longitude, x.approximate_longitude)
+                        ELSE COALESCE(x.approximate_longitude, x.workshop_longitude) END)`;
+    // lat/lng sudah dipastikan angka (asNum), jadi aman ditulis langsung ke dalam SQL
+    const distanceSql = hasGeo
+      ? `6371 * 2 * ASIN(SQRT(
+           POWER(SIN(RADIANS(${pLat} - (${lat})) / 2), 2) +
+           COS(RADIANS(${lat})) * COS(RADIANS(${pLat})) * POWER(SIN(RADIANS(${pLng} - (${lng})) / 2), 2)))`
+      : 'NULL::float8';
+
     const sorts = {
-      lowest_price: 's.base_price ASC, s.id DESC',
-      highest_price: 's.base_price DESC, s.id DESC',
-      rating: 'rv.reviews_avg_rating DESC NULLS LAST, s.id DESC',
+      lowest_price: 'x.base_price ASC, x.id DESC',
+      highest_price: 'x.base_price DESC, x.id DESC',
+      rating: 'x.reviews_avg_rating DESC NULLS LAST, x.id DESC',
+      nearest: 'distance_km ASC NULLS LAST, x.id DESC',
     };
-    const orderBy = sorts[q.sort] || 's.id DESC';
+    const orderBy = (q.sort === 'nearest' && !hasGeo ? null : sorts[q.sort]) || 'x.id DESC';
 
     const page = Math.max(1, Number.parseInt(q.page, 10) || 1);
     const whereSql = where.join(' AND ');
@@ -218,7 +237,9 @@ router.get(
     ).rows[0].total;
 
     const { rows } = await query(
-      `${CARD_SELECT} WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ${PER_PAGE} OFFSET ${(page - 1) * PER_PAGE}`,
+      `SELECT x.*, ${distanceSql} AS distance_km
+         FROM (${CARD_SELECT} WHERE ${whereSql}) x
+        ORDER BY ${orderBy} LIMIT ${PER_PAGE} OFFSET ${(page - 1) * PER_PAGE}`,
       params
     );
 

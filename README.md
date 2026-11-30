@@ -84,6 +84,18 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Untuk mengembalikan database ke data awal, jalankan `npm run db:reset`. Kalau belum memasang PostgreSQL, gunakan `npm run dev:embedded-db` (PostgreSQL portabel di port 5433).
 
+### Menjalankan secara online (hosting)
+
+Server Node.js ikut menyajikan hasil build React, jadi cukup satu layanan web dan satu basis data PostgreSQL. Contoh dengan Render + Neon:
+
+1. Buat basis data PostgreSQL (mis. di Neon) dan salin string koneksinya (`...?sslmode=require`).
+2. Di Render, buat Web Service dari repo ini (berkas `render.yaml` sudah menyiapkan perintahnya):
+   - Build: `npm run build:deploy`
+   - Start: `npm start`
+3. Isi environment variable: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, dan `ENCRYPTION_KEY` (64 karakter heksadesimal, jangan diganti setelah ada data).
+
+Tabel dan data contoh dibuat otomatis saat server pertama kali menyala.
+
 ### Akun demo
 
 Kata sandi semua akun demo: `password123`. Login bisa dengan email atau nomor HP.

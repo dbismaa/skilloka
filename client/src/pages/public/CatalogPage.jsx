@@ -30,6 +30,9 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
   const [selectedArea, setSelectedArea] = useState(searchParams.area || '');
   const [selectedMode, setSelectedMode] = useState(searchParams.mode || '');
   const [availableOnly, setAvailableOnly] = useState(false);
+  // Titik lokasi pengguna ({ lat, lng }) saat mode "Terdekat dari saya" aktif
+  const [geo, setGeo] = useState(null);
+  const [locating, setLocating] = useState(false);
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
@@ -46,6 +49,8 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
             category_id: selectedCategory,
             area_id: selectedArea,
             service_mode: selectedMode,
+            lat: geo ? geo.lat : null,
+            lng: geo ? geo.lng : null,
           }),
         ]);
 
@@ -72,7 +77,35 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
     return () => {
       isMounted = false;
     };
-  }, [keyword, selectedCategory, selectedArea, selectedMode, availableOnly]);
+  }, [keyword, selectedCategory, selectedArea, selectedMode, availableOnly, geo]);
+
+  // Minta lokasi ke browser, lalu katalog dimuat ulang dan diurutkan dari mitra terdekat
+  const handleToggleNearest = () => {
+    if (geo) {
+      setGeo(null);
+      return;
+    }
+    if (!navigator.geolocation) {
+      toast.error('Browser ini tidak mendukung deteksi lokasi.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGeo({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+      },
+      (err) => {
+        setLocating(false);
+        toast.error(
+          err.code === 1
+            ? 'Izin lokasi ditolak. Izinkan akses lokasi di browser untuk mencari jasa terdekat.'
+            : 'Lokasi Anda tidak dapat ditentukan. Coba lagi sebentar.'
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+    );
+  };
 
   const handleApplyFilter = async () => {
     setMobileDrawerOpen(false);
@@ -83,6 +116,8 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
         category_id: selectedCategory,
         area_id: selectedArea,
         service_mode: selectedMode,
+        lat: geo ? geo.lat : null,
+        lng: geo ? geo.lng : null,
       });
       let filtered = results;
       if (availableOnly) {
@@ -106,7 +141,7 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
     setMobileDrawerOpen(false);
     setLoading(true);
     try {
-      const results = await fetchServices();
+      const results = await fetchServices({ lat: geo ? geo.lat : null, lng: geo ? geo.lng : null });
       setServices(results);
     } catch (err) {
       setServices([]);
@@ -349,10 +384,25 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
         </aside>
 
         <section className="md:col-span-3 flex flex-col gap-4">
-          <div className="flex items-center justify-between pb-2 border-b border-hairline text-xs text-ink-soft">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline text-xs text-ink-soft">
             <span>
               Menampilkan <b className="text-ink font-semibold tabular-nums">{services.length}</b> layanan tersedia
+              {geo && ', diurutkan dari yang terdekat'}
             </span>
+            <button
+              type="button"
+              onClick={handleToggleNearest}
+              disabled={locating}
+              aria-pressed={Boolean(geo)}
+              className={`min-h-[36px] px-3 py-1.5 rounded-md border text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
+                geo
+                  ? 'bg-brick border-brick text-white'
+                  : 'bg-surface border-border text-ink hover:border-brick hover:text-brick'
+              }`}
+            >
+              <MapPinIcon className="w-3.5 h-3.5" />
+              <span>{locating ? 'Mencari lokasi...' : geo ? 'Terdekat dari saya: aktif' : 'Terdekat dari saya'}</span>
+            </button>
           </div>
 
           {loading ? (

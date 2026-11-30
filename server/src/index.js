@@ -25,10 +25,37 @@ export const STORAGE_DIR = path.join(__dirname, '..', 'storage');
 fs.mkdirSync(path.join(STORAGE_DIR, 'public'), { recursive: true });
 fs.mkdirSync(path.join(STORAGE_DIR, 'private'), { recursive: true });
 
+// Hasil build React (npm run build). Bila ada, server ini sekaligus menyajikan frontend,
+// sehingga saat di-hosting cukup satu alamat untuk halaman web dan REST API.
+const CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
+const HAS_CLIENT = fs.existsSync(path.join(CLIENT_DIST, 'index.html'));
+
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } })); // header keamanan HTTP
+// Di hosting, aplikasi berada di belakang proxy HTTPS: percayai header proxy agar
+// alamat IP (rate limit) dan protokol https terbaca benar.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
+// Header keamanan HTTP. CSP hanya mengizinkan sumber yang memang dipakai halaman:
+// font (fonts.bunny.net), Leaflet (unpkg.com), dan ubin peta OpenStreetMap.
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'same-site' },
+    // OpenStreetMap menolak permintaan ubin peta tanpa header Referer, jadi asal situs tetap dikirim
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", 'https://unpkg.com'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.bunny.net', 'https://unpkg.com'],
+        fontSrc: ["'self'", 'data:', 'https://fonts.bunny.net'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.openstreetmap.org', 'https://unpkg.com'],
+        connectSrc: ["'self'"],
+      },
+    },
+  })
+);
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
@@ -51,6 +78,16 @@ v1.use(securityRoutes);
 app.use('/api/v1', v1);
 
 app.use('/api', (req, res) => fail(res, 404, 'Endpoint tidak ditemukan.'));
+
+// Frontend React: file statis + index.html untuk semua alamat halaman (routing di sisi browser)
+if (HAS_CLIENT) {
+  app.use(express.static(CLIENT_DIST, { index: false, maxAge: '1h' }));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/uploads/')) return next();
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+  });
+}
 
 // Penanganan error terpusat: detail error hanya dicatat di server, tidak dikirim ke klien
 app.use((err, req, res, next) => {

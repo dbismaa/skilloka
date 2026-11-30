@@ -8,7 +8,9 @@
     "dev": "concurrently -k -n api,web -c magenta,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "dev:embedded-db": "concurrently -k -n db,api,web -c blue,magenta,green \"npm --prefix server run db\" \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "db:reset": "npm --prefix server run db:reset",
-    "build": "npm --prefix client run build"
+    "build": "npm --prefix client run build",
+    "build:deploy": "npm --prefix server install --omit=dev && npm --prefix client install --include=dev && npm --prefix client run build",
+    "start": "npm --prefix server start"
   },
   "devDependencies": {
     "concurrently": "^9.2.5"

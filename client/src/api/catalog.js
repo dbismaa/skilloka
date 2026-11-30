@@ -10,12 +10,25 @@ export const fetchCategories = async () => {
   return data || [];
 };
 
-export const fetchServices = async ({ keyword = '', category_id = '', area_id = '', service_mode = '' } = {}) => {
+export const fetchServices = async ({
+  keyword = '',
+  category_id = '',
+  area_id = '',
+  service_mode = '',
+  lat = null,
+  lng = null,
+} = {}) => {
   const params = new URLSearchParams();
   if (keyword) params.append('q', keyword);
   if (category_id && category_id !== 'all') params.append('category_id', category_id);
   if (area_id && area_id !== 'all') params.append('area_id', area_id);
   if (service_mode && service_mode !== 'all') params.append('mode', service_mode);
+  // Lokasi pengguna dikirim -> server menghitung jarak dan mengurutkan dari yang terdekat
+  if (lat !== null && lng !== null) {
+    params.append('lat', lat);
+    params.append('lng', lng);
+    params.append('sort', 'nearest');
+  }
 
   const data = await apiGetData(`/api/v1/services?${params.toString()}`, 'Gagal memuat daftar layanan.');
   // Respons berupa paginasi Laravel ({ data: [...], total, ... }) atau array biasa

@@ -58,6 +58,12 @@ export const ServiceCard = ({ service, onSelect, className = '' }) => {
               Melayani: {service.provider.base_area_name} & sekitarnya
             </span>
           </div>
+
+          {service.distance_km !== null && service.distance_km !== undefined && (
+            <span className="self-start px-2 py-0.5 rounded text-xs font-semibold bg-brick/10 text-brick tabular-nums">
+              ± {Number(service.distance_km).toLocaleString('id-ID', { maximumFractionDigits: 1 })} km dari Anda
+            </span>
+          )}
         </div>
       </div>
 
