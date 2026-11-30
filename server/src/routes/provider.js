@@ -5,7 +5,7 @@ import { Router } from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { STORAGE_DIR } from '../storage.js';
 import multer from 'multer';
 import { query, pool } from '../db.js';
 import { safeDecrypt } from '../utils/crypto.js';
@@ -18,8 +18,6 @@ const auth = [requireAuth, requireRole('provider')];
 // ---------------------------------------------------------------------------
 // Lokasi penyimpanan berkas
 // ---------------------------------------------------------------------------
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const STORAGE_DIR = path.join(__dirname, '..', '..', 'storage');
 const PRIVATE_DIR = path.join(STORAGE_DIR, 'private');
 const BOOKING_MEDIA_DIR = path.join(PRIVATE_DIR, 'booking-media'); // bukti kerja: TIDAK publik
 const PORTFOLIO_DIR = path.join(STORAGE_DIR, 'public', 'portfolios'); // disajikan via /uploads

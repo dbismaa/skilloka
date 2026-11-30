@@ -96,6 +96,8 @@ Server Node.js ikut menyajikan hasil build React, jadi cukup satu layanan web da
 
 Tabel dan data contoh dibuat otomatis saat server pertama kali menyala.
 
+Alternatif tanpa kartu kredit: **Vercel + Neon**. Impor repo ini di Vercel (berkas `vercel.json` sudah mengatur build React dan menjalankan REST API sebagai fungsi serverless lewat `api/index.mjs`), lalu isi `DATABASE_URL`, `JWT_SECRET`, dan `ENCRYPTION_KEY`. Catatan: di Vercel file unggahan (portofolio, bukti kerja) hanya tersimpan sementara.
+
 ### Akun demo
 
 Kata sandi semua akun demo: `password123`. Login bisa dengan email atau nomor HP.

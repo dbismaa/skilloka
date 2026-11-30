@@ -3,7 +3,7 @@ import pg from 'pg';
 
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
-  max: 10,
+  max: process.env.VERCEL ? 3 : 10, // serverless: banyak instans kecil, jadi koneksi per instans dibatasi
 });
 
 /** Helper query dengan parameter ($1, $2, ...) untuk mencegah SQL injection. */

@@ -4,15 +4,14 @@
 import { Router } from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { STORAGE_DIR } from '../storage.js';
 import { query, pool } from '../db.js';
 import { encrypt, safeDecrypt } from '../utils/crypto.js';
 import { ok, fail, wrap, idParam, num, HttpError } from '../utils/http.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PRIVATE_DIR = path.resolve(__dirname, '..', '..', 'storage', 'private');
+const PRIVATE_DIR = path.resolve(STORAGE_DIR, 'private');
 
 // =====================================================================
 // Validasi sederhana (setara aturan $request->validate Laravel)

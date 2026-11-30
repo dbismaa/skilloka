@@ -19,9 +19,11 @@ import buyerRoutes from './routes/buyer.js';
 import providerRoutes from './routes/provider.js';
 import adminRoutes from './routes/admin.js';
 import securityRoutes from './routes/security.js';
+import { STORAGE_DIR } from './storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const STORAGE_DIR = path.join(__dirname, '..', 'storage');
+// Di Vercel aplikasi berjalan sebagai fungsi serverless: tidak ada app.listen, Vercel yang memanggil `app`
+const IS_SERVERLESS = Boolean(process.env.VERCEL);
 fs.mkdirSync(path.join(STORAGE_DIR, 'public'), { recursive: true });
 fs.mkdirSync(path.join(STORAGE_DIR, 'private'), { recursive: true });
 
@@ -30,12 +32,24 @@ fs.mkdirSync(path.join(STORAGE_DIR, 'private'), { recursive: true });
 const CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
 const HAS_CLIENT = fs.existsSync(path.join(CLIENT_DIST, 'index.html'));
 
-const app = express();
+export const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 
 // Di hosting, aplikasi berada di belakang proxy HTTPS: percayai header proxy agar
 // alamat IP (rate limit) dan protokol https terbaca benar.
-if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+if (process.env.NODE_ENV === 'production' || IS_SERVERLESS) app.set('trust proxy', 1);
+
+// Serverless: basis data disiapkan sekali per instans; setiap request menunggu sampai siap
+let ready = null;
+if (IS_SERVERLESS) {
+  app.use((req, res, next) => {
+    ready ??= waitForDatabase(5, 500).then(migrate);
+    ready.then(() => next()).catch((err) => {
+      ready = null; // coba lagi pada request berikutnya
+      next(err);
+    });
+  });
+}
 
 // Header keamanan HTTP. CSP hanya mengizinkan sumber yang memang dipakai halaman:
 // font (fonts.bunny.net), Leaflet (unpkg.com), dan ubin peta OpenStreetMap.
@@ -104,7 +118,9 @@ async function start() {
   app.listen(PORT, () => console.log(`[api] SKILLOKA REST API berjalan di http://localhost:${PORT}`));
 }
 
-start().catch((err) => {
-  console.error('[api] Gagal menyalakan server:', err.message);
-  process.exit(1);
-});
+if (!IS_SERVERLESS) {
+  start().catch((err) => {
+    console.error('[api] Gagal menyalakan server:', err.message);
+    process.exit(1);
+  });
+}
