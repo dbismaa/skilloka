@@ -1,46 +1,39 @@
 # SKILLOKA
 
-Direktori dan pemesanan jasa lokal (Kota Bogor) yang transparan dan aman. SKILLOKA menghubungkan pencari jasa (pelanggan) dengan mitra penyedia jasa lokal yang bekerja secara onsite, di kios/workshop, atau jarak jauh.
+Marketplace jasa lokal: pelanggan mencari penyedia jasa di sekitarnya (di daftar maupun di peta), mengajukan permintaan, menerima penawaran dengan rincian biaya, lalu memantau pesanan sampai selesai. Mitra penyedia jasa bekerja dengan datang ke lokasi (onsite), di kios/bengkel (workshop), atau jarak jauh (remote).
 
-Proyek UTS Pemrograman Fullstack, dibangun dengan **Node.js (Express)**, **React JS (Vite + Tailwind CSS)**, dan **PostgreSQL**. Peta memakai Leaflet dan OpenStreetMap.
+Dibangun dengan **Node.js (Express)**, **React JS (Vite + Tailwind CSS)**, dan **PostgreSQL**. Peta memakai Leaflet dan OpenStreetMap.
 
 ## Fitur
 
 **Pelanggan**
-- Katalog jasa dengan filter kecamatan, kategori, mode layanan, dan harga.
-- Detail layanan, profil mitra, peta jangkauan, dan ulasan.
-- Pertanyaan langsung (*direct inquiry*) ke mitra.
-- Penawaran resmi dengan rincian biaya (SPK).
-- Pelacakan pesanan beserta riwayat status.
-- Persetujuan perubahan biaya, ulasan, dan pengajuan sengketa.
-- Chat dengan mitra.
-- Buku alamat dengan titik lokasi di peta.
+- Katalog jasa dengan filter kota, kecamatan, kategori, cara layanan, dan rentang harga; urutan terbaru, terdekat, harga, atau rating; paginasi; alamat halaman bisa dibagikan.
+- Peta "Lihat Sekitar": sebaran layanan, posisi pengguna, lingkaran jangkauan mitra, dan "cari di area peta ini".
+- Detail layanan dengan galeri foto, profil publik mitra beserta portofolio, simpan layanan (favorit), dan lapor layanan.
+- Permintaan layanan dengan pengecekan hari buka dan tanggal libur mitra; halaman "Permintaan Saya".
+- Penawaran resmi dengan rincian biaya dan masa berlaku.
+- Pesanan: riwayat status, pembatalan sebelum mitra berangkat, persetujuan perubahan biaya, konfirmasi selesai, ulasan, dan komplain dengan foto bukti.
+- Chat dengan mitra (teks dan foto) serta notifikasi waktu nyata.
+- Buku alamat dengan titik lokasi di peta; pengaturan akun (profil, foto, nomor HP, kata sandi, sesi login).
 
 **Mitra**
-- Ringkasan kios dan tombol buka/tutup penerimaan pesanan.
-- Menanggapi permintaan dan menyusun penawaran.
-- Mengelola status pesanan.
-- Mengajukan perubahan biaya.
-- Mengunggah foto bukti kerja (berkas privat).
-- Mengelola layanan, portofolio (unggah foto), jadwal mingguan dan hari libur, serta wilayah layanan.
+- Profil kios, unggah dokumen verifikasi, dan pengajuan verifikasi ke admin.
+- Menanggapi permintaan dan menyusun penawaran (ditolak bila bentrok dengan pesanan lain atau tanggal libur).
+- Alur pesanan: berangkat, mulai kerja, ajukan selesai, atau batalkan dengan alasan.
+- Perubahan biaya (tambahan atau potongan, beberapa item) dan foto bukti kerja (berkas privat).
+- Layanan dengan galeri foto, portofolio, jadwal mingguan, hari libur, dan wilayah layanan.
 
 **Admin**
-- Pusat kendali: verifikasi mitra, moderasi layanan, pemantauan pesanan, penyelesaian sengketa, dan log audit.
+- Antrean verifikasi mitra (setujui/tolak dengan alasan, lihat dokumen), moderasi layanan, laporan layanan, pesanan, sengketa (putusan menentukan kelanjutan pesanan), dan log audit.
 
-**Keamanan (syarat UTS)**
-- **Login/logout berbasis sesi**: JWT disimpan di cookie httpOnly, sesi dicatat di tabel `sessions`, dan dicabut di server saat logout.
-- **Pembatasan akses**: setiap endpoint dicek perannya (pelanggan, mitra, admin), dan pengguna hanya bisa mengakses data miliknya sendiri.
-- **Enkripsi AES-256-GCM** untuk data sensitif sebelum disimpan ke PostgreSQL, lalu didekripsi saat ditampilkan:
-  - nomor HP pengguna;
-  - nama, nomor HP, alamat, dan catatan akses pada buku alamat;
-  - isi pesan chat;
-  - deskripsi kebutuhan pada permintaan;
-  - alamat tujuan pesanan;
-  - kronologi sengketa.
-- **Blind index HMAC-SHA256** agar pengguna tetap bisa login dengan nomor HP yang tersimpan terenkripsi.
-- **Kata sandi**: di-hash dengan bcrypt.
-- **Proteksi lain**: query berparameter, Helmet, rate limit login, validasi isi file unggahan, dan berkas bukti kerja privat yang hanya bisa diunduh pihak terkait.
-- **Halaman Keamanan** (`/keamanan`): membandingkan isi kolom terenkripsi di database dengan hasil dekripsinya, dilengkapi alat uji enkripsi.
+**Keamanan**
+- **Sesi**: JWT di cookie httpOnly, sesi dicatat di tabel `sessions` dan dicabut di server saat logout atau ganti kata sandi.
+- **Pembatasan akses**: setiap endpoint dicek perannya, dan pengguna hanya bisa mengakses data miliknya sendiri.
+- **Privasi kontak**: nomor HP dan alamat lengkap pelanggan baru dibuka kepada mitra setelah pesanan terbit.
+- **Enkripsi AES-256-GCM** untuk nomor HP, buku alamat, isi chat, deskripsi permintaan, alamat tujuan pesanan, dan kronologi sengketa; **blind index HMAC-SHA256** agar login dengan nomor HP tetap bisa.
+- **Kata sandi** di-hash dengan bcrypt.
+- **Proteksi lain**: query berparameter, Helmet dengan CSP `script-src 'self'`, pemeriksaan Origin untuk request yang mengubah data, rate limit (login, peta, permintaan, chat, unggahan), validasi isi file unggahan, dan berkas privat yang hanya bisa dibuka pihak terkait.
+- Server menolak menyala bila `JWT_SECRET` masih bawaan/pendek atau `ENCRYPTION_KEY` tidak valid.
 
 ## Struktur folder
 
@@ -51,12 +44,19 @@ server/                    REST API Node.js + Express
   src/seed.js              data contoh
   src/utils/crypto.js      encrypt(), decrypt(), blindIndex() — AES-256-GCM & HMAC
   src/middleware/auth.js   requireAuth / requireRole (sesi + JWT)
-  src/routes/              auth, catalog, buyer, provider, chat, admin, notifications, osm, security
-  storage/                 file unggahan (public = portofolio, private = bukti kerja)
+  src/utils/schedule.js    aturan jadwal mitra (jam buka, libur, bentrok pesanan)
+  src/utils/upload.js      unggah gambar (cek tipe + isi file)
+  src/middleware/security.js  pemeriksaan Origin dan rate limit
+  src/realtime.js          notifikasi & chat waktu nyata (SSE + LISTEN/NOTIFY)
+  src/maintenance.js       pekerjaan berkala (sesi lama, penawaran kedaluwarsa, selesai otomatis)
+  src/routes/              auth, account, catalog, buyer, provider, chat, admin, notifications, osm
+  scripts/api-test.js      pengujian otomatis REST API
+  storage/                 file unggahan (public = foto layanan/portofolio/profil, private = bukti & dokumen)
 client/                    Frontend React JS
-  src/api/                 penghubung React ↔ REST API (http.js, catalog.js, buyer.js, provider.js, chat.js)
+  src/api/                 penghubung React ↔ REST API
   src/context/AuthContext.jsx  status login dari GET /api/v1/auth/me
-  src/pages/               halaman publik, pelanggan, mitra, admin, keamanan
+  src/routes/AppRouter.jsx daftar rute (halaman dimuat saat dibuka)
+  src/pages/               halaman publik, pelanggan, mitra, admin, akun
   public/images/services/  foto layanan & portofolio
 ```
 
@@ -82,7 +82,7 @@ Untuk membuat `ENCRYPTION_KEY`:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Untuk mengembalikan database ke data awal, jalankan `npm run db:reset`. Kalau belum memasang PostgreSQL, gunakan `npm run dev:embedded-db` (PostgreSQL portabel di port 5433).
+Untuk mengembalikan database ke data awal, jalankan `npm run db:reset`. Pengujian otomatis REST API (alur pesanan, otorisasi lintas pengguna, jadwal, sengketa) dijalankan dengan `npm --prefix server test` saat server menyala; data ujinya dihapus kembali setelah selesai. Kalau belum memasang PostgreSQL, gunakan `npm run dev:embedded-db` (PostgreSQL portabel di port 5433).
 
 ### Menjalankan secara online (hosting)
 
@@ -98,9 +98,15 @@ Tabel dan data contoh dibuat otomatis saat server pertama kali menyala.
 
 Alternatif tanpa kartu kredit: **Vercel + Neon**. Impor repo ini di Vercel (berkas `vercel.json` sudah mengatur build React dan menjalankan REST API sebagai fungsi serverless lewat `api/index.mjs`), lalu isi `DATABASE_URL`, `JWT_SECRET`, dan `ENCRYPTION_KEY`. File unggahan (portofolio, bukti kerja) disalin ke tabel `stored_files` di PostgreSQL, sehingga tetap ada walau folder hosting dikosongkan.
 
-### Akun demo
+Catatan hosting:
+- Notifikasi waktu nyata (SSE) hanya aktif di server yang terus menyala (mis. Render). Di Vercel (serverless) aplikasi otomatis memakai polling.
+- Verifikasi nomor HP/email lewat OTP dan fitur lupa kata sandi belum tersedia karena memerlukan layanan pengirim SMS/email.
 
-Kata sandi semua akun demo: `password123`. Login bisa dengan email atau nomor HP.
+### Akun contoh
+
+Data contoh berisi akun berikut. Kata sandinya diambil dari `SEED_PASSWORD` saat data contoh dibuat (bawaan `password123`). **Untuk hosting publik, isi `SEED_PASSWORD` dengan nilai rahasia sebelum server pertama kali menyala, atau ganti kata sandi akun-akun ini (terutama admin) di halaman Akun.** Login bisa dengan email atau nomor HP.
+
+Tombol masuk 1-klik untuk akun contoh hanya muncul bila `ENABLE_DEMO_AUTH=true` (untuk pengembangan lokal; jangan diaktifkan di hosting).
 
 | Peran     | Nama                   | Email                      |
 |-----------|------------------------|----------------------------|
@@ -114,14 +120,14 @@ Kata sandi semua akun demo: `password123`. Login bisa dengan email atau nomor HP
 
 | Kelompok   | Endpoint utama |
 |------------|----------------|
-| Auth       | `POST /auth/login`, `POST /auth/register`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/demo-users` |
-| Katalog    | `GET /home`, `/categories`, `/areas`, `/services`, `/services/:id`, `/providers/:id` |
-| Pelanggan  | `/me/addresses`, `/inquiries`, `/offers/:id` (+ `accept`/`decline`), `/bookings`, `/bookings/:id` (+ `accept-completion`, `reviews`, `disputes`, `media/:mediaId`), `/change-requests/:id/respond` |
-| Mitra      | `/provider/profile`, `/provider/availability`, `/provider/service-areas`, `/provider/weekly-schedules`, `/provider/unavailabilities`, `/provider/inquiries` (+ `offers`), `/provider/bookings` (+ `status`, `change-requests`, `media`), `/provider/services`, `/provider/portfolios` |
-| Chat       | `/conversations`, `/conversations/:id`, `/conversations/:id/messages`, `/conversations/:id/read` |
-| Notifikasi | `/notifications`, `/notifications/:id/read`, `/notifications/read-all` |
+| Auth       | `POST /auth/login`, `POST /auth/register`, `POST /auth/logout`, `GET /auth/me` |
+| Akun       | `PATCH /me/profile`, `/me/photo`, `/me/phone`, `/me/password`, `/me/sessions` (+ `revoke-others`), `/me/become-provider`, `GET /events` (SSE) |
+| Katalog    | `GET /home`, `/categories`, `/areas`, `/services` (filter, urutan, radius, area peta), `/services/:id`, `/providers/:id`, `/me/favorites`, `/services/:id/favorite`, `/services/:id/report` |
+| Pelanggan  | `/me/addresses`, `/inquiries` (+ `close`), `/offers/:id` (+ `accept`/`decline`), `/bookings`, `/bookings/:id` (+ `cancel`, `accept-completion`, `reviews`, `disputes`, `media/:mediaId`), `/change-requests/:id/respond`, `/disputes/:id/media/:mediaId` |
+| Mitra      | `/provider/profile`, `/provider/verifications`, `/provider/submit-onboarding`, `/provider/availability`, `/provider/service-areas`, `/provider/weekly-schedules`, `/provider/unavailabilities`, `/provider/inquiries` (+ `offers`), `/provider/bookings` (+ `status`, `change-requests`, `media`), `/provider/services` (+ `media`), `/provider/portfolios` |
+| Chat       | `/conversations`, `/conversations/:id`, `/conversations/:id/messages` (teks atau foto), `/conversations/:id/read` |
+| Notifikasi | `/notifications` (dengan tautan halaman tujuan), `/notifications/:id/read`, `/notifications/read-all` |
 | Peta       | `/osm/reverse`, `/osm/search` (proxy Nominatim) |
-| Admin      | `/admin/dashboard`, `/admin/providers` (+ `approve`/`reject`), `/admin/services` (+ `moderate`), `/admin/bookings`, `/admin/disputes` (+ `resolve`), `/admin/audit-logs` |
-| Keamanan   | `GET /security/encrypted-data`, `POST /security/playground` |
+| Admin      | `/admin/dashboard`, `/admin/providers` (+ `approve`/`reject`), `/admin/verifications/:id/file`, `/admin/services` (+ `moderate`), `/admin/service-reports` (+ `resolve`), `/admin/bookings`, `/admin/disputes` (+ `resolve`), `/admin/audit-logs` |
 
 Format respons: `{ "success": true, "message": "...", "data": ... }`. Bila gagal: `{ "success": false, "message": "...", "errors": { "field": ["..."] } }`.

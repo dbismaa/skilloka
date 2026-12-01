@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '../common/Button';
-import { AlertCircleIcon, XIcon, ShieldCheckIcon } from '../common/Icons';
+import { AlertCircleIcon, XIcon, ShieldCheckIcon, PhotoIcon } from '../common/Icons';
 import { createDispute } from '../../api/buyer';
 import { useToast } from '../../context/ToastContext';
 
@@ -14,15 +14,46 @@ export const DisputeModal = ({
   const [category, setCategory] = useState('poor_quality');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [files, setFiles] = useState([]); // [{ file, url }]
+
+  // Lepas URL pratinjau saat modal ditutup agar memori browser tidak menumpuk
+  useEffect(() => {
+    if (!isOpen && files.length) {
+      files.forEach((f) => URL.revokeObjectURL(f.url));
+      setFiles([]);
+    }
+  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isOpen || !booking) return null;
 
+  const MAX_FILES = 4;
+  const handleFiles = (e) => {
+    const picked = Array.from(e.target.files || []);
+    e.target.value = '';
+    const valid = [];
+    for (const file of picked) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        toast.error(`"${file.name}" bukan gambar JPEG, PNG, atau WEBP.`);
+      } else if (file.size > 5 * 1024 * 1024) {
+        toast.error(`"${file.name}" lebih dari 5 MB.`);
+      } else {
+        valid.push({ file, url: URL.createObjectURL(file) });
+      }
+    }
+    if (files.length + valid.length > MAX_FILES) toast.error(`Maksimal ${MAX_FILES} foto bukti.`);
+    setFiles((prev) => [...prev, ...valid].slice(0, MAX_FILES));
+  };
+  const removeFile = (url) => {
+    URL.revokeObjectURL(url);
+    setFiles((prev) => prev.filter((f) => f.url !== url));
+  };
+
   const categories = [
-    { value: 'poor_quality', label: 'Kualitas Pekerjaan Buruk / Tidak Sesuai Spesifikasi' },
-    { value: 'technician_absent', label: 'Teknisi Tidak Hadir / Mengabaikan Jadwal' },
-    { value: 'extra_charge_dispute', label: 'Sengketa Biaya Tambahan Tanpa Persetujuan Tertulis' },
-    { value: 'additional_damage', label: 'Terjadi Kerusakan Baru Pada Barang Saat Pengerjaan' },
-    { value: 'other', label: 'Masalah / Ketidaksesuaian Lainnya' },
+    { value: 'poor_quality', label: 'Kualitas pekerjaan tidak sesuai' },
+    { value: 'technician_absent', label: 'Mitra tidak hadir sesuai jadwal' },
+    { value: 'extra_charge_dispute', label: 'Biaya tambahan tanpa persetujuan' },
+    { value: 'additional_damage', label: 'Kerusakan baru saat pengerjaan' },
+    { value: 'other', label: 'Masalah lainnya' },
   ];
 
   const handleSubmit = async (e) => {
@@ -37,8 +68,10 @@ export const DisputeModal = ({
       const res = await createDispute(booking.id, {
         dispute_category: category,
         description: description.trim(),
+        files: files.map((f) => f.file),
       });
-      toast.success('Komplain resmi berhasil diajukan dan diteruskan ke administrator platform.');
+      toast.success('Komplain terkirim dan diteruskan ke administrator.');
+      setDescription('');
       if (onSubmitSuccess) {
         onSubmitSuccess(res);
       }
@@ -56,16 +89,16 @@ export const DisputeModal = ({
         className="fixed inset-0 bg-ink/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-lg bg-surface border border-hairline rounded-lg p-6 shadow-2xl flex flex-col gap-5 z-10 animate-fade-in">
+      <div className="relative w-full max-w-lg max-h-[92vh] overflow-y-auto bg-surface border border-hairline rounded-lg p-5 sm:p-6 shadow-2xl flex flex-col gap-5 z-10" role="dialog" aria-modal="true">
         <div className="flex items-start justify-between gap-3 border-b border-hairline pb-4">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-full bg-brick/10 border border-brick/30 text-brick flex items-center justify-center shrink-0 mt-0.5">
               <AlertCircleIcon className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-ink">Buka Komplain / Sengketa Resmi</h3>
+              <h3 className="text-base font-bold text-ink">Ajukan Komplain</h3>
               <p className="text-xs text-ink-soft mt-0.5">
-                Pesanan #{booking.id} • {booking.service?.title}
+                Pesanan {booking.booking_code} • {booking.service_title || booking.service?.title}
               </p>
             </div>
           </div>
@@ -106,16 +139,44 @@ export const DisputeModal = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={3000}
-              placeholder="Jelaskan secara jelas apa yang terjadi di lapangan, bagian pekerjaan mana yang tidak sesuai, dan kerugian yang Anda alami..."
-              className="w-full p-3 text-xs bg-paper border border-hairline rounded-md focus:outline-none focus:border-brick resize-none leading-relaxed"
+              placeholder="Ceritakan apa yang terjadi dan bagian mana yang tidak sesuai kesepakatan."
+              className="w-full p-3 text-sm bg-paper border border-hairline rounded-md focus:outline-none focus:border-brick resize-none leading-relaxed"
               required
             />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-bold text-ink">Foto bukti (opsional, maks. {MAX_FILES})</span>
+            <div className="flex flex-wrap gap-2">
+              {files.map((f) => (
+                <div key={f.url} className="relative w-20 h-20 rounded-md overflow-hidden border border-hairline">
+                  <img src={f.url} alt="" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removeFile(f.url)}
+                    className="absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-ink/75 text-white flex items-center justify-center"
+                    aria-label="Hapus foto"
+                  >
+                    <XIcon className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+              {files.length < MAX_FILES && (
+                <label className="w-20 h-20 rounded-md border border-dashed border-border flex flex-col items-center justify-center gap-1 text-[11px] text-ink-soft cursor-pointer hover:border-brick hover:text-brick">
+                  <PhotoIcon className="w-5 h-5" />
+                  <span>Tambah</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleFiles} className="sr-only" />
+                </label>
+              )}
+            </div>
+            <span className="text-[11px] text-ink-soft">JPEG, PNG, atau WEBP, maks. 5 MB per foto. Hanya Anda, mitra, dan administrator yang dapat melihatnya.</span>
           </div>
 
           <div className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft flex items-start gap-2.5">
             <ShieldCheckIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
             <div className="leading-relaxed">
-              <b>Proses Mediasi Platform:</b> Pengajuan komplain resmi akan menangguhkan pesanan ini ke status <i>Disputed</i>. Administrator platform akan memeriksa riwayat kesepakatan, pesan obrolan, dan memediasi kedua pihak sesuai SOP perlindungan transaksi SKILLOKA.
+              Setelah komplain diajukan, pesanan ditahan dalam status sengketa sampai administrator memutuskan kelanjutannya.
+              Komplain hanya bisa diajukan satu kali per pesanan.
             </div>
           </div>
 
@@ -124,7 +185,7 @@ export const DisputeModal = ({
               Batal
             </Button>
             <Button variant="danger" size="md" type="submit" loading={submitting}>
-              Ajukan Komplain Resmi
+              Kirim Komplain
             </Button>
           </div>
         </form>

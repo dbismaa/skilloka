@@ -1,12 +1,47 @@
 import React, { useState, useEffect } from 'react';
 import { getProviderBookings } from '../../api/provider';
-import { formatRupiah } from '../../messages';
+import { formatRupiah, serviceModeLabels, statusTranslations } from '../../messages';
 import { StatusPill } from '../../components/common/StatusPill';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Button } from '../../components/common/Button';
 import { ArrowLeftIcon, ClockIcon, MapPinIcon, ArrowRightIcon } from '../../components/common/Icons';
+
+// Cadangan bila kamus status bersama belum memuat status ini
+const LOCAL_BOOKING_STATUS_LABELS = {
+    on_the_way: 'Mitra Menuju Lokasi',
+    awaiting_buyer_approval: 'Menunggu Konfirmasi Pelanggan',
+};
+
+const ACTIVE_STATUSES = ['confirmed', 'on_the_way', 'in_progress', 'awaiting_buyer_approval', 'disputed'];
+
+const TABS = [
+    { key: 'active', label: 'Berjalan', match: (b) => ACTIVE_STATUSES.includes(b.status) },
+    { key: 'completed', label: 'Selesai', match: (b) => b.status === 'completed' },
+    { key: 'cancelled', label: 'Dibatalkan', match: (b) => b.status === 'cancelled' },
+    { key: 'all', label: 'Semua', match: () => true },
+];
+
+const NEXT_STEP_HINTS = {
+    confirmed: 'Menunggu Anda berangkat atau mulai mengerjakan.',
+    on_the_way: 'Anda sedang menuju lokasi. Tandai saat tiba.',
+    in_progress: 'Sedang dikerjakan. Ajukan penyelesaian bila sudah beres.',
+    awaiting_buyer_approval: 'Menunggu pelanggan mengonfirmasi hasil (otomatis selesai setelah 3×24 jam).',
+    disputed: 'Sedang dimediasi admin.',
+};
+
+const BookingStatusBadge = ({ status }) => {
+    if (statusTranslations.booking[status] || !LOCAL_BOOKING_STATUS_LABELS[status]) {
+        return <StatusPill status={status} />;
+    }
+    return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border bg-turmeric/10 text-turmeric border-turmeric/30">
+            <ClockIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>{LOCAL_BOOKING_STATUS_LABELS[status]}</span>
+        </span>
+    );
+};
 
 export const ProviderBookingsPage = ({ onNavigate }) => {
     const [loading, setLoading] = useState(true);
@@ -52,12 +87,8 @@ export const ProviderBookingsPage = ({ onNavigate }) => {
         );
     }
 
-    const filteredBookings = bookings.filter(item => {
-        if (activeTab === 'active') return item.status === 'confirmed' || item.status === 'in_progress';
-        if (activeTab === 'completed') return item.status === 'completed';
-        if (activeTab === 'cancelled') return item.status === 'cancelled';
-        return true;
-    });
+    const currentTab = TABS.find((t) => t.key === activeTab) || TABS[0];
+    const filteredBookings = bookings.filter(currentTab.match);
 
     return (
         <div className="w-full space-y-6">
@@ -72,35 +103,27 @@ export const ProviderBookingsPage = ({ onNavigate }) => {
                         Kembali ke Ringkasan Kios
                     </button>
                     <h1 className="text-2xl font-bold tracking-tight text-ink">Buku Pesanan Kerja Mitra</h1>
-                    <p className="text-xs text-ink-soft">Daftar Surat Perintah Kerja (SPK) yang telah disepakati dan siap dieksekusi</p>
+                    <p className="text-xs text-ink-soft">Pesanan yang sudah disepakati pelanggan, dari terkonfirmasi sampai selesai.</p>
                 </div>
 
-                <div className="flex border border-hairline bg-surface p-1 text-xs font-medium">
-                    <button
-                        onClick={() => setActiveTab('active')}
-                        className={`px-3 py-1.5 transition-colors ${activeTab === 'active' ? 'bg-brick text-white font-bold' : 'text-ink-soft hover:text-ink'}`}
-                    >
-                        Aktif / Berjalan ({bookings.filter(b => b.status === 'confirmed' || b.status === 'in_progress').length})
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('completed')}
-                        className={`px-3 py-1.5 transition-colors ${activeTab === 'completed' ? 'bg-brick text-white font-bold' : 'text-ink-soft hover:text-ink'}`}
-                    >
-                        Selesai ({bookings.filter(b => b.status === 'completed').length})
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('all')}
-                        className={`px-3 py-1.5 transition-colors ${activeTab === 'all' ? 'bg-brick text-white font-bold' : 'text-ink-soft hover:text-ink'}`}
-                    >
-                        Semua ({bookings.length})
-                    </button>
+                <div className="flex flex-wrap border border-hairline bg-surface p-1 text-xs font-medium">
+                    {TABS.map((tab) => (
+                        <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setActiveTab(tab.key)}
+                            className={`px-3 py-1.5 transition-colors ${activeTab === tab.key ? 'bg-brick text-white font-bold' : 'text-ink-soft hover:text-ink'}`}
+                        >
+                            {tab.label} ({bookings.filter(tab.match).length})
+                        </button>
+                    ))}
                 </div>
             </div>
 
             {filteredBookings.length === 0 ? (
                 <EmptyState 
                     title="Tidak ada pesanan pada filter ini"
-                    description="Belum ada catatan pesanan kerja dengan status yang Anda pilih."
+                    description={`Belum ada pesanan pada tab "${currentTab.label}".`}
                 />
             ) : (
                 <div className="space-y-4">
@@ -108,19 +131,22 @@ export const ProviderBookingsPage = ({ onNavigate }) => {
                         <div key={bk.id} className="bg-surface border border-hairline p-5 space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-hairline pb-3">
                                 <div className="space-y-1">
-                                    <div className="flex items-center gap-2">
-                                        <StatusPill status={bk.status} />
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <BookingStatusBadge status={bk.status} />
                                         <span className="text-xs font-bold text-ink-soft uppercase tracking-wider">
-                                            #{bk.id}
+                                            {bk.bookingCode || `#${bk.id}`}
                                         </span>
                                         <span className="text-xs font-semibold px-2 py-0.5 bg-paper text-ink border border-hairline">
-                                            {bk.mode === 'onsite' ? 'Panggilan Datang ke Alamat' : 'Dikerjakan di Kios Bengkel'}
+                                            {serviceModeLabels[bk.mode] || bk.mode}
                                         </span>
                                     </div>
                                     <h2 className="text-lg font-bold text-ink">{bk.serviceTitle}</h2>
+                                    {NEXT_STEP_HINTS[bk.status] && (
+                                        <p className="text-xs text-ink-soft">{NEXT_STEP_HINTS[bk.status]}</p>
+                                    )}
                                 </div>
-                                <div className="text-right shrink-0">
-                                    <p className="text-xs text-ink-soft">Nilai Kesepakatan</p>
+                                <div className="sm:text-right shrink-0">
+                                    <p className="text-xs text-ink-soft">Total Biaya Saat Ini</p>
                                     <p className="text-lg font-bold text-ink tabular-nums">{formatRupiah(bk.subtotal)}</p>
                                 </div>
                             </div>
@@ -129,7 +155,9 @@ export const ProviderBookingsPage = ({ onNavigate }) => {
                                 <div>
                                     <p className="font-semibold text-ink">Pemesan / Pelanggan:</p>
                                     <p>{bk.buyerName}</p>
-                                    <p className="text-ink-soft">{bk.buyerPhone}</p>
+                                    <p className="text-ink-soft">
+                                        {bk.hasBuyerContact ? bk.buyerPhone : bk.status === 'cancelled' ? 'Kontak ditutup (pesanan dibatalkan)' : 'Nomor tidak tersedia'}
+                                    </p>
                                 </div>
                                 <div>
                                     <p className="font-semibold text-ink flex items-center gap-1">
@@ -145,14 +173,18 @@ export const ProviderBookingsPage = ({ onNavigate }) => {
                                         Alamat Pengerjaan:
                                     </p>
                                     <p className="text-ink line-clamp-2">
-                                        {bk.mode === 'onsite' ? bk.buyerAddress : 'Di Kios Bengkel Mitra'}
+                                        {bk.mode === 'onsite'
+                                            ? bk.buyerAddress || 'Lihat di detail pesanan'
+                                            : bk.mode === 'remote' ? 'Jarak jauh, tanpa kunjungan' : 'Di kios Anda'}
                                     </p>
                                 </div>
                             </div>
 
                             <div className="border-t border-hairline pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <span className="text-xs text-ink-soft">
-                                    Rincian: {bk.items.length} item pekerjaan dicatat
+                                <span className="text-xs text-ink-soft min-w-0 break-words">
+                                    {bk.status === 'cancelled' && bk.cancellationReason
+                                        ? `Alasan batal: ${bk.cancellationReason}`
+                                        : `Rincian: ${bk.items.length} item pekerjaan dicatat`}
                                 </span>
                                 <Button
                                     variant="primary"

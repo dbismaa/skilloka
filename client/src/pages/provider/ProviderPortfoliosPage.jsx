@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
@@ -7,7 +7,6 @@ import {
   ArrowLeftIcon,
   PlusIcon,
   StoreIcon,
-  CheckCircleIcon,
   XIcon,
   ClipboardIcon,
 } from '../../components/common/Icons';
@@ -17,6 +16,7 @@ import {
   updateProviderPortfolio,
   deleteProviderPortfolio,
   getProviderServices,
+  validateImageFile,
 } from '../../api/provider';
 import { formatDateTimeWib } from '../../messages';
 
@@ -32,8 +32,20 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [serviceId, setServiceId] = useState('');
-  const [mediaPath, setMediaPath] = useState('');
   const [mediaFile, setMediaFile] = useState(null);
+  const [mediaPreviewUrl, setMediaPreviewUrl] = useState('');
+  const [mediaError, setMediaError] = useState('');
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!mediaFile) {
+      setMediaPreviewUrl('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(mediaFile);
+    setMediaPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [mediaFile]);
 
   const loadData = async () => {
     setLoading(true);
@@ -45,7 +57,7 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
       setPortfolios(portData);
       setServices(svcData);
     } catch (e) {
-      toast.error('Gagal memuat portofolio');
+      toast.error(e.message || 'Gagal memuat portofolio.');
     } finally {
       setLoading(false);
     }
@@ -60,8 +72,8 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
     setTitle('');
     setDescription('');
     setServiceId('');
-    setMediaPath('');
     setMediaFile(null);
+    setMediaError('');
     setModalOpen(true);
   };
 
@@ -70,33 +82,45 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
     setTitle(item.title);
     setDescription(item.description || '');
     setServiceId(item.service_id ? String(item.service_id) : '');
-    setMediaPath(item.media_path || '');
     setMediaFile(null);
+    setMediaError('');
     setModalOpen(true);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    if (!file) {
+      setMediaFile(null);
+      setMediaError('');
+      return;
+    }
+    const problem = validateImageFile(file);
+    if (problem) {
+      setMediaFile(null);
+      setMediaError(problem);
+      e.target.value = '';
+      return;
+    }
+    setMediaError('');
+    setMediaFile(file);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!editingPortfolio && !mediaFile) {
+      setMediaError('Foto karya wajib diunggah.');
+      if (fileInputRef.current) fileInputRef.current.focus();
+      return;
+    }
+
     setSubmitting(true);
     try {
-      let payload;
-      if (mediaFile) {
-        // Unggah file foto sungguhan (multipart/form-data) ke REST API
-        payload = new FormData();
-        payload.append('title', title.trim());
-        payload.append('description', description.trim());
-        if (serviceId) payload.append('service_id', serviceId);
-        payload.append('is_published', 'true');
-        payload.append('file', mediaFile);
-      } else {
-        payload = {
-          title: title.trim(),
-          description: description.trim(),
-          service_id: serviceId ? Number(serviceId) : null,
-          media_path: mediaPath.trim() || null,
-          is_published: true,
-        };
-      }
+      const payload = new FormData();
+      payload.append('title', title.trim());
+      payload.append('description', description.trim());
+      if (serviceId) payload.append('service_id', serviceId);
+      payload.append('is_published', 'true');
+      if (mediaFile) payload.append('file', mediaFile);
 
       if (editingPortfolio) {
         await updateProviderPortfolio(editingPortfolio.id, payload);
@@ -109,7 +133,7 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
       setModalOpen(false);
       loadData();
     } catch (err) {
-      toast.error(err.message || 'Gagal menyimpan karya portofolio');
+      toast.error(err.message || 'Gagal menyimpan karya portofolio.');
     } finally {
       setSubmitting(false);
     }
@@ -125,13 +149,13 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
       toast.info('Karya portofolio telah dihapus.');
       loadData();
     } catch (err) {
-      toast.error(err.message || 'Gagal menghapus portofolio');
+      toast.error(err.message || 'Gagal menghapus portofolio.');
     }
   };
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3 border-b border-hairline pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-hairline pb-4">
         <div>
           <button
             type="button"
@@ -168,7 +192,7 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
           <ClipboardIcon className="w-12 h-12 text-ink-soft/40" />
           <h3 className="text-base font-bold text-ink">Belum Ada Karya Portofolio</h3>
           <p className="text-xs text-ink-soft max-w-sm">
-            Kios Anda belum mengunggah contoh pekerjaan nyata. Unggah dokumentasi servis kulkas, mesin cuci, jahitan rapi, atau servis AC untuk meningkatkan kepercayaan pelanggan hingga 3x lipat.
+            Kios Anda belum mengunggah contoh pekerjaan nyata. Unggah foto hasil kerja Anda sendiri supaya calon pelanggan bisa menilai kualitasnya.
           </p>
           <Button variant="primary" onClick={openCreateModal} className="mt-2 text-xs">
             Unggah Karya Pertama
@@ -189,11 +213,9 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
                   className="h-44 w-full object-cover border-b border-hairline bg-paper"
                 />
               ) : (
-                <div className="p-4 bg-paper/60 border-b border-hairline h-44 flex flex-col justify-center items-center text-center">
-                  <StoreIcon className="w-8 h-8 text-brick/40 mb-1" />
-                  <span className="text-[10px] text-ink-soft font-mono truncate max-w-[200px]">
-                    {item.media_path}
-                  </span>
+                <div className="p-4 bg-paper/60 border-b border-hairline h-44 flex flex-col justify-center items-center text-center gap-1">
+                  <StoreIcon className="w-8 h-8 text-brick/40" />
+                  <span className="text-[11px] text-ink-soft">Foto belum tersedia. Edit karya ini untuk mengunggah foto.</span>
                 </div>
               )}
 
@@ -207,7 +229,7 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
                   {item.title}
                 </h3>
                 <p className="text-xs text-ink-soft leading-relaxed line-clamp-3">
-                  {item.description || 'Dokumentasi hasil pengerjaan rapi oleh teknisi bergaransi.'}
+                  {item.description || 'Tanpa deskripsi.'}
                 </p>
               </div>
 
@@ -290,24 +312,37 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="foto-karya" className="text-xs font-bold text-ink">
-                  Foto Karya {editingPortfolio ? '(kosongkan bila tidak diganti)' : ''}
+                  {editingPortfolio ? 'Ganti Foto Karya (kosongkan bila tidak diganti)' : 'Foto Karya (wajib)'}
                 </label>
                 <input
                   id="foto-karya"
+                  ref={fileInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  required={!editingPortfolio && !mediaPath}
-                  onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+                  required={!editingPortfolio}
+                  onChange={handleFileChange}
                   className="text-xs text-ink-soft file:mr-3 file:py-2 file:px-3 file:rounded-md file:border file:border-border file:bg-paper file:text-xs file:font-semibold file:text-ink hover:file:bg-hairline/60"
                 />
-                <span className="text-[10px] text-ink-soft">JPG, PNG, atau WEBP, maksimal 5 MB.</span>
-                {(mediaFile || /^(\/|https?:\/\/)/.test(mediaPath)) && (
+                {mediaError ? (
+                  <span className="text-xs text-rust-red font-medium">{mediaError}</span>
+                ) : (
+                  <span className="text-[10px] text-ink-soft">
+                    JPEG, PNG, atau WEBP, maksimal 5 MB. Harus foto asli hasil kerja Anda.
+                  </span>
+                )}
+                {mediaPreviewUrl ? (
                   <img
-                    src={mediaFile ? URL.createObjectURL(mediaFile) : mediaPath}
-                    alt="Pratinjau foto karya"
+                    src={mediaPreviewUrl}
+                    alt="Pratinjau foto karya yang akan diunggah"
                     className="mt-1 h-32 w-full object-cover rounded-md border border-hairline"
                   />
-                )}
+                ) : editingPortfolio && /^(\/|https?:\/\/)/.test(editingPortfolio.media_path || '') ? (
+                  <img
+                    src={editingPortfolio.media_path}
+                    alt="Foto karya saat ini"
+                    className="mt-1 h-32 w-full object-cover rounded-md border border-hairline"
+                  />
+                ) : null}
               </div>
 
               <div className="flex flex-col gap-1.5">

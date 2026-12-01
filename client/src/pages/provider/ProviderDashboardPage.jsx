@@ -8,7 +8,8 @@ import { StatusPill } from '../../components/common/StatusPill';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
-import { ClockIcon, MapPinIcon, CheckCircleIcon, ArrowRightIcon } from '../../components/common/Icons';
+import { ClockIcon, MapPinIcon, CheckCircleIcon, ArrowRightIcon, AlertCircleIcon, InfoIcon } from '../../components/common/Icons';
+import { fetchProviderProfileSettings } from '../../api/account';
 
 export const ProviderDashboardPage = ({ onNavigate }) => {
     const { showToast: addToast } = useToast();
@@ -40,6 +41,23 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
             setLoading(false);
         });
     }, [reloadKey]);
+
+    // getProviderProfile() belum meneruskan alasan penolakan, jadi diambil terpisah hanya saat status ditolak.
+    const [rejectionReason, setRejectionReason] = useState('');
+    const onboardingStatus = profile ? profile.onboardingStatus : null;
+    const mappedRejectionReason = profile ? profile.rejectionReason : null;
+    useEffect(() => {
+        if (onboardingStatus !== 'rejected') return undefined;
+        if (mappedRejectionReason) {
+            setRejectionReason(mappedRejectionReason);
+            return undefined;
+        }
+        let active = true;
+        fetchProviderProfileSettings()
+            .then((data) => active && setRejectionReason((data.profile && data.profile.rejection_reason) || ''))
+            .catch(() => {});
+        return () => { active = false; };
+    }, [onboardingStatus, mappedRejectionReason]);
 
     const handleConfirmToggleAvailability = () => {
         // Server membalik status; tampilan mengikuti nilai baru dari server
@@ -93,6 +111,40 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
 
     return (
         <div className="w-full space-y-8">
+            {(onboardingStatus === 'draft' || onboardingStatus === 'rejected') && (
+                <div className={`p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${onboardingStatus === 'rejected' ? 'bg-rust-red/10 border-rust-red/30' : 'bg-turmeric/10 border-turmeric/40'}`}>
+                    <div className="flex items-start gap-3 min-w-0">
+                        {onboardingStatus === 'rejected'
+                            ? <AlertCircleIcon className="w-5 h-5 text-rust-red shrink-0 mt-0.5" />
+                            : <InfoIcon className="w-5 h-5 text-turmeric shrink-0 mt-0.5" />}
+                        <div className="space-y-0.5 min-w-0">
+                            <p className="text-sm font-bold text-ink">
+                                {onboardingStatus === 'rejected' ? 'Pengajuan verifikasi Anda ditolak admin' : 'Layanan Anda belum tampil di katalog'}
+                            </p>
+                            <p className="text-xs text-ink-soft leading-relaxed break-words">
+                                {onboardingStatus === 'rejected'
+                                    ? `${rejectionReason ? `Alasan: ${rejectionReason.replace(/[.\s]+$/, '')}. ` : ''}Perbaiki profil atau dokumen, lalu ajukan ulang.`
+                                    : 'Profil masih draf. Lengkapi profil kios dan ajukan verifikasi agar admin bisa menyetujuinya.'}
+                            </p>
+                        </div>
+                    </div>
+                    <Button variant="primary" size="sm" onClick={() => handleNav('/mitra/profil')} className="shrink-0 self-start sm:self-auto">
+                        {onboardingStatus === 'rejected' ? 'Perbaiki dan Ajukan Ulang' : 'Lengkapi Profil'}
+                    </Button>
+                </div>
+            )}
+            {onboardingStatus === 'pending' && (
+                <div className="p-4 bg-paper border border-border flex items-start gap-3">
+                    <ClockIcon className="w-5 h-5 text-brick shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                        <p className="text-sm font-bold text-ink">Profil Anda sedang ditinjau admin</p>
+                        <p className="text-xs text-ink-soft leading-relaxed">
+                            Layanan tampil di katalog setelah profil disetujui. Anda akan menerima notifikasi begitu ada keputusan.
+                        </p>
+                    </div>
+                </div>
+            )}
+
             <div className="bg-surface border border-hairline p-6 space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>

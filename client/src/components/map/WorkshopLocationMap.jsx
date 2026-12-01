@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import '../../lib/leaflet';
 import { MapAttribution } from './MapAttribution';
 import { MapPinIcon, ExternalLinkIcon } from '../common/Icons';
 

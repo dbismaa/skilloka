@@ -5,9 +5,9 @@ import { ConfirmationModal } from '../../components/common/ConfirmationModal';
 import { useToast } from '../../context/ToastContext';
 import { ArrowLeftIcon, CheckIcon, XIcon, InfoIcon } from '../../components/common/Icons';
 import { fetchOfferDetail, acceptOffer, declineOffer } from '../../api/buyer';
-import { formatRupiah, messages } from '../../messages';
+import { formatRupiah, formatDateTimeWib, messages } from '../../messages';
 
-export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
+export const OfferDetailPage = ({ offerId, onNavigate }) => {
   const toast = useToast();
   const [offer, setOffer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -44,12 +44,14 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
     setActionLoading(true);
     try {
       const booking = await acceptOffer(offer.id);
-      toast.success('Penawaran disetujui! Slot jadwal kerja resmi dikunci dan pesanan diterbitkan.');
+      toast.success('Penawaran disetujui. Pesanan Anda sudah terbit.');
       if (onNavigate) {
         onNavigate(`/pesanan/${booking.id}`);
       }
     } catch (err) {
       toast.error(err.message || 'Gagal menyetujui penawaran.');
+      // Penawaran bisa saja baru kedaluwarsa atau jadwalnya sudah terisi: muat ulang statusnya
+      fetchOfferDetail(offerId).then(setOffer).catch(() => {});
     } finally {
       setActionLoading(false);
     }
@@ -60,7 +62,7 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
     setActionLoading(true);
     try {
       await declineOffer(offer.id);
-      toast.info('Penawaran ditolak. Mitra telah diberitahu untuk merevisi penawaran.');
+      toast.info('Penawaran ditolak. Mitra diberi tahu dan dapat mengirim penawaran baru.');
       const updated = await fetchOfferDetail(offerId);
       setOffer(updated);
     } catch (err) {
@@ -83,8 +85,8 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
     return (
       <div className="max-w-md mx-auto text-center py-16 flex flex-col items-center gap-3">
         <p className="text-sm text-rust-red font-semibold">{errorMsg || 'Penawaran tidak ditemukan'}</p>
-        <Button variant="secondary" onClick={() => onNavigate && onNavigate('/')}>
-          Kembali ke Beranda
+        <Button variant="secondary" onClick={() => onNavigate && onNavigate('/permintaan')}>
+          Kembali ke Permintaan Saya
         </Button>
       </div>
     );
@@ -92,18 +94,20 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
 
   const isAccepted = offer.status === 'accepted';
   const isDeclined = offer.status === 'declined';
-  const isActionable = offer.status === 'sent';
+  const isExpired = offer.status === 'expired' || offer.is_expired;
+  const isSuperseded = offer.status === 'superseded';
+  const isActionable = offer.status === 'sent' && !isExpired;
 
   return (
     <div className="max-w-5xl mx-auto w-full flex flex-col gap-6">
       <div>
         <button
           type="button"
-          onClick={() => onNavigate && onNavigate('/')}
+          onClick={() => onNavigate && onNavigate('/permintaan')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          <span>Kembali ke Beranda</span>
+          <span>Kembali ke Permintaan Saya</span>
         </button>
       </div>
 
@@ -111,9 +115,6 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-brick">
             SURAT PENAWARAN RESMI
-          </span>
-          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink">
-            DEMO
           </span>
         </div>
         <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
@@ -170,11 +171,38 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
             <CheckIcon className="w-5 h-5 text-leaf shrink-0" />
             <div className="flex flex-col">
               <span className="text-sm font-bold">Penawaran Ini Sudah Disetujui</span>
-              <span className="text-xs text-leaf/80">Jadwal resmi telah dikunci dalam kontrak pesanan.</span>
+              <span className="text-xs text-leaf/80">Pesanan sudah terbit sesuai rincian dan jadwal di atas.</span>
             </div>
           </div>
-          <Button variant="primary" size="sm" onClick={() => onNavigate && onNavigate('/pesanan/701')}>
+          <Button variant="primary" size="sm" onClick={() => onNavigate && onNavigate(offer.booking_id ? `/pesanan/${offer.booking_id}` : '/pesanan')}>
             Lihat Pesanan
+          </Button>
+        </div>
+      )}
+
+      {isActionable && offer.valid_until && (
+        <p className="text-xs text-ink-soft">
+          Penawaran berlaku sampai <b className="text-ink tabular-nums">{formatDateTimeWib(offer.valid_until)}</b>.
+        </p>
+      )}
+
+      {(isExpired || isSuperseded) && (
+        <div className="p-4 bg-turmeric/10 border border-turmeric/30 rounded-md text-xs text-ink flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="status">
+          <div className="flex items-start gap-2">
+            <InfoIcon className="w-5 h-5 shrink-0 text-turmeric" />
+            <span>
+              {isSuperseded
+                ? 'Penawaran ini sudah digantikan versi yang lebih baru dari mitra.'
+                : `Masa berlaku penawaran ini habis pada ${formatDateTimeWib(offer.valid_until)}. Minta mitra mengirim penawaran baru lewat chat.`}
+            </span>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            onClick={() => onNavigate && onNavigate(isSuperseded || !offer.conversation_id ? '/permintaan' : `/pesan/${offer.conversation_id}`)}
+          >
+            {isSuperseded ? 'Lihat Permintaan Saya' : 'Chat dengan Mitra'}
           </Button>
         </div>
       )}
@@ -182,16 +210,16 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
       {isDeclined && (
         <div className="p-4 bg-rust-red/10 border border-rust-red/30 rounded-md text-xs text-rust-red flex items-center gap-2">
           <InfoIcon className="w-5 h-5 shrink-0" />
-          <span>Penawaran ini telah ditolak. Silakan tunggu versi revisi dari penyedia atau cari penyedia lain.</span>
+          <span>Anda menolak penawaran ini. Mitra dapat mengirim penawaran baru; pantau di halaman Permintaan Saya.</span>
         </div>
       )}
 
       <ConfirmationModal
         isOpen={confirmModalOpen}
-        title="Setujui Penawaran & Kunci Jadwal"
-        message={`Dengan menyetujui, Anda menyepakati rincian biaya sebesar ${formatRupiah(
+        title="Setujui Penawaran"
+        message={`Anda menyepakati total biaya ${formatRupiah(
           offer.total_amount
-        )} dan jadwal pelaksanaan yang tercantum. Sistem akan mengunci slot waktu mitra untuk Anda.`}
+        )} dan jadwal yang tercantum. Setelah disetujui, pesanan langsung terbit dan alamat serta nomor HP Anda dibuka kepada mitra.`}
         confirmLabel="Ya, Setujui Penawaran"
         cancelLabel="Kembali Tinjau"
         onConfirm={handleAcceptConfirm}
@@ -200,8 +228,8 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
 
       <ConfirmationModal
         isOpen={rejectModalOpen}
-        title="Tolak / Minta Revisi Penawaran"
-        message="Apakah Anda yakin ingin menolak penawaran ini? Mitra akan diberitahu agar dapat menerbitkan rincian penawaran versi baru."
+        title="Tolak Penawaran"
+        message="Mitra akan diberi tahu dan dapat mengirim penawaran baru untuk permintaan yang sama."
         confirmLabel="Ya, Tolak Penawaran"
         cancelLabel="Batal"
         confirmVariant="secondary"

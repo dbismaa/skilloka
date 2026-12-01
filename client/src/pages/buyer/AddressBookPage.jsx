@@ -15,7 +15,7 @@ import {
   ShieldCheckIcon,
   ArrowLeftIcon,
 } from '../../components/common/Icons';
-import { fetchUserAddresses, createUserAddress, deleteUserAddress } from '../../api/buyer';
+import { fetchUserAddresses, createUserAddress, updateUserAddress, setDefaultAddress, deleteUserAddress } from '../../api/buyer';
 import { fetchAreas } from '../../api/catalog';
 import { messages } from '../../messages';
 
@@ -27,6 +27,8 @@ export const AddressBookPage = ({ onNavigate }) => {
   const [loading, setLoading] = useState(true);
 
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingId, setEditingId] = useState(null); // id alamat yang sedang diubah (null = menambah baru)
+  const [busyId, setBusyId] = useState(null);
   const [label, setLabel] = useState('Rumah');
   const [areaId, setAreaId] = useState('1');
   const [fullAddress, setFullAddress] = useState('');
@@ -69,6 +71,47 @@ export const AddressBookPage = ({ onNavigate }) => {
     };
   }, []);
 
+  const closeForm = () => {
+    setShowAddForm(false);
+    setEditingId(null);
+    setLabel('Rumah');
+    setFullAddress('');
+    setAccessNotes('');
+  };
+
+  const openAddForm = () => {
+    closeForm();
+    setShowAddForm(true);
+  };
+
+  const openEditForm = (addr) => {
+    setEditingId(addr.id);
+    setLabel(addr.label);
+    setAreaId(String(addr.area_id));
+    setFullAddress(addr.full_address || '');
+    setAccessNotes(addr.access_notes || '');
+    setLatitude(Number(addr.latitude));
+    setLongitude(Number(addr.longitude));
+    setShowAddForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSetDefault = async (addr) => {
+    setBusyId(addr.id);
+    try {
+      await setDefaultAddress(addr.id);
+      // Alamat utama selalu satu: tandai yang dipilih dan taruh di urutan pertama
+      setAddresses((prev) =>
+        prev.map((a) => ({ ...a, is_default: a.id === addr.id })).sort((a, b) => Number(b.is_default) - Number(a.is_default))
+      );
+      toast.success(`"${addr.label}" dijadikan alamat utama.`);
+    } catch (err) {
+      toast.error(err.message || 'Gagal mengubah alamat utama.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleLocationPicked = (loc) => {
     setLatitude(loc.latitude);
     setLongitude(loc.longitude);
@@ -101,6 +144,20 @@ export const AddressBookPage = ({ onNavigate }) => {
 
     setSaving(true);
     try {
+      if (editingId) {
+        const updated = await updateUserAddress(editingId, {
+          label,
+          area_id: Number(areaId),
+          full_address: fullAddress,
+          access_notes: accessNotes,
+          latitude,
+          longitude,
+        });
+        setAddresses((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+        closeForm();
+        toast.success('Perubahan alamat disimpan.');
+        return;
+      }
       const created = await createUserAddress({
         label,
         // Penerima default = pemilik akun yang sedang login
@@ -111,14 +168,13 @@ export const AddressBookPage = ({ onNavigate }) => {
         access_notes: accessNotes,
         latitude,
         longitude,
+        // Alamat pertama otomatis menjadi alamat utama
+        is_default: addresses.length === 0,
       });
 
       setAddresses((prev) => [...prev, created]);
-      setShowAddForm(false);
-      setLabel('Rumah');
-      setFullAddress('');
-      setAccessNotes('');
-      toast.success('Alamat baru dengan titik koordinat peta berhasil disimpan!');
+      closeForm();
+      toast.success('Alamat baru berhasil disimpan.');
     } catch (err) {
       toast.error(err.message || 'Gagal menyimpan alamat.');
     } finally {
@@ -144,11 +200,11 @@ export const AddressBookPage = ({ onNavigate }) => {
       <div>
         <button
           type="button"
-          onClick={() => onNavigate && onNavigate('/')}
+          onClick={() => onNavigate && onNavigate('/akun')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          <span>Kembali ke Beranda</span>
+          <span>Kembali ke Akun</span>
         </button>
       </div>
 
@@ -157,9 +213,6 @@ export const AddressBookPage = ({ onNavigate }) => {
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-brick">
               BUKU ALAMAT PELANGGAN
-            </span>
-            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink">
-              DEMO
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
@@ -174,7 +227,7 @@ export const AddressBookPage = ({ onNavigate }) => {
           <Button
             variant="primary"
             size="md"
-            onClick={() => setShowAddForm(true)}
+            onClick={openAddForm}
             className="self-start sm:self-auto"
           >
             <span>+ Tambah Alamat Baru</span>
@@ -190,11 +243,11 @@ export const AddressBookPage = ({ onNavigate }) => {
           <div className="flex items-center justify-between pb-3 border-b border-hairline">
             <div className="flex items-center gap-2">
               <MapPinIcon className="w-5 h-5 text-brick" />
-              <h2 className="text-base font-bold text-ink">Tambah Alamat Baru dengan Pin Peta</h2>
+              <h2 className="text-base font-bold text-ink">{editingId ? 'Ubah Alamat' : 'Tambah Alamat Baru'}</h2>
             </div>
             <button
               type="button"
-              onClick={() => setShowAddForm(false)}
+              onClick={closeForm}
               className="text-xs text-ink-soft hover:text-ink font-semibold"
             >
               Tutup Form
@@ -204,6 +257,7 @@ export const AddressBookPage = ({ onNavigate }) => {
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold text-ink">Tentukan Titik Rumah di Peta OpenStreetMap</label>
             <OsmMapPicker
+              key={editingId || 'new'}
               initialLat={latitude}
               initialLon={longitude}
               onLocationChange={handleLocationPicked}
@@ -274,16 +328,16 @@ export const AddressBookPage = ({ onNavigate }) => {
           <div className="p-3 bg-paper rounded border border-hairline text-xs text-ink-soft flex items-start gap-2">
             <ShieldCheckIcon className="w-4 h-4 text-leaf shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              Titik koordinat dan patokan rumah Anda <b>terlindungi privasinya</b>. Tidak dipublikasikan di katalog dan hanya dibuka kepada teknisi jika pesanan sudah berstatus Terkonfirmasi.
+              Alamat, titik peta, dan patokan Anda tidak tampil di katalog. Mitra baru melihatnya setelah Anda menyetujui penawaran dan pesanan terbit.
             </p>
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-hairline">
-            <Button variant="secondary" size="md" onClick={() => setShowAddForm(false)}>
+            <Button variant="secondary" size="md" onClick={closeForm} disabled={saving}>
               Batal
             </Button>
-            <Button type="submit" variant="primary" size="md" disabled={saving}>
-              {saving ? 'Menyimpan...' : 'Simpan Alamat Ini'}
+            <Button type="submit" variant="primary" size="md" loading={saving}>
+              {editingId ? 'Simpan Perubahan' : 'Simpan Alamat'}
             </Button>
           </div>
         </form>
@@ -306,7 +360,7 @@ export const AddressBookPage = ({ onNavigate }) => {
                     <MapPinIcon className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-ink">{addr.label}</span>
                       <span className="text-xs px-2 py-0.2 rounded bg-paper text-ink font-semibold border border-hairline">
                         {addr.area_name}
@@ -318,25 +372,32 @@ export const AddressBookPage = ({ onNavigate }) => {
                       )}
                     </div>
                     <span className="text-xs text-ink">{addr.full_address}</span>
-                    <span className="text-xs text-ink-soft">Patokan: <b className="text-ink">{addr.access_notes}</b></span>
-                    <span className="text-[11px] text-ink-soft/70 tabular-nums">
-                      Titik Peta: {addr.latitude}, {addr.longitude}
-                    </span>
+                    {addr.access_notes && (
+                      <span className="text-xs text-ink-soft">Patokan: <b className="text-ink">{addr.access_notes}</b></span>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-auto">
-                  <button
-                    type="button"
+                <div className="flex flex-wrap items-center gap-1 self-end sm:self-auto shrink-0">
+                  {!addr.is_default && (
+                    <Button variant="subtle" size="sm" loading={busyId === addr.id} onClick={() => handleSetDefault(addr)}>
+                      Jadikan Utama
+                    </Button>
+                  )}
+                  <Button variant="subtle" size="sm" onClick={() => openEditForm(addr)}>
+                    Ubah
+                  </Button>
+                  <Button
+                    variant="subtle"
+                    size="sm"
+                    className="hover:text-rust-red"
                     onClick={() => {
                       setAddressToDelete(addr);
                       setDeleteModalOpen(true);
                     }}
-                    className="p-2 rounded text-ink-soft hover:text-rust-red hover:bg-paper transition-colors"
-                    title="Hapus alamat"
                   >
-                    <span className="text-xs font-semibold">Hapus</span>
-                  </button>
+                    Hapus
+                  </Button>
                 </div>
               </div>
             ))}
@@ -344,7 +405,7 @@ export const AddressBookPage = ({ onNavigate }) => {
         ) : (
           <div className="p-8 bg-surface border border-hairline rounded-md text-center flex flex-col items-center gap-3">
             <p className="text-xs text-ink-soft">Belum ada alamat tersimpan.</p>
-            <Button variant="primary" size="sm" onClick={() => setShowAddForm(true)}>
+            <Button variant="primary" size="sm" onClick={openAddForm}>
               + Tambah Alamat Sekarang
             </Button>
           </div>

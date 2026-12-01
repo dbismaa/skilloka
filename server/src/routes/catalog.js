@@ -228,7 +228,7 @@ router.get(
 );
 
 // GET /services — pencarian + filter + urutan + paginasi (bawaan 12 per halaman)
-// Filter : q, category_id, mode, area_id, city_id, min_price, max_price
+// Filter : q, category_id, mode, area_id, city_id, min_price, max_price, available=1
 // Lokasi : lat,lng (jarak & urutan terdekat), radius_km (jarak maksimum),
 //          bounds=min_lat,max_lat,min_lng,max_lng ("cari di area peta ini")
 router.get(
@@ -264,6 +264,7 @@ router.get(
         asNum(q.city_id) ?? -1
       );
     }
+    if (q.available === '1') where.push('pp.is_available = TRUE');
     if (asNum(q.min_price) !== null) add('s.base_price >= ?', asNum(q.min_price));
     if (asNum(q.max_price) !== null) add('s.base_price <= ?', asNum(q.max_price));
 

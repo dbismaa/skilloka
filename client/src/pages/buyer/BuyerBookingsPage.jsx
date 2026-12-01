@@ -16,6 +16,8 @@ import {
 import { fetchBookings } from '../../api/buyer';
 import { formatRupiah, formatDateTimeWib, serviceModeLabels } from '../../messages';
 
+const ACTIVE_STATUSES = ['confirmed', 'on_the_way', 'in_progress', 'awaiting_buyer_approval', 'disputed'];
+
 export const BuyerBookingsPage = ({ onNavigate }) => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
 
   const filteredBookings = bookings.filter((b) => {
     if (activeTab === 'active') {
-      return ['confirmed', 'on_the_way', 'in_progress'].includes(b.status);
+      return ACTIVE_STATUSES.includes(b.status);
     }
     if (activeTab === 'completed') {
       return b.status === 'completed';
@@ -62,7 +64,7 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
 
   const counts = {
     all: bookings.length,
-    active: bookings.filter((b) => ['confirmed', 'on_the_way', 'in_progress'].includes(b.status)).length,
+    active: bookings.filter((b) => ACTIVE_STATUSES.includes(b.status)).length,
     completed: bookings.filter((b) => b.status === 'completed').length,
     cancelled: bookings.filter((b) => b.status === 'cancelled').length,
   };
@@ -83,6 +85,9 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <Button variant="secondary" onClick={() => onNavigate && onNavigate('/permintaan')}>
+            Permintaan Saya
+          </Button>
           <Button variant="secondary" onClick={() => onNavigate && onNavigate('/jasa')}>
             Cari Jasa Lain
           </Button>
@@ -149,7 +154,7 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
           title="Belum Ada Pesanan"
           description={
             activeTab === 'all'
-              ? 'Anda belum memiliki riwayat pemesanan jasa. Temukan teknisi atau tukang terpercaya di sekitar Anda.'
+              ? 'Pesanan terbit setelah Anda menyetujui penawaran mitra. Lihat "Permintaan Saya" untuk permintaan yang masih menunggu penawaran.'
               : 'Tidak ada pesanan pada filter status ini.'
           }
           actionLabel="Eksplor Katalog Jasa"
@@ -186,10 +191,14 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
                     <div className="flex items-center gap-1.5 text-xs text-ink-soft mt-1">
                       <StoreIcon className="w-3.5 h-3.5 text-brick shrink-0" />
                       <span className="font-medium text-ink">
-                        {booking.provider?.display_name || 'Mitra Bengkel'}
+                        {booking.provider?.display_name || 'Mitra'}
                       </span>
-                      <span>•</span>
-                      <span>{booking.provider?.base_area_name || 'Kota Bogor'}</span>
+                      {booking.provider?.base_area_name && booking.provider.base_area_name !== '-' && (
+                        <>
+                          <span>•</span>
+                          <span>{booking.provider.base_area_name}</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -200,6 +209,9 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
                         Jadwal: <strong className="text-ink font-semibold tabular-nums">{formatDateTimeWib(booking.planned_start_at)}</strong>
                       </span>
                     </div>
+                    {booking.status === 'awaiting_buyer_approval' && (
+                      <div className="text-turmeric font-semibold">Mitra mengajukan selesai. Periksa hasilnya dan konfirmasi.</div>
+                    )}
                     {booking.address_snapshot && (
                       <div className="flex items-start gap-2">
                         <MapPinIcon className="w-3.5 h-3.5 text-brick shrink-0 mt-0.5" />

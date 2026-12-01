@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SearchIcon } from '../common/Icons';
 import { Button } from '../common/Button';
+import { AreaOptions } from './AreaOptions';
 import { serviceModeLabels } from '../../messages';
 
 export const SearchBar = ({
@@ -10,6 +11,7 @@ export const SearchBar = ({
   initialMode = '',
   categories = [],
   areas = [],
+  cities = [],
   onSearch,
   className = '',
 }) => {
@@ -51,15 +53,12 @@ export const SearchBar = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <select
           value={area}
+          aria-label="Kecamatan"
           onChange={(e) => setArea(e.target.value)}
           className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border focus:border-brick rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2"
         >
-          <option value="">Semua Kecamatan (Area Pilot)</option>
-          {areas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
+          <option value="">Semua Kecamatan</option>
+          <AreaOptions areas={areas} cities={cities} />
         </select>
 
         <select

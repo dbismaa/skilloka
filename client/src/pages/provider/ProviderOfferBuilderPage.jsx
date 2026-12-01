@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getProviderInquiryById, createProviderOffer } from '../../api/provider';
-import { formatRupiah } from '../../messages';
+import { formatRupiah, formatDateTimeWib, serviceModeLabels, statusTranslations } from '../../messages';
 import { useToast } from '../../context/ToastContext';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal';
 import { Button } from '../../components/common/Button';
@@ -8,11 +8,40 @@ import { Input } from '../../components/common/Input';
 import { Textarea } from '../../components/common/Textarea';
 import { Select } from '../../components/common/Select';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
-import { ArrowLeftIcon, PlusIcon, TrashIcon, MapPinIcon } from '../../components/common/Icons';
+import { ArrowLeftIcon, PlusIcon, TrashIcon, MapPinIcon, LockIcon, AlertCircleIcon } from '../../components/common/Icons';
+
+const LOCAL_OFFER_STATUS_LABELS = {
+    sent: 'Menunggu Jawaban Pelanggan',
+    accepted: 'Disetujui Pelanggan',
+    declined: 'Ditolak Pelanggan',
+    expired: 'Kedaluwarsa',
+    superseded: 'Diganti Versi Baru',
+};
+
+const offerStatusLabel = (status) =>
+    LOCAL_OFFER_STATUS_LABELS[status] || (statusTranslations.offer || {})[status] || status;
+
+const OFFER_STATUS_CLASS = {
+    sent: 'text-turmeric',
+    accepted: 'text-leaf',
+    declined: 'text-rust-red',
+};
+
+const CLOSED_INQUIRY_MESSAGES = {
+    accepted: 'Pelanggan sudah menyetujui penawaran untuk permintaan ini, jadi penawaran baru tidak bisa dikirim. Perubahan biaya diajukan dari halaman pesanan.',
+    declined: 'Pelanggan menolak penawaran dan permintaan ini sudah berakhir. Penawaran baru tidak bisa dikirim.',
+    closed: 'Pelanggan sudah menutup permintaan ini. Penawaran baru tidak bisa dikirim.',
+};
+
+const SCOPE_MIN = 10;
+
+const todayWib = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 
 export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
     const { showToast: addToast } = useToast();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
+    const [scheduleError, setScheduleError] = useState('');
     const [inquiry, setInquiry] = useState(null);
     const [scheduledDate, setScheduledDate] = useState('');
     const [scheduledStart, setScheduledStart] = useState('09:00');
@@ -27,6 +56,7 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
 
     const [confirmModalOpen, setConfirmModalOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const scheduleRef = useRef(null);
 
     const handleNav = (path) => {
         if (onNavigate) {
@@ -40,7 +70,14 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
         getProviderInquiryById(inquiryId)
             .then(data => {
                 setInquiry(data);
-                setScheduledDate(data.preferredDateIso || new Date().toISOString().split('T')[0]);
+                const today = todayWib();
+                // Tanggal permintaan pelanggan yang sudah lewat tidak dipakai sebagai nilai awal
+                const usePreferred = Boolean(data.preferredDateIso) && data.preferredDateIso >= today;
+                setScheduledDate(usePreferred ? data.preferredDateIso : today);
+                if (usePreferred && data.preferredStartTime && data.preferredEndTime && data.preferredEndTime > data.preferredStartTime) {
+                    setScheduledStart(data.preferredStartTime);
+                    setScheduledEnd(data.preferredEndTime);
+                }
                 if (data.mode === 'workshop') {
                     setItems([
                         { name: 'Jasa Pengerjaan di Kios Bengkel', price: 65000, qty: 1 }
@@ -48,10 +85,16 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                 }
                 setLoading(false);
             })
-            .catch(() => {
+            .catch((err) => {
+                setLoadError(err.message || 'Gagal memuat permintaan layanan.');
                 setLoading(false);
             });
     }, [inquiryId]);
+
+    const changeSchedule = (setter) => (e) => {
+        setter(e.target.value);
+        setScheduleError('');
+    };
 
     const handleAddItem = () => {
         setItems([...items, { name: '', price: 0, qty: 1 }]);
@@ -82,7 +125,19 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
         }
 
         if (!scheduledDate || !scheduledStart || !scheduledEnd) {
-            addToast({ type: 'error', message: 'Tanggal dan rentang jam pengerjaan wajib diisi lengkap.' });
+            setScheduleError('Tanggal, jam mulai, dan perkiraan selesai wajib diisi.');
+            return;
+        }
+        if (scheduledEnd <= scheduledStart) {
+            setScheduleError('Perkiraan selesai harus setelah jam mulai, pada hari yang sama.');
+            return;
+        }
+        if (new Date(`${scheduledDate}T${scheduledStart}:00+07:00`).getTime() < Date.now()) {
+            setScheduleError('Jadwal mulai sudah lewat. Pilih tanggal dan jam yang akan datang.');
+            return;
+        }
+        if (notes.trim().length < SCOPE_MIN) {
+            addToast({ type: 'error', message: `Lingkup pekerjaan wajib diisi, minimal ${SCOPE_MIN} karakter.` });
             return;
         }
 
@@ -90,12 +145,14 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
     };
 
     const handleConfirmSubmitOffer = () => {
+        if (submitting) return;
         setSubmitting(true);
+        setScheduleError('');
         createProviderOffer({
             inquiryId,
             validHours: Number(validHours),
             items,
-            notes,
+            notes: notes.trim(),
             scheduledStart: `${scheduledDate} ${scheduledStart} WIB`,
             scheduledEnd: `${scheduledDate} ${scheduledEnd} WIB`
         })
@@ -112,6 +169,12 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
             .catch(err => {
                 setSubmitting(false);
                 setConfirmModalOpen(false);
+                const fields = err.fields || {};
+                const scheduleMessage = fields.planned_start_at || fields.planned_end_at;
+                if (scheduleMessage) {
+                    setScheduleError(scheduleMessage);
+                    if (scheduleRef.current) scheduleRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
                 addToast({ type: 'error', message: err.message || 'Gagal menerbitkan penawaran.' });
             });
     };
@@ -128,7 +191,7 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
     if (!inquiry) {
         return (
             <div className="w-full py-8 text-center space-y-4">
-                <p className="text-sm text-ink-soft">Pertanyaan layanan ini tidak ditemukan atau sudah tidak aktif.</p>
+                <p className="text-sm text-ink-soft">{loadError || 'Permintaan layanan ini tidak ditemukan.'}</p>
                 <Button 
                     variant="secondary"
                     size="md"
@@ -139,6 +202,10 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
             </div>
         );
     }
+
+    const closedMessage = CLOSED_INQUIRY_MESSAGES[inquiry.status];
+    const offers = inquiry.offers || [];
+    const hasActiveOffer = offers.some((o) => o.status === 'sent');
 
     return (
         <div className="w-full space-y-8">
@@ -161,57 +228,156 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                         <span className="text-xs font-bold uppercase tracking-wider text-brick">Sumber Pertanyaan Pelanggan:</span>
                         <h2 className="text-base font-bold text-ink">{inquiry.serviceTitle}</h2>
                     </div>
-                    <span className="text-xs font-semibold px-2.5 py-1 bg-paper border border-hairline text-ink-soft">
-                        {inquiry.mode === 'onsite' ? 'Panggilan ke Lokasi' : 'Pengerjaan di Kios'}
+                    <span className="self-start text-xs font-semibold px-2.5 py-1 bg-paper border border-hairline text-ink-soft">
+                        {serviceModeLabels[inquiry.mode] || inquiry.mode}
                     </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-ink-soft pt-1">
                     <div>
                         <p className="font-semibold text-ink">Pelanggan:</p>
-                        <p>{inquiry.buyerName} ({inquiry.buyerPhone})</p>
+                        <p>{inquiry.buyerName}</p>
                         <p className="mt-1 flex items-center gap-1">
-                            <MapPinIcon className="w-3.5 h-3.5 text-ink-soft" />
-                            {inquiry.district} ({inquiry.distanceEstimate})
+                            <MapPinIcon className="w-3.5 h-3.5 text-ink-soft shrink-0" />
+                            {inquiry.areaName
+                                ? `Kecamatan ${inquiry.areaName}`
+                                : inquiry.mode === 'workshop' ? 'Pelanggan datang ke kios Anda' : 'Tanpa alamat kunjungan'}
                         </p>
+                        {!inquiry.contactUnlocked && (
+                            <p className="mt-1 flex items-start gap-1 text-[11px]">
+                                <LockIcon className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                                <span>Alamat lengkap dan nomor HP terbuka setelah pelanggan menyetujui penawaran.</span>
+                            </p>
+                        )}
+                        <p className="mt-1">Jadwal yang diharapkan: {inquiry.preferredDate} ({inquiry.preferredTime})</p>
                     </div>
                     <div>
                         <p className="font-semibold text-ink">Keluhan yang Diceritakan:</p>
-                        <p className="italic text-ink">"{inquiry.problemDescription}"</p>
+                        <p className="text-ink break-words">{inquiry.problemDescription}</p>
                     </div>
                 </div>
             </div>
 
+            {offers.length > 0 && (
+                <div className="bg-surface border border-hairline p-5 space-y-3">
+                    <div className="border-b border-hairline pb-3">
+                        <h3 className="text-base font-bold text-ink">Riwayat Penawaran untuk Permintaan Ini</h3>
+                        {hasActiveOffer && !closedMessage && (
+                            <p className="text-xs text-ink-soft">
+                                Mengirim penawaran baru akan menggantikan versi yang masih menunggu jawaban pelanggan.
+                            </p>
+                        )}
+                    </div>
+                    <ul className="space-y-2">
+                        {offers.map((o) => (
+                            <li key={o.id} className="bg-paper border border-hairline p-3 text-xs space-y-1.5">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                                    <span className="font-bold text-ink">Versi {o.versionNo}</span>
+                                    <span className="flex items-center gap-3">
+                                        <span className="font-semibold text-ink tabular-nums">{formatRupiah(o.total)}</span>
+                                        <span className={`font-bold ${OFFER_STATUS_CLASS[o.status] || 'text-ink-soft'}`}>
+                                            {offerStatusLabel(o.status)}
+                                        </span>
+                                    </span>
+                                </div>
+                                <p className="text-ink-soft">
+                                    Jadwal: {formatDateTimeWib(o.plannedStartAt)} s.d. {formatDateTimeWib(o.plannedEndAt)}
+                                </p>
+                                {o.status === 'sent' && o.validUntil && (
+                                    <p className="text-ink-soft">Berlaku sampai {formatDateTimeWib(o.validUntil)}</p>
+                                )}
+                                {o.items.length > 0 && (
+                                    <ul className="border-t border-hairline pt-1.5 space-y-0.5">
+                                        {o.items.map((it) => (
+                                            <li key={it.id} className="flex items-start justify-between gap-3">
+                                                <span className="text-ink min-w-0 break-words">
+                                                    {it.label}
+                                                    <span className="text-ink-soft tabular-nums"> ({it.quantity} × {formatRupiah(it.unit_price)})</span>
+                                                </span>
+                                                <span className="text-ink tabular-nums shrink-0">{formatRupiah(it.subtotal)}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {closedMessage ? (
+                <div className="bg-surface border border-hairline p-5 space-y-4">
+                    <p className="flex items-start gap-2 text-sm text-ink">
+                        <AlertCircleIcon className="w-4 h-4 text-rust-red shrink-0 mt-0.5" />
+                        <span>{closedMessage}</span>
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                        <Button variant="secondary" size="md" onClick={() => handleNav('/mitra/permintaan-langsung')}>
+                            Kembali ke Antrean Pertanyaan
+                        </Button>
+                        {inquiry.status === 'accepted' && inquiry.bookingId && (
+                            <Button variant="primary" size="md" onClick={() => handleNav(`/mitra/pesanan/${inquiry.bookingId}`)}>
+                                Buka Pesanan
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            ) : (
             <form onSubmit={handleFormSubmit} className="space-y-6">
                 <div className="bg-surface border border-hairline p-6 space-y-5">
                     <div className="border-b border-hairline pb-3">
                         <h3 className="text-base font-bold text-ink">1. Penjadwalan Kerja & Masa Berlaku</h3>
-                        <p className="text-xs text-ink-soft">Pastikan waktu pengerjaan sesuai dengan jam buka kios Anda dan bebas dari bentrok order lain.</p>
+                        <p className="text-xs text-ink-soft">
+                            Jadwal harus di waktu yang akan datang, tidak jatuh pada tanggal libur yang Anda blokir, dan tidak bentrok dengan pesanan Anda yang masih berjalan. Penawaran yang melanggar akan ditolak sistem.
+                        </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div ref={scheduleRef} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <Input 
                             label="Tanggal Pengerjaan"
                             type="date"
                             value={scheduledDate}
-                            onChange={(e) => setScheduledDate(e.target.value)}
+                            min={todayWib()}
+                            onChange={changeSchedule(setScheduledDate)}
+                            aria-invalid={scheduleError ? true : undefined}
+                            aria-describedby={scheduleError ? 'jadwal-error' : undefined}
                             required
                         />
                         <Input 
                             label="Jam Mulai"
                             type="time"
                             value={scheduledStart}
-                            onChange={(e) => setScheduledStart(e.target.value)}
+                            onChange={changeSchedule(setScheduledStart)}
+                            aria-invalid={scheduleError ? true : undefined}
+                            aria-describedby={scheduleError ? 'jadwal-error' : undefined}
                             required
                         />
                         <Input 
                             label="Perkiraan Selesai"
                             type="time"
                             value={scheduledEnd}
-                            onChange={(e) => setScheduledEnd(e.target.value)}
+                            onChange={changeSchedule(setScheduledEnd)}
+                            aria-invalid={scheduleError ? true : undefined}
+                            aria-describedby={scheduleError ? 'jadwal-error' : undefined}
                             required
                         />
                     </div>
+
+                    {scheduleError && (
+                        <div id="jadwal-error" role="alert" className="flex items-start gap-2 p-3 bg-rust-red/10 border border-rust-red/30 text-sm text-ink">
+                            <AlertCircleIcon className="w-4 h-4 text-rust-red shrink-0 mt-0.5" />
+                            <div className="space-y-1">
+                                <p>{scheduleError}</p>
+                                <button
+                                    type="button"
+                                    onClick={() => handleNav('/mitra/jadwal')}
+                                    className="text-xs font-bold text-brick hover:underline"
+                                >
+                                    Lihat jadwal dan tanggal libur saya
+                                </button>
+                            </div>
+                        </div>
+                    )}
 
                     <div className="max-w-xs">
                         <Select
@@ -304,7 +470,7 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                     <div className="border-t border-hairline pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-paper p-4 border">
                         <div>
                             <p className="text-xs text-ink-soft">Total Rencana SPK yang Ditagihkan ke Pelanggan:</p>
-                            <p className="text-[11px] text-ink-soft mt-0.5">*Jika di lokasi ada tambahan material tak terduga, ajukan via fitur Change Request.</p>
+                            <p className="text-[11px] text-ink-soft mt-0.5">Bila di lokasi ada biaya tak terduga, ajukan lewat "Perubahan Biaya" di halaman pesanan.</p>
                         </div>
                         <p className="text-2xl font-bold text-brick tabular-nums">
                             {formatRupiah(totalAmount)}
@@ -314,12 +480,14 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
 
                 <div className="bg-surface border border-hairline p-6 space-y-4">
                     <div className="border-b border-hairline pb-3">
-                        <h3 className="text-base font-bold text-ink">3. Ketentuan Pengerjaan & Garansi</h3>
-                        <p className="text-xs text-ink-soft">Tuliskan batasan garansi, lingkup tanggung jawab, atau persiapan yang harus disiapkan pelanggan.</p>
+                        <h3 className="text-base font-bold text-ink">3. Lingkup Pekerjaan & Garansi</h3>
+                        <p className="text-xs text-ink-soft">Tuliskan apa saja yang dikerjakan, batasan garansi, dan persiapan yang perlu disediakan pelanggan.</p>
                     </div>
 
                     <Textarea 
-                        label="Catatan Khusus Penawaran"
+                        label="Lingkup Pekerjaan & Ketentuan"
+                        helperText={`Minimal ${SCOPE_MIN} karakter. Teks ini menjadi lingkup pekerjaan yang disepakati pelanggan.`}
+                        required
                         rows={3}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
@@ -345,6 +513,7 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                     </Button>
                 </div>
             </form>
+            )}
 
             <ConfirmationModal 
                 isOpen={confirmModalOpen}
@@ -352,7 +521,7 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                 message={`Anda akan mengirimkan penawaran senilai ${formatRupiah(totalAmount)} untuk jadwal ${scheduledDate} (${scheduledStart} - ${scheduledEnd} WIB). Penawaran ini mengikat secara operasional jika disetujui pelanggan.`}
                 confirmLabel={submitting ? 'Mengirimkan...' : 'Ya, Terbitkan Penawaran'}
                 onConfirm={handleConfirmSubmitOffer}
-                onCancel={() => setConfirmModalOpen(false)}
+                onCancel={() => { if (!submitting) setConfirmModalOpen(false); }}
             />
         </div>
     );

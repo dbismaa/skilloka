@@ -8,9 +8,6 @@ export const Footer = ({ onNavigate }) => {
           <div className="flex flex-col gap-2 max-w-sm">
             <div className="flex items-center gap-2">
               <span className="font-bold text-lg text-ink">SKILLOKA</span>
-              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink tracking-wider">
-                DEMO
-              </span>
             </div>
             <p className="text-xs leading-relaxed text-ink-soft">
               Direktori & pemesanan jasa lokal terstruktur berbasis keahlian dan kecamatan di Indonesia.
@@ -44,10 +41,21 @@ export const Footer = ({ onNavigate }) => {
             </div>
 
             <div className="flex flex-col gap-2">
-              <span className="font-bold text-ink uppercase tracking-wider text-[11px]">Wilayah Pilot</span>
-              <span className="text-ink-soft">Kota Bogor (5 Kecamatan)</span>
-              <span className="text-ink-soft">Kec. Bogor Tengah</span>
-              <span className="text-ink-soft">Kec. Bogor Timur</span>
+              <span className="font-bold text-ink uppercase tracking-wider text-[11px]">Akun</span>
+              <button
+                type="button"
+                onClick={() => onNavigate && onNavigate('/akun')}
+                className="text-left hover:text-brick transition-colors"
+              >
+                Akun Saya
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate && onNavigate('/jasa?tampilan=peta')}
+                className="text-left hover:text-brick transition-colors"
+              >
+                Lihat Jasa di Peta
+              </button>
             </div>
           </div>
         </div>

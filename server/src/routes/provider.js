@@ -722,6 +722,7 @@ router.get('/provider/bookings', auth, wrap(async (req, res) => {
 
   return ok(res, list.map((b) => ({
     ...b,
+    address_snapshot: b.booking_status === 'cancelled' ? null : b.address_snapshot,
     service: services.get(b.service_id) || null,
     buyer: buyerFor(b, buyers.get(b.buyer_id)),
     items: itemsByBooking.get(b.id) || [],

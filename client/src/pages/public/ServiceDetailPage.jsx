@@ -4,15 +4,24 @@ import { StatusPill } from '../../components/common/StatusPill';
 import { Button } from '../../components/common/Button';
 import { ServiceCoverageMap } from '../../components/map/ServiceCoverageMap';
 import { WorkshopLocationMap } from '../../components/map/WorkshopLocationMap';
-import { StarIcon, MapPinIcon, ClockIcon, ArrowLeftIcon, InfoIcon, ChatIcon } from '../../components/common/Icons';
+import { StarIcon, MapPinIcon, ClockIcon, ArrowLeftIcon, InfoIcon, ChatIcon, FlagIcon, ChevronRightIcon } from '../../components/common/Icons';
+import { FavoriteButton } from '../../components/catalog/FavoriteButton';
+import { ReportServiceModal } from '../../components/catalog/ReportServiceModal';
 import { fetchServiceDetail } from '../../api/catalog';
 import { startConversation } from '../../api/chat';
-import { formatRupiah, formatDateTimeWib, serviceModeLabels, messages } from '../../messages';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { formatRupiah, serviceModeLabels, messages } from '../../messages';
 
 export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
+  const { user, openAuthModal } = useAuth();
+  const toast = useToast();
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -22,6 +31,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
         const data = await fetchServiceDetail(serviceId);
         if (isMounted) {
           setService(data);
+          setPhotoIndex(0);
           setLoading(false);
         }
       } catch (err) {
@@ -67,26 +77,47 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
   const isOnsite = service.service_mode === 'onsite';
   const isWorkshop = service.service_mode === 'workshop';
   const hasReviews = service.reviews && service.reviews.length > 0;
+  const isOwner = Boolean(user) && Number(user.id) === Number(service.provider.id);
+  const canOrder = service.is_public && service.provider.is_available && !isOwner;
+  const blockedReason = isOwner
+    ? 'Ini layanan milik Anda sendiri.'
+    : !service.is_public
+    ? 'Layanan ini belum tayang di katalog.'
+    : !service.provider.is_available
+    ? 'Mitra sedang tidak menerima pesanan baru.'
+    : '';
+  // Galeri: foto unggahan mitra; bila belum ada, pakai gambar sampul
+  const photos = service.media.length ? service.media.map((m) => ({ id: m.id, url: m.url, caption: m.caption })) : [{ id: 0, url: service.image_url }];
+  const photo = photos[Math.min(photoIndex, photos.length - 1)];
+  const profileUrl = `/penyedia/${service.provider.id}`;
+
+  const requireLogin = () => {
+    if (user) return true;
+    toast.info('Masuk atau daftar dulu untuk melanjutkan.');
+    openAuthModal('login');
+    return false;
+  };
 
   const handleInquiryClick = () => {
-    if (onNavigate) {
-      onNavigate(`/jasa/${service.id}/tanya`);
-    }
+    if (!requireLogin()) return;
+    if (onNavigate) onNavigate(`/jasa/${service.id}/tanya`);
   };
 
   const handleChatClick = async () => {
+    if (!requireLogin() || startingChat) return;
+    setStartingChat(true);
     try {
       const res = await startConversation({ service_id: service.id });
-      if (onNavigate && res && res.conversation_id) {
-        onNavigate(`/pesan/${res.conversation_id}`);
-      } else if (onNavigate) {
-        onNavigate('/pesan');
-      }
+      if (onNavigate) onNavigate(res && res.conversation_id ? `/pesan/${res.conversation_id}` : '/pesan');
     } catch (err) {
-      if (onNavigate) {
-        onNavigate('/pesan');
-      }
+      toast.error(err.message || 'Gagal membuka percakapan dengan mitra.');
+    } finally {
+      setStartingChat(false);
     }
+  };
+
+  const handleReportClick = () => {
+    if (requireLogin()) setReportOpen(true);
   };
 
   return (
@@ -104,22 +135,52 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2 flex flex-col gap-6">
-          <div className="relative w-full aspect-[4/3] bg-paper border border-hairline rounded-md overflow-hidden">
-            <img
-              src={service.image_url}
-              alt={service.title}
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute top-3 left-3 flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded text-xs font-semibold bg-ink/85 text-white tracking-wide">
-                {modeLabel}
+          {!service.is_public && (
+            <div className="p-3 bg-turmeric/10 border border-turmeric/30 rounded-md text-xs text-ink flex items-start gap-2" role="status">
+              <InfoIcon className="w-4 h-4 text-turmeric shrink-0 mt-0.5" />
+              <span>
+                Pratinjau: layanan ini belum tayang di katalog publik
+                {service.listing_status !== 'published' ? ' (status layanan belum diterbitkan).' : ' karena profil mitra belum disetujui admin.'}
               </span>
-              {service.is_demo && (
-                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500 text-ink tracking-wider">
-                  DEMO
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2">
+            <div className="relative w-full aspect-[4/3] bg-paper border border-hairline rounded-md overflow-hidden">
+              <img src={photo.url} alt={photo.caption || service.title} className="w-full h-full object-cover" />
+              <div className="absolute top-3 left-3 flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded text-xs font-semibold bg-ink/85 text-white tracking-wide">
+                  {modeLabel}
+                </span>
+              </div>
+              {service.is_public && !isOwner && (
+                <FavoriteButton serviceId={service.id} initial={service.is_favorite} className="absolute top-3 right-3" />
+              )}
+              {photos.length > 1 && (
+                <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded text-[11px] font-semibold bg-ink/75 text-white tabular-nums">
+                  {photoIndex + 1} / {photos.length}
                 </span>
               )}
             </div>
+            {photos.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Foto layanan">
+                {photos.map((ph, i) => (
+                  <button
+                    key={ph.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === photoIndex}
+                    aria-label={`Foto ${i + 1}`}
+                    onClick={() => setPhotoIndex(i)}
+                    className={`shrink-0 w-20 h-16 rounded-md overflow-hidden border-2 transition-colors ${
+                      i === photoIndex ? 'border-brick' : 'border-transparent opacity-80 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={ph.url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -129,9 +190,24 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
             <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
               {service.title}
             </h1>
-            <div className="flex items-center gap-1.5 text-xs text-ink-soft">
-              <ClockIcon className="w-3.5 h-3.5" />
-              <span>Estimasi durasi pengerjaan: ±{service.duration_hours} jam</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+              {service.duration_hours && (
+                <span className="inline-flex items-center gap-1.5">
+                  <ClockIcon className="w-3.5 h-3.5" />
+                  Estimasi pengerjaan ±{service.duration_hours} jam
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1">
+                <StarIcon className="w-3.5 h-3.5 text-amber-500" filled />
+                {service.review_count > 0 ? (
+                  <span>
+                    <b className="text-ink tabular-nums">{Number(service.rating).toFixed(1)}</b> dari {service.review_count} ulasan
+                  </span>
+                ) : (
+                  <span>Belum ada ulasan</span>
+                )}
+              </span>
+              {service.completed_orders > 0 && <span>{service.completed_orders} pesanan selesai</span>}
             </div>
           </div>
 
@@ -144,8 +220,21 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
                 <span className="text-xs text-ink-soft font-semibold">Penyedia Jasa:</span>
                 <span className="text-base font-bold text-ink">{service.provider.display_name}</span>
                 <span className="text-xs text-ink-soft">
-                  Pengalaman ±{service.provider.experience_years} tahun &bull; Basis di {service.provider.base_area_name}
+                  {[
+                    service.provider.experience_years ? `Pengalaman ±${service.provider.experience_years} tahun` : null,
+                    service.provider.base_area_name ? `Basis di ${service.provider.base_area_name}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' • ')}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate && onNavigate(profileUrl)}
+                  className="self-start mt-1 inline-flex items-center gap-0.5 text-xs font-semibold text-brick hover:underline"
+                >
+                  {messages.detail.viewFullProfile}
+                  <ChevronRightIcon className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
@@ -213,13 +302,13 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
                   <div key={rev.id} className="p-3.5 bg-surface border border-hairline rounded-md flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-ink">{rev.buyer_name}</span>
-                      <span className="text-ink-soft">{formatDateTimeWib(rev.created_at)}</span>
+                      <span className="text-ink-soft">{rev.created_at}</span>
                     </div>
                     <div className="flex items-center gap-1 text-xs text-amber-600 font-semibold">
                       <StarIcon className="w-3.5 h-3.5 fill-amber-500 text-amber-500" filled />
                       <span>{Number(rev.rating).toFixed(1)}</span>
                     </div>
-                    <p className="text-xs text-ink-soft leading-relaxed mt-1">{rev.comment}</p>
+                    {rev.comment && <p className="text-xs text-ink-soft leading-relaxed mt-1">{rev.comment}</p>}
                   </div>
                 ))}
               </div>
@@ -259,24 +348,40 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
               variant="primary"
               size="lg"
               onClick={handleInquiryClick}
+              disabled={!canOrder}
               className="w-full mt-2"
             >
-              Tanyakan Layanan
+              Ajukan Permintaan
             </Button>
 
             <Button
               variant="secondary"
               size="lg"
               onClick={handleChatClick}
+              disabled={isOwner}
+              loading={startingChat}
               className="w-full flex items-center justify-center gap-1.5"
             >
               <ChatIcon className="w-4 h-4" />
-              <span>Obrolan / Kirim Pesan</span>
+              <span>Tanya lewat Chat</span>
             </Button>
+
+            {blockedReason && <p className="text-xs text-turmeric font-semibold">{blockedReason}</p>}
 
             <div className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft">
               {messages.disclaimer.payment}
             </div>
+
+            {!isOwner && (
+              <button
+                type="button"
+                onClick={handleReportClick}
+                className="self-start inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-rust-red transition-colors"
+              >
+                <FlagIcon className="w-3.5 h-3.5" />
+                Laporkan layanan ini
+              </button>
+            )}
           </div>
         </aside>
       </div>
@@ -292,10 +397,12 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
         <div className="flex items-center gap-2">
           <Button
             variant="secondary"
-            size="sm"
+            size="md"
             onClick={handleChatClick}
-            className="p-2"
-            title="Kirim Pesan"
+            disabled={isOwner}
+            loading={startingChat}
+            aria-label="Tanya lewat chat"
+            title="Tanya lewat chat"
           >
             <ChatIcon className="w-4 h-4" />
           </Button>
@@ -304,12 +411,26 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
             variant="primary"
             size="md"
             onClick={handleInquiryClick}
+            disabled={!canOrder}
             className="whitespace-nowrap"
           >
-            Tanya Layanan
+            Ajukan Permintaan
           </Button>
         </div>
       </div>
+
+      {!isOwner && (
+        <button
+          type="button"
+          onClick={handleReportClick}
+          className="md:hidden self-start inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-rust-red"
+        >
+          <FlagIcon className="w-3.5 h-3.5" />
+          Laporkan layanan ini
+        </button>
+      )}
+
+      <ReportServiceModal isOpen={reportOpen} onClose={() => setReportOpen(false)} serviceId={service.id} serviceTitle={service.title} />
     </div>
   );
 };

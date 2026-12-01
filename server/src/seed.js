@@ -9,7 +9,8 @@ import { encrypt, blindIndex, normalizePhone } from './utils/crypto.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const IMAGES_DIR = path.join(__dirname, '..', '..', 'client', 'public', 'images', 'services');
 const DEFAULT_PHOTO_ID = 'photo-1581092160607-ee22621dd758';
-const DEMO_PASSWORD = 'password123'; // sandi semua akun demo (min. 8 karakter)
+// Sandi akun contoh. Untuk hosting publik isi SEED_PASSWORD agar akun contoh (termasuk admin) tidak memakai sandi bawaan.
+const DEMO_PASSWORD = process.env.SEED_PASSWORD && process.env.SEED_PASSWORD.length >= 8 ? process.env.SEED_PASSWORD : 'password123';
 
 // Foto layanan per id layanan (sama dengan map $images di CatalogController.php)
 const SERVICE_PHOTOS = {
@@ -205,6 +206,10 @@ export async function seed(client) {
     for (const areaId of areas) {
       await insert(client, 'provider_service_areas', { provider_id: profile.user_id, area_id: areaId });
     }
+    // Mitra contoh sudah melewati pemeriksaan identitas (tanpa berkas) agar badge "Identitas Diperiksa" tampil
+    await insert(client, 'provider_verifications', {
+      provider_id: profile.user_id, verification_type: 'identity', verification_status: 'approved', reviewed_at: now,
+    });
     if (schedule) {
       // weekday 1..N = Senin..Sabtu (0 = Minggu, mengikuti Carbon)
       for (let day = 1; day <= schedule.days; day++) {

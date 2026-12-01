@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { StatusPill } from '../../components/common/StatusPill';
@@ -8,20 +8,29 @@ import {
   ArrowLeftIcon,
   PlusIcon,
   StoreIcon,
-  MapPinIcon,
-  ClockIcon,
-  ReceiptIcon,
   XIcon,
-  CheckCircleIcon,
+  TrashIcon,
+  PhotoIcon,
 } from '../../components/common/Icons';
 import {
   getProviderServices,
   createProviderService,
   updateProviderService,
   deleteProviderService,
+  uploadServiceMedia,
+  deleteServiceMedia,
+  validateImageFile,
 } from '../../api/provider';
 import { fetchCategories } from '../../api/catalog';
 import { formatRupiah, serviceModeLabels } from '../../messages';
+
+const MAX_SERVICE_PHOTOS = 6;
+
+const LISTING_STATUS_LABELS = {
+  published: 'Aktif',
+  draft: 'Draf',
+  suspended: 'Nonaktif',
+};
 
 export const ProviderServicesPage = ({ onNavigate }) => {
   const toast = useToast();
@@ -40,8 +49,33 @@ export const ProviderServicesPage = ({ onNavigate }) => {
   const [basePrice, setBasePrice] = useState('50000');
   const [estimatedDuration, setEstimatedDuration] = useState('60');
 
-  const loadData = async () => {
-    setLoading(true);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState('');
+  const [photoCaption, setPhotoCaption] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [deletingPhotoId, setDeletingPhotoId] = useState(null);
+  const photoInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!photoFile) {
+      setPhotoPreviewUrl('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(photoFile);
+    setPhotoPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photoFile]);
+
+  const resetPhotoDraft = () => {
+    setPhotoFile(null);
+    setPhotoCaption('');
+    setPhotoError('');
+    if (photoInputRef.current) photoInputRef.current.value = '';
+  };
+
+  const loadData = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const [svcData, catData] = await Promise.all([
         getProviderServices(),
@@ -53,7 +87,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
         setCategoryId(catData[0].id);
       }
     } catch (e) {
-      toast.error('Gagal memuat data layanan kios');
+      toast.error(e.message || 'Gagal memuat data layanan kios.');
     } finally {
       setLoading(false);
     }
@@ -72,6 +106,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
     setPriceType('starting_from');
     setBasePrice('50000');
     setEstimatedDuration('60');
+    resetPhotoDraft();
     setModalOpen(true);
   };
 
@@ -84,7 +119,68 @@ export const ProviderServicesPage = ({ onNavigate }) => {
     setPriceType(service.price_type);
     setBasePrice(String(service.base_price));
     setEstimatedDuration(String(service.estimated_duration_minutes || 60));
+    resetPhotoDraft();
     setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    if (submitting || uploadingPhoto) return;
+    setModalOpen(false);
+  };
+
+  const handlePhotoFileChange = (e) => {
+    const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    if (!file) {
+      setPhotoFile(null);
+      setPhotoError('');
+      return;
+    }
+    const problem = validateImageFile(file);
+    if (problem) {
+      setPhotoFile(null);
+      setPhotoError(problem);
+      e.target.value = '';
+      return;
+    }
+    setPhotoError('');
+    setPhotoFile(file);
+  };
+
+  const handleUploadPhoto = async () => {
+    if (!editingService || uploadingPhoto) return;
+    const problem = validateImageFile(photoFile);
+    if (problem) {
+      setPhotoError(problem);
+      return;
+    }
+    setUploadingPhoto(true);
+    try {
+      const created = await uploadServiceMedia(editingService.id, photoFile, photoCaption);
+      setEditingService((prev) => (prev ? { ...prev, media: [...(prev.media || []), created] } : prev));
+      resetPhotoDraft();
+      toast.success('Foto layanan berhasil ditambahkan.');
+      loadData({ silent: true });
+    } catch (err) {
+      toast.error(err.message || 'Gagal mengunggah foto layanan.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleDeletePhoto = async (mediaId) => {
+    if (!editingService || deletingPhotoId) return;
+    if (!window.confirm('Hapus foto ini dari layanan? Foto yang dihapus tidak bisa dikembalikan.')) return;
+    setDeletingPhotoId(mediaId);
+    try {
+      await deleteServiceMedia(editingService.id, mediaId);
+      setEditingService((prev) => (prev ? { ...prev, media: (prev.media || []).filter((m) => m.id !== mediaId) } : prev));
+      toast.success('Foto layanan dihapus.');
+      loadData({ silent: true });
+    } catch (err) {
+      toast.error(err.message || 'Gagal menghapus foto layanan.');
+    } finally {
+      setDeletingPhotoId(null);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -109,13 +205,16 @@ export const ProviderServicesPage = ({ onNavigate }) => {
       if (editingService) {
         await updateProviderService(editingService.id, payload);
         toast.success('Layanan berhasil diperbarui.');
+        setModalOpen(false);
       } else {
-        await createProviderService(payload);
-        toast.success('Layanan baru berhasil diterbitkan ke katalog!');
+        // Foto butuh id layanan, jadi form tetap terbuka dalam mode edit setelah layanan dibuat
+        const created = await createProviderService(payload);
+        setEditingService({ ...created, media: [] });
+        resetPhotoDraft();
+        toast.success('Layanan terbit di katalog. Sekarang tambahkan fotonya.');
       }
 
-      setModalOpen(false);
-      loadData();
+      loadData({ silent: true });
     } catch (err) {
       toast.error(err.message || 'Gagal menyimpan layanan');
     } finally {
@@ -131,15 +230,18 @@ export const ProviderServicesPage = ({ onNavigate }) => {
     try {
       await deleteProviderService(serviceId);
       toast.info('Layanan telah dinonaktifkan.');
-      loadData();
+      loadData({ silent: true });
     } catch (err) {
       toast.error(err.message || 'Gagal menonaktifkan layanan');
     }
   };
 
+  const editingMedia = editingService ? editingService.media || [] : [];
+  const photoLimitReached = editingMedia.length >= MAX_SERVICE_PHOTOS;
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3 border-b border-hairline pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-hairline pb-4">
         <div>
           <button
             type="button"
@@ -151,7 +253,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
           </button>
           <h1 className="text-2xl font-bold text-ink">Kelola Layanan Kios Jasa</h1>
           <p className="text-xs text-ink-soft mt-0.5">
-            Daftar keahlian, tarif awal acuan, estimasi waktu kerja, dan mode layanan Anda.
+            Daftar keahlian, tarif awal acuan, estimasi waktu kerja, mode layanan, dan foto tiap layanan.
           </p>
         </div>
 
@@ -189,8 +291,40 @@ export const ProviderServicesPage = ({ onNavigate }) => {
               className="p-5 bg-surface border border-hairline rounded-lg flex flex-col justify-between gap-4 shadow-sm hover:border-border transition-all"
             >
               <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-3">
+                  {svc.media && svc.media.length > 0 ? (
+                    <img
+                      src={svc.media[0].file_path}
+                      alt={svc.media[0].caption || `Foto sampul ${svc.title}`}
+                      loading="lazy"
+                      className="w-20 h-16 object-cover rounded border border-hairline bg-paper shrink-0"
+                    />
+                  ) : (
+                    <div className="w-20 h-16 rounded border border-dashed border-border bg-paper flex items-center justify-center shrink-0">
+                      <PhotoIcon className="w-6 h-6 text-ink-soft/50" />
+                    </div>
+                  )}
+                  <div className="text-xs text-ink-soft min-w-0">
+                    <p className="font-semibold text-ink tabular-nums">
+                      {(svc.media || []).length}/{MAX_SERVICE_PHOTOS} foto
+                    </p>
+                    <p>
+                      {(svc.media || []).length > 0
+                        ? 'Foto pertama tampil sebagai sampul di katalog.'
+                        : 'Belum ada foto. Layanan berfoto lebih mudah dipercaya pelanggan.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(svc)}
+                      className="font-bold text-brick hover:underline mt-0.5"
+                    >
+                      Kelola Foto
+                    </button>
+                  </div>
+                </div>
+
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-brick block">
                       {svc.category?.name || 'Jasa Umum'}
                     </span>
@@ -198,12 +332,12 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                       {svc.title}
                     </h3>
                   </div>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 ${
                     svc.listing_status === 'published'
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-amber-100 text-amber-800'
                   }`}>
-                    {svc.listing_status === 'published' ? 'Aktif' : svc.listing_status}
+                    {LISTING_STATUS_LABELS[svc.listing_status] || svc.listing_status}
                   </span>
                 </div>
 
@@ -237,7 +371,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
               <div className="flex items-center justify-between gap-2 pt-3 border-t border-hairline">
                 <button
                   type="button"
-                  onClick={() => onNavigate && onNavigate(`/layanan/${svc.id}`)}
+                  onClick={() => onNavigate && onNavigate(`/jasa/${svc.id}`)}
                   className="text-xs text-ink-soft hover:text-ink font-semibold"
                 >
                   Lihat di Katalog
@@ -271,7 +405,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-ink/50 backdrop-blur-sm"
-            onClick={() => setModalOpen(false)}
+            onClick={closeModal}
           />
           <div className="relative w-full max-w-lg bg-surface border border-hairline rounded-lg p-6 shadow-2xl flex flex-col gap-4 z-10 animate-fade-in max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
@@ -285,7 +419,8 @@ export const ProviderServicesPage = ({ onNavigate }) => {
               </div>
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={closeModal}
+                aria-label="Tutup"
                 className="p-1 rounded text-ink-soft hover:text-ink"
               >
                 <XIcon className="w-5 h-5" />
@@ -317,7 +452,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-bold text-ink">Mode Layanan:</label>
                   <select
@@ -345,7 +480,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label="Tarif Dasar / Awal (Rp)"
                   type="number"
@@ -396,9 +531,9 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                   size="md"
                   type="button"
                   disabled={submitting}
-                  onClick={() => setModalOpen(false)}
+                  onClick={closeModal}
                 >
-                  Batal
+                  {editingService ? 'Tutup' : 'Batal'}
                 </Button>
                 <Button
                   variant="primary"
@@ -410,6 +545,116 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                 </Button>
               </div>
             </form>
+
+            <div className="flex flex-col gap-3 border-t border-hairline pt-4">
+              <div>
+                <h4 className="text-sm font-bold text-ink">
+                  Foto Layanan{editingService ? ` (${editingMedia.length}/${MAX_SERVICE_PHOTOS})` : ''}
+                </h4>
+                <p className="text-xs text-ink-soft mt-0.5">
+                  Maksimal {MAX_SERVICE_PHOTOS} foto per layanan. Foto pertama menjadi sampul di katalog.
+                </p>
+              </div>
+
+              {!editingService ? (
+                <p className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft leading-relaxed">
+                  Foto bisa ditambahkan setelah layanan diterbitkan. Form ini tetap terbuka supaya Anda bisa langsung mengunggahnya.
+                </p>
+              ) : (
+                <>
+                  {editingMedia.length === 0 ? (
+                    <p className="text-xs text-ink-soft italic">Layanan ini belum punya foto.</p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {editingMedia.map((m, idx) => (
+                        <div key={m.id} className="border border-hairline rounded bg-paper overflow-hidden flex flex-col">
+                          <div className="relative">
+                            <img
+                              src={m.file_path}
+                              alt={m.caption || `Foto layanan ${idx + 1}`}
+                              loading="lazy"
+                              className="w-full h-24 object-cover"
+                            />
+                            {idx === 0 && (
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-ink text-white text-[10px] font-bold uppercase">
+                                Sampul
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-1.5 flex items-start justify-between gap-1">
+                            <span className="text-[11px] text-ink-soft line-clamp-2 min-w-0 break-words">
+                              {m.caption || 'Tanpa keterangan'}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={deletingPhotoId !== null}
+                              onClick={() => handleDeletePhoto(m.id)}
+                              className="p-1.5 text-ink-soft hover:text-rust-red disabled:opacity-40 shrink-0"
+                              title="Hapus foto"
+                              aria-label={`Hapus foto ${idx + 1}`}
+                            >
+                              <TrashIcon className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {photoLimitReached ? (
+                    <p className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft leading-relaxed">
+                      Batas {MAX_SERVICE_PHOTOS} foto sudah tercapai. Hapus salah satu foto untuk mengunggah yang baru.
+                    </p>
+                  ) : (
+                    <div className="p-3 bg-paper rounded border border-hairline flex flex-col gap-2">
+                      <label htmlFor="foto-layanan" className="text-xs font-bold text-ink">Tambah Foto</label>
+                      <input
+                        id="foto-layanan"
+                        ref={photoInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handlePhotoFileChange}
+                        className="text-xs text-ink-soft file:mr-3 file:py-2 file:px-3 file:rounded-md file:border file:border-border file:bg-surface file:text-xs file:font-semibold file:text-ink"
+                      />
+                      {photoError ? (
+                        <span className="text-xs text-rust-red font-medium">{photoError}</span>
+                      ) : (
+                        <span className="text-[10px] text-ink-soft">JPEG, PNG, atau WEBP, maksimal 5 MB.</span>
+                      )}
+                      {photoPreviewUrl && (
+                        <>
+                          <img
+                            src={photoPreviewUrl}
+                            alt="Pratinjau foto layanan"
+                            className="h-32 w-full object-cover rounded-md border border-hairline"
+                          />
+                          <input
+                            type="text"
+                            value={photoCaption}
+                            onChange={(e) => setPhotoCaption(e.target.value)}
+                            maxLength={200}
+                            placeholder="Keterangan foto (opsional)"
+                            aria-label="Keterangan foto"
+                            className="w-full p-2.5 text-xs bg-surface border border-hairline rounded-md text-ink focus:outline-none focus:border-brick"
+                          />
+                          <div className="flex justify-end">
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              type="button"
+                              loading={uploadingPhoto}
+                              onClick={handleUploadPhoto}
+                            >
+                              Unggah Foto
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

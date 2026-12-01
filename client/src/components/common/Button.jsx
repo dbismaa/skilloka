@@ -16,6 +16,7 @@ export const Button = ({
   const variants = {
     primary: 'bg-brick hover:bg-brick-dk active:bg-brick-dk text-white border border-transparent shadow-none',
     secondary: 'bg-surface hover:bg-paper text-ink border border-border shadow-none',
+    danger: 'bg-rust-red hover:bg-red-800 active:bg-red-800 text-white border border-transparent shadow-none',
     subtle: 'bg-transparent hover:bg-hairline/60 text-ink-soft hover:text-ink border border-transparent',
   };
 

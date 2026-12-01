@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import '../../lib/leaflet';
 import { MapAttribution } from './MapAttribution';
 import { Button } from '../common/Button';
 import { AlertModal } from '../common/AlertModal';
@@ -145,8 +146,9 @@ export const OsmMapPicker = ({
     );
   };
 
+  // Pencarian sengaja bukan <form>: komponen ini dipakai di dalam formulir lain, dan form bersarang tidak sah di HTML
   const handleSearchAddress = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     if (!searchQuery.trim() || searchQuery.trim().length < 3) {
       setAlertModal({
         isOpen: true,
@@ -194,11 +196,13 @@ export const OsmMapPicker = ({
   return (
     <div className={`w-full flex flex-col gap-3 ${className}`}>
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        <form onSubmit={handleSearchAddress} className="relative flex-1">
+        <div role="search" className="relative flex-1">
           <input
             type="text"
             value={searchQuery}
+            aria-label="Cari alamat di peta"
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearchAddress(e)}
             placeholder="Cari nama jalan atau patokan (min. 3 huruf)..."
             className="w-full min-h-[40px] pl-9 pr-16 py-2 text-xs text-ink bg-surface border border-border focus:border-brick rounded-md transition-colors placeholder:text-ink-soft/70"
           />
@@ -206,13 +210,14 @@ export const OsmMapPicker = ({
             <SearchIcon className="w-4 h-4" />
           </div>
           <button
-            type="submit"
+            type="button"
+            onClick={handleSearchAddress}
             disabled={searching}
             className="absolute inset-y-1 right-1 px-3 bg-paper border border-border text-ink hover:text-brick rounded text-xs font-semibold transition-colors disabled:opacity-50"
           >
             {searching ? '...' : 'Cari'}
           </button>
-        </form>
+        </div>
 
         <Button
           type="button"

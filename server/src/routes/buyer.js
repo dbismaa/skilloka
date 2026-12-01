@@ -709,7 +709,7 @@ router.post('/inquiries', requireAuth, inquiryLimiter, wrap(async (req, res) => 
     addErr(errors, 'desired_end_at', 'Waktu selesai harus setelah waktu mulai.');
   }
   if (service && startOk && !errors.desired_start_at && !errors.desired_end_at) {
-    const reason = await checkProviderSlot(pool, service.provider_id, b.desired_start_at, endOk ? b.desired_end_at : null, { bookings: false });
+    const reason = await checkProviderSlot(pool, service.provider_id, b.desired_start_at, endOk ? b.desired_end_at : null, { bookings: false, overlapOnly: true });
     if (reason) addErr(errors, 'desired_start_at', reason);
   }
   // Alamat harus milik pembeli sendiri

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtime } from '../../lib/realtime';
 import { AuthModal } from '../auth/AuthModal';
 import {
   fetchNotifications,
@@ -17,12 +18,26 @@ import {
   ClipboardIcon, 
   CalendarIcon,
   BellIcon,
-  CheckIcon,
-  ShieldCheckIcon,
 } from '../common/Icons';
 
+const formatNotifTime = (iso) => {
+  if (!iso) return '';
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return 'Baru saja';
+  if (min < 60) return `${min} menit lalu`;
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return `${hours} jam lalu`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} hari lalu`;
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(iso));
+};
+
 export const Navbar = ({ currentPath = '/', onNavigate }) => {
-  const { user, authModalOpen, authModalTab, closeAuthModal, openAuthModal } = useAuth();
+  const { user, authModalOpen, authModalTab, closeAuthModal, openAuthModal, logout } = useAuth();
+  const roles = user?.roles || [];
+  const hasProviderRole = roles.includes('provider');
+  const hasAdminRole = roles.includes('admin');
 
   const isMitraArea = currentPath.startsWith('/mitra');
   const isAdminArea = currentPath.startsWith('/admin');
@@ -31,6 +46,8 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef(null);
 
   const buyerNavItems = [
     { label: 'Beranda', path: '/', icon: HomeIcon },
@@ -43,7 +60,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
   const providerNavItems = [
     { label: 'Ringkasan', path: '/mitra', icon: StoreIcon },
     { label: 'Pesan', path: '/mitra/pesan', icon: ChatIcon },
-    { label: 'Pertanyaan', path: '/mitra/permintaan-langsung', icon: ChatIcon },
+    { label: 'Permintaan', path: '/mitra/permintaan-langsung', icon: ReceiptIcon },
     { label: 'Pesanan', path: '/mitra/pesanan', icon: ClipboardIcon },
     { label: 'Jadwal', path: '/mitra/jadwal', icon: CalendarIcon },
   ];
@@ -71,17 +88,28 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
     }
   };
 
+  // Notifikasi baru datang seketika lewat SSE; polling hanya cadangan (jarang bila SSE aktif, berhenti saat tab tersembunyi)
+  const live = useRealtime('notification', () => loadNotifs(), Boolean(user));
+
   useEffect(() => {
     loadNotifs();
     if (!user) return undefined;
-    const interval = setInterval(loadNotifs, 10000);
-    return () => clearInterval(interval);
-  }, [user?.id]);
+    const tick = () => document.visibilityState === 'visible' && loadNotifs();
+    const interval = setInterval(tick, live ? 120000 : 20000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [user?.id, live]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setNotifOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setAccountOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -107,26 +135,41 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
   };
 
   const handleNotifClick = async (notif) => {
-    try {
-      await markNotificationRead(notif.id);
-    } catch (e) {
-      // tetap lanjutkan navigasi walau gagal menandai dibaca
-    }
-    setUnreadNotifCount((prev) => Math.max(0, prev - 1));
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
-    );
     setNotifOpen(false);
-
-    if (notif.related_type === 'conversation') {
-      handleNav(isMitraArea ? `/mitra/pesan` : `/pesan`);
-    } else if (notif.related_type === 'booking') {
-      handleNav(isMitraArea ? `/mitra/pesanan` : `/pesanan`);
-    } else if (notif.related_type === 'inquiry') {
-      handleNav(isMitraArea ? `/mitra/permintaan-langsung` : `/pesanan`);
-    } else {
-      handleNav(isMitraArea ? `/mitra` : `/`);
+    if (!notif.is_read) {
+      setUnreadNotifCount((prev) => Math.max(0, prev - 1));
+      setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n)));
+      markNotificationRead(notif.id).catch(() => {});
     }
+    // Server menyertakan alamat halaman detail yang tepat (pesanan, penawaran, percakapan, ...)
+    if (notif.link) handleNav(notif.link);
+  };
+
+  const accountMenu = [
+    { label: 'Akun Saya', path: '/akun' },
+    ...(hasAdminRole ? [{ label: 'Panel Admin', path: '/admin' }] : []),
+    ...(hasProviderRole
+      ? [
+          { label: 'Kios Mitra', path: '/mitra' },
+          { label: 'Profil & Verifikasi Mitra', path: '/mitra/profil' },
+          { label: 'Layanan Saya', path: '/mitra/layanan' },
+          { label: 'Portofolio', path: '/mitra/portofolio' },
+          { label: 'Wilayah Layanan', path: '/mitra/wilayah-layanan' },
+        ]
+      : []),
+    ...(!hasAdminRole
+      ? [
+          { label: 'Permintaan Saya', path: '/permintaan' },
+          { label: 'Layanan Tersimpan', path: '/favorit' },
+          { label: 'Buku Alamat', path: '/alamat' },
+        ]
+      : []),
+  ];
+
+  const handleLogout = async () => {
+    setAccountOpen(false);
+    await logout();
+    handleNav('/');
   };
 
   const handleMarkAllRead = async () => {
@@ -148,7 +191,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
   const getBadgeText = () => {
     if (isAdminArea) return 'ADMIN';
     if (isMitraArea) return 'KIOS MITRA';
-    return 'DEMO';
+    return '';
   };
 
   const getSubtitle = () => {
@@ -175,9 +218,11 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                 <span className="font-bold text-lg tracking-tight text-ink font-serif">
                   SKILLOKA
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-hairline text-ink-soft border border-hairline">
-                  {getBadgeText()}
-                </span>
+                {getBadgeText() && (
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-hairline text-ink-soft border border-hairline">
+                    {getBadgeText()}
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-ink-soft hidden sm:block leading-none mt-0.5">
                 {getSubtitle()}
@@ -211,8 +256,9 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               <button
                 type="button"
                 onClick={() => setNotifOpen(!notifOpen)}
-                className="relative p-2 text-ink-soft hover:text-ink hover:bg-paper rounded-md border border-hairline transition-colors"
-                title="Pemberitahuan"
+                className="relative w-10 h-10 flex items-center justify-center text-ink-soft hover:text-ink hover:bg-paper rounded-md border border-hairline transition-colors"
+                aria-label={unreadNotifCount > 0 ? `Pemberitahuan, ${unreadNotifCount} belum dibaca` : 'Pemberitahuan'}
+                aria-expanded={notifOpen}
               >
                 <BellIcon className="w-4 h-4" />
                 {unreadNotifCount > 0 && (
@@ -223,7 +269,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface border border-hairline rounded-lg shadow-xl overflow-hidden z-50 animate-fade-in">
+                <div className="absolute -right-12 sm:right-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] bg-surface border border-hairline rounded-lg shadow-xl overflow-hidden z-50">
                   <div className="p-3 border-b border-hairline bg-paper/60 flex items-center justify-between">
                     <span className="text-xs font-bold text-ink">Pemberitahuan</span>
                     {unreadNotifCount > 0 && (
@@ -239,14 +285,15 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                   <div className="max-h-80 overflow-y-auto divide-y divide-hairline">
                     {notifications.length === 0 ? (
                       <div className="p-6 text-center text-xs text-ink-soft">
-                        Tidak ada pemberitahuan baru.
+                        Belum ada pemberitahuan.
                       </div>
                     ) : (
                       notifications.map((notif) => (
-                        <div
+                        <button
+                          type="button"
                           key={notif.id}
                           onClick={() => handleNotifClick(notif)}
-                          className={`p-3 text-left cursor-pointer transition-colors ${
+                          className={`w-full p-3 text-left transition-colors ${
                             notif.is_read ? 'bg-surface hover:bg-paper/40 opacity-70' : 'bg-paper/70 hover:bg-paper'
                           }`}
                         >
@@ -261,7 +308,8 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                           <p className="text-xs text-ink-soft mt-0.5 line-clamp-2">
                             {notif.message}
                           </p>
-                        </div>
+                          <span className="text-[10px] text-ink-soft/80 mt-1 block">{formatNotifTime(notif.created_at)}</span>
+                        </button>
                       ))
                     )}
                   </div>
@@ -271,29 +319,68 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
             )}
 
             {user ? (
-              <button
-                type="button"
-                onClick={() => openAuthModal('login')}
-                className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors text-left"
-                title="Ganti akun atau keluar"
-              >
-                <div className="w-6 h-6 rounded bg-ink text-white font-bold text-xs flex items-center justify-center shrink-0">
-                  {userInitial}
-                </div>
-                <div className="hidden sm:flex flex-col">
-                  <span className="text-xs font-bold text-ink leading-none truncate max-w-[110px]">
-                    {user.full_name}
-                  </span>
-                  <span className="text-[10px] text-ink-soft leading-none mt-0.5">
-                    {user.primary_role === 'provider' ? 'Mitra' : user.primary_role === 'admin' ? 'Admin' : 'Pelanggan'} • Akun
-                  </span>
-                </div>
-              </button>
+              <div className="relative" ref={accountRef}>
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen(!accountOpen)}
+                  aria-haspopup="menu"
+                  aria-expanded={accountOpen}
+                  aria-label="Menu akun"
+                  className="inline-flex items-center gap-2 px-2 min-h-[40px] bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors text-left"
+                >
+                  {user.photo_path ? (
+                    <img src={user.photo_path} alt="" className="w-7 h-7 rounded object-cover shrink-0" />
+                  ) : (
+                    <div className="w-7 h-7 rounded bg-ink text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {userInitial}
+                    </div>
+                  )}
+                  <div className="hidden sm:flex flex-col">
+                    <span className="text-xs font-bold text-ink leading-none truncate max-w-[110px]">
+                      {user.full_name}
+                    </span>
+                    <span className="text-[10px] text-ink-soft leading-none mt-0.5">
+                      {hasAdminRole ? 'Admin' : hasProviderRole ? 'Mitra' : 'Pelanggan'}
+                    </span>
+                  </div>
+                </button>
+
+                {accountOpen && (
+                  <div role="menu" className="absolute right-0 mt-2 w-60 bg-surface border border-hairline rounded-lg shadow-xl overflow-hidden z-50 py-1">
+                    <div className="px-3 py-2 border-b border-hairline">
+                      <span className="text-xs font-bold text-ink block truncate">{user.full_name}</span>
+                      <span className="text-[11px] text-ink-soft block truncate">{user.email || user.phone}</span>
+                    </div>
+                    {accountMenu.map((item) => (
+                      <button
+                        key={item.path}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          handleNav(item.path);
+                        }}
+                        className="w-full text-left px-3 py-2.5 text-sm text-ink hover:bg-paper transition-colors"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="w-full text-left px-3 py-2.5 text-sm font-semibold text-rust-red hover:bg-paper border-t border-hairline transition-colors"
+                    >
+                      Keluar
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-brick hover:bg-brick-dk rounded-md transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] text-xs font-bold text-white bg-brick hover:bg-brick-dk rounded-md transition-colors"
               >
                 Masuk / Daftar
               </button>
@@ -313,9 +400,9 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                 onClick={() => handleNav('/')}
                 className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
               >
-                <span>Beralih ke Pelanggan</span>
+                <span>Tampilan Pelanggan</span>
               </button>
-            ) : user.primary_role === 'provider' ? (
+            ) : hasProviderRole ? (
               <button
                 type="button"
                 onClick={() => handleNav('/mitra')}
@@ -323,7 +410,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               >
                 <span>Masuk Kios Mitra</span>
               </button>
-            ) : user.primary_role === 'admin' ? (
+            ) : hasAdminRole ? (
               <button
                 type="button"
                 onClick={() => handleNav('/admin')}

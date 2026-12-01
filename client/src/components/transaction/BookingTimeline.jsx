@@ -15,7 +15,7 @@ export const BookingTimeline = ({ booking, className = '' }) => {
         return MapPinIcon;
       case 'in_progress':
         return WrenchIcon;
-      case 'awaiting_customer_approval':
+      case 'awaiting_buyer_approval':
       case 'completed':
         return CheckIcon;
       default:

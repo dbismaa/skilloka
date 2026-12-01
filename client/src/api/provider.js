@@ -29,28 +29,6 @@ const toIsoWib = (value) => {
   return m ? `${m[1]}T${m[2]}:00+07:00` : value;
 };
 
-const mapInquiry = (i) => {
-  const start = timeWib(i.desired_start_at);
-  const end = timeWib(i.desired_end_at);
-  const mode = i.service ? i.service.service_mode : null;
-  return {
-    id: i.id,
-    buyerName: i.buyer ? i.buyer.full_name : 'Pelanggan',
-    buyerPhone: i.buyer && i.buyer.phone ? i.buyer.phone : '-',
-    serviceTitle: i.service ? i.service.title : '-',
-    mode,
-    district: i.address && i.address.area ? i.address.area.name : mode === 'workshop' ? 'Di kios mitra' : '-',
-    distanceEstimate: i.address ? 'titik alamat tersimpan pelanggan' : 'tanpa alamat kunjungan',
-    problemDescription: i.brief,
-    preferredDate: isoDateWib(i.desired_start_at) || 'Segera',
-    // Nilai tanggal mentah (YYYY-MM-DD) untuk input form; null bila pelanggan tidak menentukan
-    preferredDateIso: isoDateWib(i.desired_start_at),
-    preferredTime: start && end ? `${start} - ${end} WIB` : start ? `${start} WIB` : 'Waktu fleksibel',
-    createdAt: i.created_at,
-    status: i.inquiry_status,
-  };
-};
-
 const mapLineItem = (it) => ({
   id: it.id,
   name: it.label,
@@ -64,6 +42,56 @@ const mapLineItem = (it) => ({
   subtotal: it.line_total,
 });
 
+const mapOffer = (o) => ({
+  id: o.id,
+  versionNo: o.version_no,
+  status: o.offer_status,
+  scope: o.scope_description,
+  total: o.total_amount,
+  plannedStartAt: o.planned_start_at,
+  plannedEndAt: o.planned_end_at,
+  validUntil: o.valid_until,
+  sentAt: o.sent_at,
+  items: (o.items || []).map(mapLineItem),
+});
+
+/**
+ * Sebelum pesanan terbit, API hanya mengirim nama pelanggan, kecamatan, dan titik perkiraan.
+ * Nomor HP dan alamat lengkap baru tersedia ketika contact_unlocked bernilai true.
+ */
+const mapInquiry = (i) => {
+  const start = timeWib(i.desired_start_at);
+  const end = timeWib(i.desired_end_at);
+  const mode = i.service ? i.service.service_mode : null;
+  const unlocked = Boolean(i.contact_unlocked);
+  const areaName = i.address && i.address.area ? i.address.area.name : null;
+  return {
+    id: i.id,
+    buyerName: i.buyer ? i.buyer.full_name : 'Pelanggan',
+    contactUnlocked: unlocked,
+    buyerPhone: unlocked && i.buyer && i.buyer.phone ? i.buyer.phone : null,
+    fullAddress: unlocked && i.address && i.address.full_address ? i.address.full_address : null,
+    accessNotes: unlocked && i.address && i.address.access_notes ? i.address.access_notes : null,
+    hasAddress: Boolean(i.address),
+    areaName,
+    serviceTitle: i.service ? i.service.title : '-',
+    mode,
+    district: areaName ? `Kecamatan ${areaName}` : mode === 'workshop' ? 'Di kios mitra' : '-',
+    distanceEstimate: !i.address ? 'tanpa alamat kunjungan' : unlocked ? 'alamat lengkap terbuka' : 'titik perkiraan',
+    problemDescription: i.brief,
+    preferredDate: isoDateWib(i.desired_start_at) || 'Segera',
+    // Nilai tanggal mentah (YYYY-MM-DD) untuk input form; null bila pelanggan tidak menentukan
+    preferredDateIso: isoDateWib(i.desired_start_at),
+    preferredStartTime: start,
+    preferredEndTime: end,
+    preferredTime: start && end ? `${start} - ${end} WIB` : start ? `${start} WIB` : 'Waktu fleksibel',
+    createdAt: i.created_at,
+    status: i.inquiry_status,
+    offers: (i.offers || []).map(mapOffer),
+    bookingId: i.booking ? i.booking.id : null,
+  };
+};
+
 const mapBookingSummary = (b) => ({
   id: b.id,
   bookingCode: b.booking_code,
@@ -73,14 +101,15 @@ const mapBookingSummary = (b) => ({
   mode: b.service_mode_snapshot,
   buyerName: b.buyer ? b.buyer.full_name : 'Pelanggan',
   buyerPhone: b.buyer && b.buyer.phone ? b.buyer.phone : '-',
-  buyerAddress: b.address_snapshot,
+  hasBuyerContact: Boolean(b.buyer && b.buyer.phone),
+  buyerAddress: b.address_snapshot || null,
   scheduledStart: formatDateTimeWib(b.scheduled_start_at),
   scheduledEnd: formatDateTimeWib(b.scheduled_end_at),
   scheduledStartAt: b.scheduled_start_at,
   scheduledEndAt: b.scheduled_end_at,
   status: b.booking_status,
   subtotal: b.current_amount,
-  // Daftar pesanan dari API tidak memuat rincian item (hanya detail pesanan)
+  cancellationReason: b.cancellation_reason || null,
   items: (b.items || []).map(mapLineItem),
 });
 
@@ -176,34 +205,44 @@ export const getProviderInquiryById = async (id) => {
   return mapInquiry(data);
 };
 
+/**
+ * Kirim penawaran. Bila server menolak, Error yang dilempar membawa `fields`
+ * (peta nama field -> pesan) supaya halaman dapat menaruh pesan di samping isian terkait.
+ */
 export const createProviderOffer = async ({ inquiryId, validHours, items, notes, scheduledStart, scheduledEnd }) => {
-  const json = await apiRequest(`/api/v1/provider/inquiries/${inquiryId}/offers`, {
-    method: 'POST',
-    body: {
-      scope_description: notes || 'Pekerjaan perbaikan sesuai keluhan pelanggan.',
-      planned_start_at: toIsoWib(scheduledStart),
-      planned_end_at: toIsoWib(scheduledEnd),
-      valid_days: Math.max(1, Math.ceil((validHours || 24) / 24)),
-      items: items.map((it) => ({
-        item_type: it.item_type || 'service',
-        label: it.name,
-        quantity: Number(it.qty || 1),
-        unit_price: Number(it.price),
-      })),
-    },
-    errorMessage: 'Gagal menerbitkan penawaran.',
-  });
-  const o = json.data;
-  return {
-    id: o.id,
-    inquiryId,
-    scheduledStart: o.planned_start_at,
-    scheduledEnd: o.planned_end_at,
-    validUntil: o.valid_until,
-    status: o.offer_status,
-    subtotal: o.subtotal_amount,
-    items: (o.items || []).map(mapLineItem),
-  };
+  let res;
+  try {
+    res = await fetch(`/api/v1/provider/inquiries/${inquiryId}/offers`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scope_description: notes,
+        planned_start_at: toIsoWib(scheduledStart),
+        planned_end_at: toIsoWib(scheduledEnd),
+        valid_days: Math.max(1, Math.ceil((validHours || 24) / 24)),
+        items: items.map((it) => ({
+          item_type: it.item_type || 'service',
+          label: it.name,
+          quantity: Number(it.qty || 1),
+          unit_price: Number(it.price),
+        })),
+      }),
+    });
+  } catch {
+    throw new Error('Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.');
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || !json.success) {
+    const fields = {};
+    for (const [key, value] of Object.entries((json && json.errors) || {})) {
+      const msg = Array.isArray(value) ? value[0] : value;
+      if (typeof msg === 'string' && msg.trim()) fields[key] = msg;
+    }
+    const err = new Error((json && json.message) || Object.values(fields)[0] || 'Gagal menerbitkan penawaran.');
+    err.fields = fields;
+    throw err;
+  }
+  return { ...mapOffer(json.data), inquiryId };
 };
 
 // ---------------------------------------------------------------------------
@@ -219,7 +258,6 @@ export const getProviderBookingById = async (id) => {
   const b = await apiGetData(`/api/v1/provider/bookings/${id}`, 'Pesanan tidak ditemukan.');
   return {
     ...mapBookingSummary(b),
-    // API detail pesanan tidak menyertakan catatan patokan alamat
     buyerNote: b.address && b.address.access_notes ? b.address.access_notes : null,
     lat: b.destination_latitude,
     lng: b.destination_longitude,
@@ -234,33 +272,42 @@ export const getProviderBookingById = async (id) => {
       note: l.note,
     })),
     items: (b.items || []).map(mapLineItem),
-    // Tiap media memiliki file_url (endpoint privat berotorisasi)
-    media: b.media || [],
-    beforePhotos: [],
-    afterPhotos: [],
+    completedAt: b.completed_at || null,
+    cancelledAt: b.cancelled_at || null,
+    // file_url menunjuk endpoint privat berotorisasi dan bisa langsung dipakai sebagai src gambar
+    media: (b.media || []).map((m) => ({
+      id: m.id,
+      role: m.media_role,
+      url: m.file_url,
+      caption: m.caption || '',
+      createdAt: m.created_at,
+    })),
     changeRequests: (b.change_requests || []).map((cr) => ({
       id: cr.id,
       type: cr.change_type,
       reason: cr.reason,
       status: cr.change_status,
       amount: cr.extra_total,
-      additionalAmount: cr.extra_total,
       createdAt: cr.requested_at,
+      respondedAt: cr.responded_at || null,
       items: (cr.items || []).map(mapLineItem),
     })),
   };
 };
 
-/** Ubah status pesanan. Mengembalikan data booking mentah dari API (muat ulang detail untuk tampilan). */
+/** Ubah status pesanan (to_status: on_the_way | in_progress | awaiting_buyer_approval | cancelled). */
 export const updateBookingStatus = async (bookingId, newStatus, note) => {
+  const body = { to_status: newStatus };
+  if (note && note.trim()) body.note = note.trim();
   const json = await apiRequest(`/api/v1/provider/bookings/${bookingId}/status`, {
     method: 'POST',
-    body: { to_status: newStatus, note: note || null },
+    body,
     errorMessage: 'Gagal memperbarui status pesanan.',
   });
   return json.data;
 };
 
+/** changeReq: { type: 'addition' | 'reduction', reason, items: [{ name, qty, price }] } */
 export const createChangeRequest = async (bookingId, changeReq) => {
   const json = await apiRequest(`/api/v1/provider/bookings/${bookingId}/change-requests`, {
     method: 'POST',
@@ -278,22 +325,18 @@ export const createChangeRequest = async (bookingId, changeReq) => {
   return json.data;
 };
 
-/** payload: FormData (field "file", "media_role", "caption") atau objek { media_role, demo_url, caption }. */
-export const uploadBookingMedia = async (bookingId, payload) => {
+/** Unggah foto bukti kerja. role: before | after | evidence | change_request. */
+export const uploadBookingMedia = async (bookingId, { file, role, caption = '' }) => {
+  const form = new FormData();
+  form.append('media_role', role);
+  if (caption.trim()) form.append('caption', caption.trim());
+  form.append('file', file);
   const json = await apiRequest(`/api/v1/provider/bookings/${bookingId}/media`, {
     method: 'POST',
-    body: payload,
+    body: form,
     errorMessage: 'Gagal mengunggah foto bukti pengerjaan.',
   });
   return json.data;
-};
-
-export const uploadWorkPhoto = async (bookingId, type, photoUrl, caption = '') => {
-  return uploadBookingMedia(bookingId, {
-    media_role: type,
-    demo_url: photoUrl,
-    caption,
-  });
 };
 
 // ---------------------------------------------------------------------------
@@ -451,11 +494,39 @@ export const deleteProviderService = async (id) => {
   });
 };
 
+export const uploadServiceMedia = async (serviceId, file, caption = '') => {
+  const form = new FormData();
+  if (caption.trim()) form.append('caption', caption.trim());
+  form.append('file', file);
+  const json = await apiRequest(`/api/v1/provider/services/${serviceId}/media`, {
+    method: 'POST',
+    body: form,
+    errorMessage: 'Gagal mengunggah foto layanan.',
+  });
+  return json.data;
+};
+
+export const deleteServiceMedia = async (serviceId, mediaId) => {
+  return apiRequest(`/api/v1/provider/services/${serviceId}/media/${mediaId}`, {
+    method: 'DELETE',
+    errorMessage: 'Gagal menghapus foto layanan.',
+  });
+};
+
+/** Batas unggah gambar di server: JPEG/PNG/WEBP, maksimal 5 MB. Mengembalikan pesan error atau null. */
+export const validateImageFile = (file) => {
+  if (!file) return 'Pilih berkas foto terlebih dahulu.';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return 'Berkas harus berupa gambar JPEG, PNG, atau WEBP.';
+  if (file.size > 5 * 1024 * 1024) return 'Ukuran foto melebihi 5 MB. Perkecil dulu fotonya lalu coba lagi.';
+  return null;
+};
+
 export const getProviderPortfolios = async () => {
   const data = await apiGetData('/api/v1/provider/portfolios', 'Gagal memuat portofolio.');
   return data || [];
 };
 
+/** data: FormData. Membuat karya baru wajib menyertakan field "file". */
 export const createProviderPortfolio = async (data) => {
   const json = await apiRequest('/api/v1/provider/portfolios', {
     method: 'POST',

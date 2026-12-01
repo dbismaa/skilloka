@@ -1,16 +1,22 @@
 import React from 'react';
 import { ProviderBadge } from '../common/ProviderBadge';
 import { StarIcon, MapPinIcon } from '../common/Icons';
-import { formatRupiah, serviceModeLabels } from '../../messages';
+import { FavoriteButton } from './FavoriteButton';
+import { formatRupiah, formatDistanceKm, serviceModeLabels } from '../../messages';
 
-export const ServiceCard = ({ service, onSelect, className = '' }) => {
+export const ServiceCard = ({ service, onSelect, onFavoriteChange, className = '' }) => {
   const modeLabel = serviceModeLabels[service.service_mode] || service.service_mode;
   const isAvailable = service.provider && service.provider.is_available;
-  const hasReviews = service.provider && service.provider.reviews_count > 0 && service.provider.rating !== null;
+  const hasReviews = service.provider && service.provider.reviews_count > 0;
+  const isWorkshop = service.service_mode === 'workshop';
+  const open = () => onSelect && onSelect(service.id);
 
   return (
     <div
-      onClick={() => onSelect && onSelect(service.id)}
+      role="link"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && open()}
       className={`group cursor-pointer bg-surface border border-hairline rounded-md overflow-hidden transition-all duration-150 hover:border-border flex flex-col justify-between ${className}`}
     >
       <div className="flex flex-col">
@@ -25,16 +31,17 @@ export const ServiceCard = ({ service, onSelect, className = '' }) => {
             <span className="px-2 py-0.5 rounded text-xs font-semibold bg-ink/85 text-white tracking-wide">
               {modeLabel}
             </span>
-            {service.is_demo && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-ink tracking-wider">
-                DEMO
-              </span>
-            )}
           </div>
+          <FavoriteButton
+            serviceId={service.id}
+            initial={service.is_favorite}
+            onChange={(saved) => onFavoriteChange && onFavoriteChange(service.id, saved)}
+            className="absolute top-2 right-2 z-10"
+          />
           {!isAvailable && (
             <div className="absolute inset-0 bg-ink/40 flex items-center justify-center">
               <span className="px-3 py-1 bg-surface text-ink text-xs font-bold rounded border border-hairline">
-                Sedang Istirahat / Tutup
+                Sedang tidak menerima pesanan
               </span>
             </div>
           )}
@@ -55,13 +62,15 @@ export const ServiceCard = ({ service, onSelect, className = '' }) => {
           <div className="flex items-center gap-1.5 text-xs text-ink-soft">
             <MapPinIcon className="w-3.5 h-3.5 text-brick shrink-0" />
             <span className="truncate">
-              Melayani: {service.provider.base_area_name} & sekitarnya
+              {isWorkshop ? 'Kios di ' : 'Melayani '}
+              {service.provider.base_area_name || 'wilayah sekitar'}
+              {isWorkshop ? '' : ' & sekitarnya'}
             </span>
           </div>
 
           {service.distance_km !== null && service.distance_km !== undefined && (
             <span className="self-start px-2 py-0.5 rounded text-xs font-semibold bg-brick/10 text-brick tabular-nums">
-              ± {Number(service.distance_km).toLocaleString('id-ID', { maximumFractionDigits: 1 })} km dari Anda
+              {formatDistanceKm(service.distance_km)} dari Anda
             </span>
           )}
         </div>

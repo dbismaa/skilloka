@@ -42,11 +42,18 @@ export const AccessGate = ({ roles, children, onNavigate }) => {
         </div>
         <h1 className="mt-4 text-lg font-bold text-ink">Halaman khusus {roles.map((r) => ROLE_LABEL[r]).join(' / ')}</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          Anda masuk sebagai {ROLE_LABEL[user.primary_role]}. Ganti ke akun yang sesuai untuk membuka halaman ini.
+          Anda masuk sebagai {ROLE_LABEL[user.primary_role]}.{' '}
+          {roles.includes('provider') && user.primary_role === 'buyer'
+            ? 'Halaman ini untuk mitra penyedia jasa. Anda bisa mendaftar sebagai mitra dari halaman Akun.'
+            : 'Akun ini tidak memiliki akses ke halaman tersebut.'}
         </p>
-        <div className="mt-5 flex gap-2 justify-center">
+        <div className="mt-5 flex flex-wrap gap-2 justify-center">
           <Button variant="secondary" onClick={() => onNavigate && onNavigate('/')}>Ke Beranda</Button>
-          <Button onClick={() => openAuthModal('login')}>Ganti Akun</Button>
+          {roles.includes('provider') && user.primary_role === 'buyer' ? (
+            <Button onClick={() => onNavigate && onNavigate('/akun')}>Daftar sebagai Mitra</Button>
+          ) : (
+            <Button onClick={() => openAuthModal('login')}>Ganti Akun</Button>
+          )}
         </div>
       </div>
     );

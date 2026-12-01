@@ -18,10 +18,17 @@ export const startConversation = async ({ service_id, initial_message }) => {
   return json.data;
 };
 
-export const sendMessage = async (conversationId, { body, message_type = 'text' }) => {
+/** Kirim pesan teks, atau foto (`file`) dengan teks opsional sebagai keterangan. */
+export const sendMessage = async (conversationId, { body = '', file = null }) => {
+  let payload = { body };
+  if (file) {
+    payload = new FormData();
+    payload.append('file', file);
+    if (body) payload.append('body', body);
+  }
   const json = await apiRequest(`/api/v1/conversations/${conversationId}/messages`, {
     method: 'POST',
-    body: { body, message_type },
+    body: payload,
     errorMessage: 'Gagal mengirim pesan.',
   });
   return json.data;

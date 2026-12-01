@@ -71,7 +71,7 @@ if (IS_SERVERLESS) {
 }
 
 // Header keamanan HTTP. CSP hanya mengizinkan sumber yang memang dipakai halaman:
-// font (fonts.bunny.net), Leaflet (unpkg.com), dan ubin peta OpenStreetMap.
+// font (fonts.bunny.net) dan ubin peta OpenStreetMap. Skrip hanya dari situs ini sendiri (Leaflet ikut dibundel).
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'same-site' },
@@ -80,10 +80,10 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", 'https://unpkg.com'],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.bunny.net', 'https://unpkg.com'],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.bunny.net'],
         fontSrc: ["'self'", 'data:', 'https://fonts.bunny.net'],
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.openstreetmap.org', 'https://unpkg.com'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.openstreetmap.org'],
         connectSrc: ["'self'"],
       },
     },

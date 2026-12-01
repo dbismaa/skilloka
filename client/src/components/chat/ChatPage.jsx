@@ -18,6 +18,10 @@ import {
   AlertCircleIcon,
 } from '../common/Icons';
 import { Button } from '../common/Button';
+import { PaperclipIcon, XIcon, LockIcon, PhoneIcon } from '../common/Icons';
+import { PhotoPreviewModal } from '../common/PhotoPreviewModal';
+import { useRealtime } from '../../lib/realtime';
+import { formatRupiah } from '../../messages';
 
 export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
   const { user, isProvider } = useAuth();
@@ -31,6 +35,9 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
   const [messageInput, setMessageInput] = useState('');
   const [sending, setSending] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [attachment, setAttachment] = useState(null); // { file, url }
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const fileInputRef = useRef(null);
 
   const messagesEndRef = useRef(null);
 
@@ -80,8 +87,11 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
     }
   }, [selectedConvId, loadConversationDetail]);
 
-  // Sinkronisasi berkala: pesan balasan dan percakapan baru muncul sendiri tanpa memuat ulang halaman.
-  // Berhenti sementara saat tab tidak sedang dilihat.
+  // Pesan baru datang seketika lewat SSE. Polling tetap ada sebagai cadangan: jarang bila SSE aktif,
+  // lebih sering bila tidak (mis. di hosting serverless), dan berhenti saat tab tidak sedang dilihat.
+  const syncRef = useRef(() => {});
+  const live = useRealtime('message', () => syncRef.current(), Boolean(user));
+
   useEffect(() => {
     let busy = false;
     const tick = async () => {
@@ -97,9 +107,37 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
         busy = false;
       }
     };
-    const interval = setInterval(tick, 3000);
-    return () => clearInterval(interval);
-  }, [selectedConvId, loadConversationDetail]);
+    syncRef.current = tick;
+    const interval = setInterval(tick, live ? 45000 : 5000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [selectedConvId, loadConversationDetail, live]);
+
+  const clearAttachment = () => {
+    if (attachment) URL.revokeObjectURL(attachment.url);
+    setAttachment(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handlePickFile = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('Lampiran harus berupa gambar JPEG, PNG, atau WEBP.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ukuran foto maksimal 5 MB.');
+      e.target.value = '';
+      return;
+    }
+    if (attachment) URL.revokeObjectURL(attachment.url);
+    setAttachment({ file, url: URL.createObjectURL(file) });
+  };
 
   // Gulir ke bawah hanya saat ada pesan baru atau percakapan berganti (bukan setiap sinkronisasi)
   const messageCount = activeConversation?.messages?.length || 0;
@@ -110,12 +148,13 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
   const handleSendMessage = async (e) => {
     e.preventDefault();
     const text = messageInput.trim();
-    if (!text || !selectedConvId || sending) return;
+    if ((!text && !attachment) || !selectedConvId || sending) return;
 
     setSending(true);
     try {
-      const newMsg = await sendMessage(selectedConvId, { body: text });
+      const newMsg = await sendMessage(selectedConvId, { body: text, file: attachment ? attachment.file : null });
       setMessageInput('');
+      clearAttachment();
       setActiveConversation((prev) => {
         if (!prev) return prev;
         return {
@@ -131,7 +170,7 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
               last_message: {
                 id: newMsg.id,
                 sender_id: newMsg.sender_id,
-                body: newMsg.body,
+                body: newMsg.body || 'Mengirim foto',
                 created_at: newMsg.created_at,
               },
             };
@@ -140,7 +179,7 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
         })
       );
     } catch (err) {
-      toast.error('Gagal mengirim pesan');
+      toast.error(err.message || 'Gagal mengirim pesan.');
     } finally {
       setSending(false);
     }
@@ -184,10 +223,8 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline pb-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Buku Pesan & Percakapan</h1>
-          <p className="text-sm text-ink-soft mt-1">
-            Komunikasi tertulis dua arah antara pelanggan dan penyedia jasa.
-          </p>
+          <h1 className="text-2xl font-bold text-ink">Pesan</h1>
+          <p className="text-sm text-ink-soft mt-1">Percakapan Anda dengan {isProvider ? 'pelanggan' : 'penyedia jasa'}.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -210,7 +247,8 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
             <div className="relative">
               <input
                 type="text"
-                placeholder="Cari pesan atau mitra..."
+                placeholder="Cari nama atau isi pesan"
+                aria-label="Cari percakapan"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-1.5 text-xs bg-surface border border-hairline rounded focus:outline-none focus:border-brick"
@@ -222,14 +260,14 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
           <div className="overflow-y-auto flex-1 divide-y divide-hairline">
             {loadingList ? (
               <div className="p-8 text-center text-xs text-ink-soft">
-                Memuat buku percakapan...
+                Memuat percakapan...
               </div>
             ) : filteredConversations.length === 0 ? (
               <div className="p-8 text-center">
                 <ChatIcon className="w-8 h-8 text-ink-soft/40 mx-auto mb-2" />
                 <p className="text-xs font-bold text-ink">Belum Ada Percakapan</p>
                 <p className="text-[11px] text-ink-soft mt-1">
-                  Kirim pertanyaan melalui halaman layanan untuk memulai percakapan.
+                  {isProvider ? 'Percakapan muncul saat pelanggan menghubungi Anda.' : 'Buka sebuah layanan lalu tekan "Tanya lewat Chat" untuk memulai.'}
                 </p>
               </div>
             ) : (
@@ -238,7 +276,10 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
                 return (
                   <div
                     key={conv.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setSelectedConvId(conv.id)}
+                    onKeyDown={(e) => e.key === 'Enter' && setSelectedConvId(conv.id)}
                     className={`p-3.5 cursor-pointer transition-colors text-left select-none ${
                       isSelected
                         ? 'bg-paper border-l-4 border-brick pl-2.5'
@@ -293,10 +334,8 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
           ) : !activeConversation ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-paper/20">
               <ChatIcon className="w-12 h-12 text-ink-soft/30 mb-3" />
-              <p className="text-sm font-bold text-ink">Buku Percakapan Belum Dipilih</p>
-              <p className="text-xs text-ink-soft max-w-sm mt-1">
-                Pilih salah satu percakapan dari daftar di sebelah kiri untuk membaca dan membalas pesan.
-              </p>
+              <p className="text-sm font-bold text-ink">Pilih percakapan</p>
+              <p className="text-xs text-ink-soft max-w-sm mt-1">Pilih percakapan dari daftar untuk membaca dan membalas pesan.</p>
             </div>
           ) : (
             <>
@@ -326,8 +365,23 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
                       </span>
                       <span>•</span>
                       <span className="tabular-nums">
-                        Rp {Number(activeConversation.service.starting_price).toLocaleString('id-ID')}
+                        Mulai {formatRupiah(activeConversation.service.starting_price)}
                       </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] text-ink-soft mt-1">
+                      {activeConversation.other_party.phone ? (
+                        <>
+                          <PhoneIcon className="w-3 h-3" />
+                          <a href={`tel:${activeConversation.other_party.phone}`} className="font-semibold text-ink tabular-nums hover:text-brick">
+                            {activeConversation.other_party.phone}
+                          </a>
+                        </>
+                      ) : (
+                        <>
+                          <LockIcon className="w-3 h-3" />
+                          <span>Nomor HP dibuka setelah ada pesanan</span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -337,7 +391,7 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
                     type="button"
                     onClick={() => {
                       if (onNavigate) {
-                        onNavigate(`/layanan/${activeConversation.service.id}`);
+                        onNavigate(`/jasa/${activeConversation.service.id}`);
                       }
                     }}
                     className="text-xs font-semibold px-2.5 py-1.5 bg-paper hover:bg-hairline/60 border border-hairline rounded transition-colors text-ink"
@@ -350,24 +404,24 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
                       type="button"
                       onClick={() => {
                         if (onNavigate) {
-                          onNavigate('/mitra/penawaran');
+                          onNavigate('/mitra/permintaan-langsung');
                         }
                       }}
                       className="text-xs font-semibold px-2.5 py-1.5 bg-brick text-white rounded hover:bg-brick/90 transition-colors"
                     >
-                      Kirim Penawaran
+                      Lihat Permintaan
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => {
                         if (onNavigate) {
-                          onNavigate(`/layanan/${activeConversation.service.id}`);
+                          onNavigate(`/jasa/${activeConversation.service.id}/tanya`);
                         }
                       }}
                       className="text-xs font-semibold px-2.5 py-1.5 bg-ink text-white rounded hover:bg-ink/90 transition-colors"
                     >
-                      Buat Pesanan
+                      Ajukan Permintaan
                     </button>
                   )}
                 </div>
@@ -375,10 +429,7 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
 
               <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-paper/20">
                 <div className="p-3 rounded-md bg-paper border border-hairline text-center text-xs text-ink-soft max-w-lg mx-auto">
-                  <div className="font-semibold text-ink mb-0.5">Prinsip Komunikasi Resmi SKILLOKA</div>
-                  <div>
-                    Semua kesepakatan jadwal dan biaya wajib diformalkan melalui dokumen Penawaran & Pemesanan resmi untuk perlindungan garansi.
-                  </div>
+                  Kesepakatan biaya dan jadwal baru berlaku setelah dituangkan dalam penawaran resmi dan disetujui pelanggan.
                 </div>
 
                 {activeConversation.messages.length === 0 ? (
@@ -398,13 +449,23 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
                           <span className="tabular-nums">{formatTime(msg.created_at)}</span>
                         </div>
                         <div
-                          className={`max-w-[80%] rounded-lg p-3 text-xs leading-relaxed whitespace-pre-wrap ${
+                          className={`max-w-[80%] rounded-lg p-3 text-sm leading-relaxed whitespace-pre-wrap break-words flex flex-col gap-2 ${
                             isMe
                               ? 'bg-ink text-white rounded-br-none shadow-sm'
                               : 'bg-surface border border-hairline text-ink rounded-bl-none shadow-sm'
                           }`}
                         >
-                          {msg.body}
+                          {msg.attachment_url && (
+                            <button
+                              type="button"
+                              onClick={() => setPhotoPreview({ url: msg.attachment_url, caption: msg.body })}
+                              className="block rounded overflow-hidden"
+                              aria-label="Perbesar foto"
+                            >
+                              <img src={msg.attachment_url} alt={msg.body || 'Foto lampiran'} loading="lazy" className="max-h-56 w-auto rounded" />
+                            </button>
+                          )}
+                          {msg.body && <span>{msg.body}</span>}
                         </div>
                         {isMe && (
                           <div className="text-[9px] text-ink-soft mt-0.5 px-1 flex items-center gap-1">
@@ -424,41 +485,60 @@ export const ChatPage = ({ onNavigate, initialConversationId = null }) => {
                 <div ref={messagesEndRef} />
               </div>
 
-              <form
-                onSubmit={handleSendMessage}
-                className="p-3 border-t border-hairline bg-surface flex items-end gap-2"
-              >
-                <div className="flex-1 relative">
+              <form onSubmit={handleSendMessage} className="p-3 border-t border-hairline bg-surface flex flex-col gap-2">
+                {attachment && (
+                  <div className="flex items-center gap-2 p-2 bg-paper border border-hairline rounded-md self-start">
+                    <img src={attachment.url} alt="" className="w-12 h-12 rounded object-cover" />
+                    <span className="text-xs text-ink-soft max-w-[160px] truncate">{attachment.file.name}</span>
+                    <button type="button" onClick={clearAttachment} className="p-1.5 rounded text-ink-soft hover:text-rust-red" aria-label="Hapus lampiran">
+                      <XIcon className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+                <div className="flex items-end gap-2">
+                  <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePickFile} className="sr-only" id="chat-file" />
+                  <label
+                    htmlFor="chat-file"
+                    className="w-[44px] h-[44px] shrink-0 flex items-center justify-center rounded-md border border-border text-ink-soft hover:text-brick hover:border-brick cursor-pointer transition-colors"
+                    title="Lampirkan foto"
+                  >
+                    <PaperclipIcon className="w-5 h-5" />
+                    <span className="sr-only">Lampirkan foto</span>
+                  </label>
                   <textarea
                     rows={2}
                     value={messageInput}
-                    onChange={(e) => setMessageInput(e.target.value)}
+                    onChange={(e) => setMessageInput(e.target.value.slice(0, 3000))}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
                         handleSendMessage(e);
                       }
                     }}
-                    placeholder="Ketik pesan Anda... (Tekan Enter untuk mengirim)"
-                    className="w-full p-2.5 text-xs bg-paper border border-hairline rounded-md focus:outline-none focus:border-brick resize-none"
+                    placeholder={attachment ? 'Tambahkan keterangan (opsional)' : 'Tulis pesan. Enter untuk mengirim, Shift+Enter untuk baris baru.'}
+                    aria-label="Isi pesan"
+                    className="flex-1 min-w-0 p-2.5 text-sm bg-paper border border-hairline rounded-md focus:outline-none focus:border-brick resize-none"
                     disabled={sending}
                   />
+                  <Button type="submit" variant="primary" loading={sending} disabled={!messageInput.trim() && !attachment} className="shrink-0">
+                    <SendIcon className="w-4 h-4" />
+                    <span className="hidden sm:inline">Kirim</span>
+                  </Button>
                 </div>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  loading={sending}
-                  disabled={!messageInput.trim()}
-                  className="px-4 py-2.5 h-[42px] flex items-center gap-1.5"
-                >
-                  <SendIcon className="w-4 h-4" />
-                  <span className="hidden sm:inline">Kirim</span>
-                </Button>
               </form>
             </>
           )}
         </div>
       </div>
+
+      <PhotoPreviewModal
+        isOpen={Boolean(photoPreview)}
+        onClose={() => setPhotoPreview(null)}
+        photoUrl={photoPreview?.url}
+        title="Foto dari percakapan"
+        caption={photoPreview?.caption}
+        roleText="Lampiran Chat"
+      />
     </div>
   );
 };

@@ -91,6 +91,18 @@ export const createUserAddress = async (data) => {
   return mapAddress(json.data);
 };
 
+/** Ubah sebagian data alamat (hanya field yang dikirim). */
+export const updateUserAddress = async (id, data) => {
+  const json = await apiRequest(`/api/v1/me/addresses/${id}`, {
+    method: 'PATCH',
+    body: data,
+    errorMessage: 'Gagal memperbarui alamat.',
+  });
+  return mapAddress(json.data);
+};
+
+export const setDefaultAddress = (id) => updateUserAddress(id, { is_default: true });
+
 export const deleteUserAddress = async (id) => {
   await apiRequest(`/api/v1/me/addresses/${id}`, { method: 'DELETE', errorMessage: 'Gagal menghapus alamat.' });
   return true;
@@ -121,6 +133,45 @@ export const createInquiry = async (data) => {
     status: i.inquiry_status,
     latest_offer_id: offers.length > 0 ? offers[offers.length - 1].id : null,
   };
+};
+
+/** Daftar permintaan milik pelanggan beserta penawaran terbaru dan pesanan (bila sudah terbit). */
+export const fetchInquiries = async () => {
+  const data = await apiGetData('/api/v1/inquiries', 'Gagal memuat daftar permintaan.');
+  return (data || []).map((i) => {
+    const offers = i.offers || [];
+    const latest = offers.length ? offers[offers.length - 1] : null;
+    // Penawaran yang masih bisa dijawab: berstatus terkirim dan belum lewat masa berlaku
+    const openOffer = [...offers].reverse().find((o) => o.offer_status === 'sent' && new Date(o.valid_until) >= new Date()) || null;
+    return {
+      id: i.id,
+      status: i.inquiry_status,
+      brief: i.brief,
+      created_at: i.created_at,
+      desired_start_at: i.desired_start_at,
+      conversation_id: i.conversation_id,
+      service_id: i.service_id,
+      service_title: i.service ? i.service.title : 'Layanan',
+      provider_id: i.provider_id,
+      provider_name: i.provider ? i.provider.display_name : 'Mitra',
+      offers_count: offers.length,
+      latest_offer: latest && {
+        id: latest.id,
+        version: latest.version_no,
+        total_amount: latest.total_amount,
+        status: latest.offer_status === 'sent' && new Date(latest.valid_until) < new Date() ? 'expired' : latest.offer_status,
+        valid_until: latest.valid_until,
+      },
+      open_offer_id: openOffer ? openOffer.id : null,
+      booking_id: i.booking ? i.booking.id : null,
+      booking_code: i.booking ? i.booking.booking_code : null,
+    };
+  });
+};
+
+export const closeInquiry = async (id) => {
+  const json = await apiRequest(`/api/v1/inquiries/${id}/close`, { method: 'POST', errorMessage: 'Gagal menutup permintaan.' });
+  return json;
 };
 
 export const fetchInquiryDetail = async (id) => {
@@ -155,6 +206,9 @@ export const fetchOfferDetail = async (id) => {
     subtotal: o.subtotal_amount,
     total_amount: o.total_amount,
     status: o.offer_status,
+    is_expired: Boolean(o.is_expired),
+    inquiry_id: o.inquiry_id,
+    conversation_id: o.inquiry ? o.inquiry.conversation_id : null,
     valid_until: o.valid_until,
     booking_id: o.booking ? o.booking.id : null,
     items: (o.items || []).map(mapLineItem),
@@ -183,11 +237,30 @@ export const fetchBookings = async () => {
   return (data || []).map(mapBookingSummary);
 };
 
+const mapChangeRequest = (cr, current) => {
+  const extra = Number(cr.extra_total) || 0;
+  return {
+    id: cr.id,
+    type: cr.change_type,
+    status: cr.change_status,
+    reason: cr.reason,
+    requested_at: cr.requested_at,
+    responded_at: cr.responded_at,
+    total_change: extra,
+    additional_amount: extra,
+    // Total baru bila pengajuan disetujui (selama masih pending, current_amount belum berubah)
+    new_total_amount:
+      cr.change_status === 'pending' ? (cr.change_type === 'reduction' ? Math.max(0, current - extra) : current + extra) : current,
+    items: (cr.items || []).map(mapLineItem),
+  };
+};
+
 export const fetchBookingDetail = async (id) => {
   const b = await apiGetData(`/api/v1/bookings/${id}`, 'Pesanan tidak ditemukan.');
-  const cr = b.change_requests && b.change_requests.length > 0 ? b.change_requests[0] : null;
-  const crExtra = cr ? Number(cr.extra_total) || 0 : 0;
   const current = Number(b.current_amount) || 0;
+  // Server mengirim pengajuan terbaru lebih dulu
+  const changeRequests = (b.change_requests || []).map((cr) => mapChangeRequest(cr, current));
+  const pending = changeRequests.find((c) => c.status === 'pending') || null;
 
   return {
     id: b.id,
@@ -202,13 +275,14 @@ export const fetchBookingDetail = async (id) => {
     initial_amount: b.agreed_amount,
     current_amount: b.current_amount,
     address_snapshot: b.address_snapshot,
+    access_notes: b.address ? b.address.access_notes || null : null,
     destination_latitude: b.destination_latitude,
     destination_longitude: b.destination_longitude,
+    cancellation_reason: b.cancellation_reason || null,
+    cancelled_at: b.cancelled_at || null,
+    completed_at: b.completed_at || null,
     provider: mapProviderSummary(b.provider, b.provider_id, b.provider_name_snapshot),
-    // API detail pesanan pembeli tidak menyertakan objek buyer; pakai bila tersedia
-    buyer: b.buyer
-      ? { id: b.buyer.id, name: b.buyer.full_name, phone: b.buyer.phone || null }
-      : { id: b.buyer_id, name: null, phone: null },
+    buyer: { id: b.buyer_id, name: null, phone: null },
     items: (b.items || []).map(mapLineItem),
     media: b.media || [],
     timeline: (b.status_logs || []).map((l) => ({
@@ -217,24 +291,9 @@ export const fetchBookingDetail = async (id) => {
       timestamp: l.created_at,
       note: l.note,
     })),
-    change_request: cr
-      ? {
-          id: cr.id,
-          type: cr.change_type,
-          status: cr.change_status,
-          reason: cr.reason,
-          total_change: crExtra,
-          additional_amount: crExtra,
-          // Total baru bila pengajuan disetujui (selama masih pending, current_amount belum berubah)
-          new_total_amount:
-            cr.change_status === 'pending'
-              ? cr.change_type === 'reduction'
-                ? Math.max(0, current - crExtra)
-                : current + crExtra
-              : current,
-          items: (cr.items || []).map(mapLineItem),
-        }
-      : null,
+    // Pengajuan yang sedang menunggu jawaban (bila ada), atau pengajuan terbaru
+    change_request: pending || changeRequests[0] || null,
+    change_requests: changeRequests,
     review: b.review
       ? {
           rating: b.review.rating,
@@ -273,10 +332,28 @@ export const submitReview = async ({ booking_id, rating, comment }) => {
   return json.data;
 };
 
-export const createDispute = async (bookingId, { dispute_category, description }) => {
+/** Pembatalan oleh pelanggan: hanya saat pesanan masih terkonfirmasi (mitra belum berangkat). */
+export const cancelBooking = async (bookingId, reason) => {
+  const json = await apiRequest(`/api/v1/bookings/${bookingId}/cancel`, {
+    method: 'POST',
+    body: { reason },
+    errorMessage: 'Gagal membatalkan pesanan.',
+  });
+  return json.data;
+};
+
+/** `files` = daftar File foto bukti (opsional, maks. 4). */
+export const createDispute = async (bookingId, { dispute_category, description, files = [] }) => {
+  let body = { dispute_category, description };
+  if (files.length) {
+    body = new FormData();
+    body.append('dispute_category', dispute_category);
+    body.append('description', description);
+    files.forEach((f) => body.append('files', f));
+  }
   const json = await apiRequest(`/api/v1/bookings/${bookingId}/disputes`, {
     method: 'POST',
-    body: { dispute_category, description },
+    body,
     errorMessage: 'Gagal mengajukan komplain.',
   });
   return json.data;
@@ -303,9 +380,5 @@ export const proxyOsmReverse = async (lat, lon) => {
   };
 };
 
-/**
- * Pencarian alamat berbasis teks belum disediakan backend (hanya /osm/reverse).
- * Lempar error agar pemanggil menampilkan pesan, alih-alih mengembalikan koordinat palsu.
- */
 export const proxyOsmSearch = async (q) =>
   apiGetData(`/api/v1/osm/search?q=${encodeURIComponent(q)}`, 'Alamat tidak ditemukan.');

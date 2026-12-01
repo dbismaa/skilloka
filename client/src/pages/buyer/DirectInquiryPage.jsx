@@ -8,9 +8,45 @@ import { useToast } from '../../context/ToastContext';
 import { ArrowLeftIcon, MapPinIcon, InfoIcon, ShieldCheckIcon, ClockIcon } from '../../components/common/Icons';
 import { fetchServiceDetail } from '../../api/catalog';
 import { fetchUserAddresses, createInquiry } from '../../api/buyer';
-import { serviceModeLabels, messages } from '../../messages';
+import { serviceModeLabels, messages, formatDateWib } from '../../messages';
 
-export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
+const TIME_SLOTS = [
+  { label: 'Pagi (08:00 - 12:00 WIB)', start: '08:00', end: '12:00' },
+  { label: 'Siang (13:00 - 17:00 WIB)', start: '13:00', end: '17:00' },
+  { label: 'Sore (17:00 - 20:00 WIB)', start: '17:00', end: '20:00' },
+];
+const DAY_NAMES = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+/** Tanggal hari ini + n hari dalam format YYYY-MM-DD (WIB). */
+const wibDate = (addDays = 0) => new Date(Date.now() + 7 * 3600000 + addDays * 86400000).toISOString().slice(0, 10);
+/** 1 = Senin ... 7 = Minggu untuk tanggal YYYY-MM-DD. */
+const weekdayOf = (ymd) => {
+  const d = new Date(`${ymd}T00:00:00Z`).getUTCDay();
+  return d === 0 ? 7 : d;
+};
+
+/**
+ * Ketersediaan mitra pada satu tanggal, dihitung dari jadwal mingguan & tanggal libur yang dikirim API.
+ * Aturan yang sama diperiksa ulang oleh server saat permintaan dikirim.
+ */
+function availabilityOn(ymd, provider) {
+  const schedules = (provider.schedules || []).filter((s) => s.is_active);
+  const allSchedules = provider.schedules || [];
+  const windows = schedules.filter((s) => Number(s.weekday) === weekdayOf(ymd));
+  const flexible = allSchedules.length === 0; // mitra belum mengatur jadwal: tidak dibatasi jam
+  const closed = !flexible && windows.length === 0;
+  const slots = TIME_SLOTS.map((slot) => {
+    const startAt = new Date(`${ymd}T${slot.start}:00+07:00`);
+    const endAt = new Date(`${ymd}T${slot.end}:00+07:00`);
+    const inHours = flexible || windows.some((w) => w.start_time < slot.end && slot.start < w.end_time);
+    const onLeave = (provider.unavailabilities || []).some((u) => new Date(u.starts_at) <= endAt && new Date(u.ends_at) >= startAt);
+    const past = endAt.getTime() < Date.now();
+    return { ...slot, available: inHours && !onLeave && !past, reason: past ? 'sudah lewat' : onLeave ? 'mitra libur' : !inHours ? 'di luar jam buka' : '' };
+  });
+  return { flexible, closed, windows, slots };
+}
+
+export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
   const toast = useToast();
   const [service, setService] = useState(null);
   const [addresses, setAddresses] = useState([]);
@@ -18,8 +54,8 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
 
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [brief, setBrief] = useState('');
-  const [desiredDate, setDesiredDate] = useState('2026-11-12');
-  const [desiredTimeSlot, setDesiredTimeSlot] = useState('Pagi (08:00 - 12:00 WIB)');
+  const [desiredDate, setDesiredDate] = useState(() => wibDate(1));
+  const [desiredTimeSlot, setDesiredTimeSlot] = useState(TIME_SLOTS[0].label);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [alertModal, setAlertModal] = useState({ isOpen: false, title: '', message: '' });
@@ -65,11 +101,26 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
       return;
     }
 
+    if (brief.trim().length < 10) {
+      setAlertModal({ isOpen: true, title: 'Uraian Terlalu Singkat', message: 'Jelaskan kebutuhan Anda minimal 10 karakter agar mitra bisa menyiapkan penawaran.' });
+      return;
+    }
+
     if (service.service_mode === 'onsite' && !selectedAddressId) {
       setAlertModal({
         isOpen: true,
-        title: 'Alamat Rumah Wajib',
-        message: 'Layanan panggilan ke rumah (onsite) wajib memilih alamat tersimpan yang memiliki titik koordinat peta.',
+        title: 'Alamat Diperlukan',
+        message: 'Layanan panggilan memerlukan alamat tujuan. Tambahkan alamat di Buku Alamat terlebih dahulu.',
+      });
+      return;
+    }
+
+    const chosen = availabilityOn(desiredDate, service.provider).slots.find((s) => s.label === desiredTimeSlot);
+    if (!chosen || !chosen.available) {
+      setAlertModal({
+        isOpen: true,
+        title: 'Waktu Tidak Tersedia',
+        message: 'Mitra tidak tersedia pada tanggal atau waktu yang dipilih. Pilih tanggal atau waktu lain yang ditandai tersedia.',
       });
       return;
     }
@@ -89,17 +140,9 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
         desired_time_slot: desiredTimeSlot,
       });
 
-      toast.success('Pertanyaan layanan berhasil dikirim langsung kepada mitra!');
-      if (onNavigate) {
-        // Penawaran baru ada setelah mitra membalas; sementara itu lanjutkan ke percakapan dengan mitra
-        if (res.latest_offer_id) {
-          onNavigate(`/penawaran/${res.latest_offer_id}`);
-        } else if (res.conversation_id) {
-          onNavigate(`/pesan/${res.conversation_id}`);
-        } else {
-          onNavigate('/pesanan');
-        }
-      }
+      toast.success('Permintaan terkirim ke mitra. Anda akan mendapat notifikasi saat penawaran masuk.');
+      // Penawaran baru ada setelah mitra membalas; status permintaan dipantau di halaman "Permintaan Saya"
+      if (onNavigate) onNavigate(res.latest_offer_id ? `/penawaran/${res.latest_offer_id}` : '/permintaan');
     } catch (err) {
       toast.error(err.message || 'Gagal mengirim pertanyaan.');
     } finally {
@@ -131,6 +174,11 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
   const isOnsite = service.service_mode === 'onsite';
   const isWorkshop = service.service_mode === 'workshop';
   const modeLabel = serviceModeLabels[service.service_mode] || service.service_mode;
+  const availability = availabilityOn(desiredDate, service.provider);
+  const openDays = [1, 2, 3, 4, 5, 6, 7].filter((d) => (service.provider.schedules || []).some((s) => s.is_active && Number(s.weekday) === d));
+  const upcomingLeave = (service.provider.unavailabilities || []).slice(0, 3);
+  const selectedSlot = availability.slots.find((s) => s.label === desiredTimeSlot);
+  const canSubmit = Boolean(selectedSlot && selectedSlot.available) && service.is_public && service.provider.is_available;
 
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-6">
@@ -148,17 +196,14 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-brick">
-            FORMULIR PERTANYAAN LAYANAN LANGSUNG
-          </span>
-          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink">
-            DEMO
+            PERMINTAAN LAYANAN
           </span>
         </div>
         <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-          Tanyakan Kebutuhan ke Penyedia
+          Ajukan Permintaan ke Mitra
         </h1>
         <p className="text-xs text-ink-soft">
-          Pertanyaan dikirimkan langsung dan privat kepada satu mitra terpilih. Bukan pengumuman terbuka ke publik.
+          Permintaan dikirim hanya kepada mitra ini. Mitra akan membalas dengan penawaran berisi rincian biaya dan jadwal.
         </p>
       </div>
 
@@ -181,7 +226,7 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
             <div className="flex items-center justify-between">
               <label className="text-sm font-bold text-ink flex items-center gap-1">
                 <MapPinIcon className="w-4 h-4 text-brick" />
-                <span>Pilih Alamat Rumah Anda (Wajib Onsite)</span>
+                <span>Alamat Tujuan</span>
                 <span className="text-rust-red">*</span>
               </label>
               <button
@@ -210,13 +255,13 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
                 <div className="p-3 bg-paper rounded border border-hairline text-xs text-ink-soft flex items-start gap-2">
                   <ShieldCheckIcon className="w-4 h-4 text-leaf shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
-                    Alamat lengkap dan koordinat presisi rumah Anda <b>tidak akan dibuka</b> kepada penyedia sebelum pesanan disetujui (status Terkonfirmasi).
+                    Sebelum Anda menyetujui penawaran, mitra hanya melihat kecamatan dan titik perkiraan. Alamat lengkap dan nomor HP baru dibuka setelah pesanan terbit.
                   </p>
                 </div>
               </div>
             ) : (
               <div className="p-4 bg-paper rounded border border-hairline text-xs text-ink-soft flex flex-col gap-2">
-                <p>Anda belum menyimpan alamat dengan pin peta.</p>
+                <p>Anda belum menyimpan alamat. Layanan panggilan memerlukan alamat tujuan.</p>
                 <Button variant="secondary" size="sm" onClick={() => onNavigate && onNavigate('/alamat')}>
                   Tambah Alamat Sekarang
                 </Button>
@@ -232,7 +277,7 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
               <span>Layanan di Kios Usaha (Workshop)</span>
             </div>
             <p className="text-ink-soft leading-relaxed">
-              Anda tidak perlu memasukkan alamat rumah. Pelanggan akan membawa barang ke kios mitra resmi di: <b className="text-ink">{service.workshop_address}</b>.
+              Anda membawa barang ke kios mitra di: <b className="text-ink">{service.workshop_address}</b>. Alamat rumah tidak diperlukan.
             </p>
           </div>
         )}
@@ -247,7 +292,8 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
             onChange={(e) => setBrief(e.target.value)}
             rows={4}
             required
-            placeholder="Jelaskan kondisi barang, gejala kerusakan, merk, atau model barang yang ingin diperbaiki..."
+            maxLength={2000}
+            placeholder="Jelaskan kondisi barang, gejala kerusakan, merek, atau model yang ingin diperbaiki."
             className="w-full px-3.5 py-2.5 text-sm text-ink bg-paper/60 border border-border focus:border-brick rounded-md transition-colors placeholder:text-ink-soft/70 focus-visible:outline-2 focus-visible:outline-brick"
           />
           <span className="text-xs text-ink-soft">
@@ -255,35 +301,85 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-ink">Perkiraan Tanggal Diinginkan</label>
-            <input
-              type="date"
-              value={desiredDate}
-              onChange={(e) => setDesiredDate(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
-            />
+        <div className="flex flex-col gap-3">
+          <div className="p-3 bg-paper rounded border border-hairline text-xs text-ink-soft flex items-start gap-2">
+            <ClockIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
+            <div className="flex flex-col gap-1 leading-relaxed">
+              {availability.flexible ? (
+                <span>Mitra belum menetapkan jam buka tetap. Waktu final akan disepakati lewat penawaran.</span>
+              ) : (
+                <span>
+                  Mitra buka pada hari <b className="text-ink">{openDays.map((d) => DAY_NAMES[d]).join(', ') || '-'}</b>.
+                </span>
+              )}
+              {upcomingLeave.length > 0 && (
+                <span>
+                  Libur mendatang:{' '}
+                  {upcomingLeave
+                    .map((u) => {
+                      const a = formatDateWib(u.starts_at);
+                      const b = formatDateWib(u.ends_at);
+                      return a === b ? a : `${a} – ${b}`;
+                    })
+                    .join('; ')}
+                  .
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-ink">Pilihan Waktu Kunjungan / Bertemu</label>
-            <select
-              value={desiredTimeSlot}
-              onChange={(e) => setDesiredTimeSlot(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
-            >
-              <option value="Pagi (08:00 - 12:00 WIB)">Pagi (08:00 - 12:00 WIB)</option>
-              <option value="Siang (13:00 - 17:00 WIB)">Siang (13:00 - 17:00 WIB)</option>
-              <option value="Sore (17:00 - 20:00 WIB)">Sore (17:00 - 20:00 WIB)</option>
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-bold text-ink" htmlFor="desired-date">
+                Tanggal yang Diinginkan
+              </label>
+              <input
+                id="desired-date"
+                type="date"
+                value={desiredDate}
+                min={wibDate(0)}
+                max={wibDate(90)}
+                required
+                onChange={(e) => setDesiredDate(e.target.value || wibDate(1))}
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-bold text-ink" htmlFor="desired-slot">
+                Perkiraan Waktu
+              </label>
+              <select
+                id="desired-slot"
+                value={desiredTimeSlot}
+                onChange={(e) => setDesiredTimeSlot(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
+              >
+                {availability.slots.map((slot) => (
+                  <option key={slot.label} value={slot.label} disabled={!slot.available}>
+                    {slot.label}
+                    {slot.available ? '' : ` — ${slot.reason}`}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+
+          {(!selectedSlot || !selectedSlot.available) && (
+            <p className="text-xs font-semibold text-rust-red" role="alert">
+              {availability.closed
+                ? `Mitra tutup pada hari ${DAY_NAMES[weekdayOf(desiredDate)]}. Pilih tanggal lain.`
+                : availability.slots.some((s) => s.available)
+                ? 'Waktu yang dipilih tidak tersedia. Pilih waktu lain pada tanggal ini.'
+                : 'Mitra tidak tersedia pada tanggal ini. Pilih tanggal lain.'}
+            </p>
+          )}
         </div>
 
         <div className="p-3 bg-paper rounded border border-hairline text-xs text-ink-soft flex items-start gap-2">
           <InfoIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            {messages.disclaimer.payment} Setelah formulir ini dikirim, mitra akan memeriksa ketersediaan jadwal dan menerbitkan rincian biaya resmi untuk Anda setujui.
+            {messages.disclaimer.payment} Permintaan ini belum mengikat: pesanan baru terbit setelah Anda menyetujui penawaran dari mitra.
           </p>
         </div>
 
@@ -292,10 +388,11 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
             type="submit"
             variant="primary"
             size="lg"
-            disabled={submitting}
+            disabled={!canSubmit}
+            loading={submitting}
             className="w-full sm:w-auto px-8"
           >
-            {submitting ? 'Mengirim...' : 'Kirim Pertanyaan Layanan'}
+            Kirim Permintaan
           </Button>
         </div>
       </form>

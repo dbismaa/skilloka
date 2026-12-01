@@ -42,6 +42,7 @@ export const formatDateWib = (dateInput) => {
 export const statusTranslations = {
   onboarding: {
     draft: 'Draf Profil',
+    pending: 'Menunggu Verifikasi Admin',
     submitted: 'Menunggu Verifikasi Admin',
     approved: 'Mitra Disetujui',
     rejected: 'Perlu Perbaikan Profil',
@@ -49,6 +50,7 @@ export const statusTranslations = {
   },
   listing: {
     draft: 'Draf Layanan',
+    published: 'Tayang',
     pending_review: 'Menunggu Moderasi',
     active: 'Aktif',
     inactive: 'Nonaktif',
@@ -58,6 +60,8 @@ export const statusTranslations = {
   inquiry: {
     open: 'Menunggu Respons Mitra',
     quoted: 'Penawaran Diterima',
+    accepted: 'Menjadi Pesanan',
+    declined: 'Ditolak',
     converted: 'Pesanan Dibuat',
     cancelled: 'Dibatalkan',
     closed: 'Ditutup',
@@ -74,15 +78,15 @@ export const statusTranslations = {
     confirmed: 'Pesanan Terkonfirmasi',
     on_the_way: 'Mitra Menuju Lokasi',
     in_progress: 'Sedang Dikerjakan',
-    awaiting_customer_approval: 'Menunggu Persetujuan Hasil',
+    awaiting_buyer_approval: 'Menunggu Konfirmasi Pelanggan',
     completed: 'Pekerjaan Selesai',
     cancelled: 'Pesanan Dibatalkan',
     disputed: 'Dalam Sengketa',
   },
   change_request: {
     pending: 'Menunggu Persetujuan Pelanggan',
-    approved: 'Biaya Tambahan Disetujui',
-    rejected: 'Biaya Tambahan Ditolak',
+    approved: 'Perubahan Biaya Disetujui',
+    rejected: 'Perubahan Biaya Ditolak',
     cancelled: 'Pengajuan Ditarik',
   },
   dispute: {
@@ -102,15 +106,26 @@ export const serviceModeLabels = {
 export const badgeLabels = {
   contact_verified: 'Kontak Terverifikasi',
   identity_verified: 'Identitas Diperiksa',
-  skill_assessed: 'Keahlian Dinilai',
+  skill_assessed: 'Keahlian Terverifikasi',
+};
+
+/** Jarak "± 1,2 km" (null bila jarak tidak diketahui). */
+export const formatDistanceKm = (km) =>
+  km === null || km === undefined ? null : `± ${Number(km).toLocaleString('id-ID', { maximumFractionDigits: 1 })} km`;
+
+export const reportReasonLabels = {
+  misleading: 'Informasi menyesatkan',
+  fraud: 'Indikasi penipuan',
+  inappropriate: 'Konten tidak pantas',
+  wrong_category: 'Kategori salah',
+  duplicate: 'Layanan duplikat',
+  other: 'Lainnya',
 };
 
 export const messages = {
   app: {
     name: 'SKILLOKA',
     tagline: 'Direktori & Pemesanan Jasa Lokal',
-    demoBadge: 'DEMO',
-    demoNotice: 'Data ditampilkan sebagai simulasi (DEMO).',
   },
   nav: {
     home: 'Beranda',

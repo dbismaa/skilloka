@@ -4,13 +4,17 @@ import { CategoryChips } from '../../components/catalog/CategoryChips';
 import { ServiceCard } from '../../components/catalog/ServiceCard';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
-import { fetchAreas, fetchCategories, fetchServices } from '../../api/catalog';
+import { AreaOptions } from '../../components/catalog/AreaOptions';
+import { Button } from '../../components/common/Button';
+import { MapIcon } from '../../components/common/Icons';
+import { fetchAreas, fetchCities, fetchCategories, fetchServices } from '../../api/catalog';
 import { useToast } from '../../context/ToastContext';
 import { messages } from '../../messages';
 
 export const HomePage = ({ onNavigate }) => {
   const toast = useToast();
   const [areas, setAreas] = useState([]);
+  const [cities, setCities] = useState([]);
   const [categories, setCategories] = useState([]);
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -22,13 +26,15 @@ export const HomePage = ({ onNavigate }) => {
     let isMounted = true;
     const init = async () => {
       try {
-        const [areasData, categoriesData, servicesData] = await Promise.all([
+        const [areasData, citiesData, categoriesData, servicesData] = await Promise.all([
           fetchAreas(),
+          fetchCities(),
           fetchCategories(),
           fetchServices(),
         ]);
         if (isMounted) {
           setAreas(areasData);
+          setCities(citiesData);
           setCategories(categoriesData);
           setServices(servicesData);
           setLoading(false);
@@ -99,6 +105,7 @@ export const HomePage = ({ onNavigate }) => {
 
         <SearchBar
           areas={areas}
+          cities={cities}
           categories={categories}
           initialArea={selectedAreaId}
           onSearch={handleSearchSubmit}
@@ -125,7 +132,7 @@ export const HomePage = ({ onNavigate }) => {
               Penyedia Aktif di {currentAreaName}
             </h2>
             <p className="text-xs text-ink-soft">
-              Penyedia yang terdaftar melayani wilayah ini. Terverifikasi secara bertahap.
+Layanan dari mitra yang sudah disetujui dan melayani wilayah ini.
             </p>
           </div>
 
@@ -137,12 +144,12 @@ export const HomePage = ({ onNavigate }) => {
               className="text-xs font-semibold px-2.5 py-1.5 bg-surface border border-hairline rounded-md text-ink"
             >
               <option value="">Semua Kecamatan</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
+              <AreaOptions areas={areas} cities={cities} />
             </select>
+            <Button variant="secondary" size="sm" onClick={() => onNavigate && onNavigate(`/jasa?tampilan=peta${selectedAreaId ? `&area=${selectedAreaId}` : ''}`)}>
+              <MapIcon className="w-4 h-4" />
+              <span>Lihat di peta</span>
+            </Button>
           </div>
         </div>
 

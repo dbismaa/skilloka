@@ -24,11 +24,13 @@ const hhmm = (t) => String(t).slice(0, 5);
  * Mengembalikan null bila bisa, atau pesan alasan (string) bila tidak.
  *
  * opts.weekly   : cek jam operasional mingguan (default true)
+ * opts.overlapOnly : rentang cukup bersinggungan dengan jam buka (untuk rentang perkiraan dari pelanggan);
+ *                    bawaan false = seluruh rentang harus berada di dalam jam buka
  * opts.bookings : cek bentrok dengan pesanan aktif (default true)
  * opts.excludeBookingId : abaikan satu pesanan (mis. pesanan yang sedang dijadwal ulang)
  */
 export async function checkProviderSlot(db, providerId, start, end, opts = {}) {
-  const { weekly = true, bookings = true, excludeBookingId = null } = opts;
+  const { weekly = true, bookings = true, overlapOnly = false, excludeBookingId = null } = opts;
   const startAt = new Date(start);
   const endAt = end ? new Date(end) : startAt;
   if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) return 'Format tanggal tidak valid.';
@@ -48,7 +50,10 @@ export async function checkProviderSlot(db, providerId, start, end, opts = {}) {
 
       const fits =
         s.day === e.day
-          ? startDay.some((w) => String(w.start_time) <= s.time && e.time <= String(w.end_time))
+          ? startDay.some((w) =>
+              overlapOnly && s.time !== e.time
+                ? String(w.start_time) < e.time && s.time < String(w.end_time)
+                : String(w.start_time) <= s.time && e.time <= String(w.end_time))
           : startDay.some((w) => String(w.start_time) <= s.time && s.time <= String(w.end_time)) &&
             windows(e.weekday).some((w) => String(w.start_time) <= e.time && e.time <= String(w.end_time));
       if (!fits) {
