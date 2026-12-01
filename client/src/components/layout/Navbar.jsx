@@ -53,11 +53,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
     { label: 'Katalog Jasa', path: '/jasa', icon: SearchIcon },
   ];
 
-  // Halaman bukti enkripsi data (UTS) tersedia untuk semua pengguna yang sudah login
-  const securityItem = { label: 'Keamanan', path: '/keamanan', icon: ShieldCheckIcon };
-
-  const baseNavItems = isAdminArea ? adminNavItems : isMitraArea ? providerNavItems : buyerNavItems;
-  const navItems = user ? [...baseNavItems, securityItem] : baseNavItems;
+  const navItems = isAdminArea ? adminNavItems : isMitraArea ? providerNavItems : buyerNavItems;
 
   const loadNotifs = async () => {
     if (!user) {
@@ -277,7 +273,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
             {user ? (
               <button
                 type="button"
-                onClick={() => openAuthModal('demo')}
+                onClick={() => openAuthModal('login')}
                 className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors text-left"
                 title="Ganti akun atau keluar"
               >
@@ -296,7 +292,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
             ) : (
               <button
                 type="button"
-                onClick={() => openAuthModal('demo')}
+                onClick={() => openAuthModal('login')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-brick hover:bg-brick-dk rounded-md transition-colors"
               >
                 Masuk / Daftar

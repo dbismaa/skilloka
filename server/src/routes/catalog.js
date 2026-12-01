@@ -1,14 +1,15 @@
-// REST API katalog publik (port CatalogController.php): beranda, kategori, wilayah, daftar & detail layanan, profil mitra.
+// REST API katalog publik: beranda, kategori, wilayah, daftar & detail layanan, profil mitra, favorit, dan laporan layanan.
 // Hanya layanan berstatus `published` milik mitra yang sudah `approved` yang tampil untuk publik.
 import { Router } from 'express';
 import { query } from '../db.js';
-import { optionalAuth } from '../middleware/auth.js';
-import { ok, wrap, idParam, num, HttpError } from '../utils/http.js';
+import { optionalAuth, requireAuth } from '../middleware/auth.js';
+import { reportLimiter } from '../middleware/security.js';
+import { ok, fail, wrap, idParam, num, HttpError } from '../utils/http.js';
 
 const router = Router();
 const PER_PAGE = 12;
+const MAX_PER_PAGE = 60; // tampilan peta memuat lebih banyak titik sekaligus
 const FALLBACK_IMAGE = '/images/services/photo-1581092160607-ee22621dd758.jpg';
-const BADGES = ['Kontak Terverifikasi', 'Keahlian Terdaftar', 'Bergaransi Personal'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // Syarat layanan tampil di katalog publik
@@ -16,8 +17,40 @@ const PUBLIC_SERVICE = `s.listing_status = 'published' AND pp.onboarding_status 
 
 /** (float) ala PHP: null -> 0 */
 const flt = (v) => (v === null || v === undefined ? 0 : Number(v));
-/** round((float)(avg ?? 5.0), 1) */
-const ratingOf = (avg) => Math.round((avg === null || avg === undefined ? 5 : Number(avg)) * 10) / 10;
+/** Rata-rata ulasan 1 desimal; 0 bila belum ada ulasan (jumlah ulasan dikirim terpisah) */
+const ratingOf = (avg) => (avg === null || avg === undefined ? 0 : Math.round(Number(avg) * 10) / 10);
+
+/** Badge mitra diturunkan dari data nyata: nomor terverifikasi & dokumen yang disetujui admin. */
+function badgesOf(p) {
+  const badges = [];
+  if (p.phone_verified_at) badges.push('Kontak Terverifikasi');
+  if (p.identity_verified) badges.push('Identitas Diperiksa');
+  if (p.skill_verified) badges.push('Keahlian Terverifikasi');
+  return badges;
+}
+const VERIFIED_SQL = (type) =>
+  `EXISTS (SELECT 1 FROM provider_verifications v
+            WHERE v.provider_id = pp.user_id AND v.verification_status = 'approved' AND v.verification_type ${type})`;
+const BADGE_COLUMNS = `u.phone_verified_at,
+         ${VERIFIED_SQL("IN ('identity', 'workshop')")} AS identity_verified,
+         ${VERIFIED_SQL("= 'skill'")} AS skill_verified`;
+
+/**
+ * Titik layanan untuk peta. Layanan kios memakai titik kios (alamat usaha, memang publik);
+ * layanan panggilan hanya memakai titik PERKIRAAN wilayah mitra — alamat pribadi mitra tidak pernah dikirim.
+ */
+function mapPointOf(s) {
+  const workshop = s.service_mode === 'workshop' && s.workshop_latitude !== null && s.workshop_longitude !== null;
+  const lat = workshop ? s.workshop_latitude : s.approximate_latitude ?? s.workshop_latitude;
+  const lng = workshop ? s.workshop_longitude : s.approximate_longitude ?? s.workshop_longitude;
+  if (lat === null || lat === undefined || lng === null || lng === undefined) return null;
+  return {
+    latitude: Number(lat),
+    longitude: Number(lng),
+    kind: workshop ? 'workshop' : 'area',
+    address: workshop ? s.workshop_address : null,
+  };
+}
 /** Format tanggal 'd M Y' seperti Carbon, mis. "05 Nov 2026" (zona Asia/Jakarta) */
 function formatDmy(date) {
   if (!date) return null;
@@ -75,12 +108,14 @@ const CARD_SELECT = `
          pp.workshop_address, pp.workshop_latitude, pp.workshop_longitude, pp.onboarding_status,
          ba.name AS base_area_name,
          rv.reviews_avg_rating, rv.reviews_count,
+         ${BADGE_COLUMNS},
          (SELECT m.file_path FROM service_media m WHERE m.service_id = s.id ORDER BY m.sort_order, m.id LIMIT 1) AS image_path,
          COALESCE((SELECT array_agg(a.name ORDER BY a.id)
                      FROM provider_service_areas psa JOIN areas a ON a.id = psa.area_id
                     WHERE psa.provider_id = s.provider_id), '{}') AS coverage_districts
     FROM services s
     JOIN provider_profiles pp ON pp.user_id = s.provider_id
+    JOIN users u ON u.id = pp.user_id
     JOIN service_categories c ON c.id = s.category_id
     LEFT JOIN areas ba ON ba.id = pp.base_area_id
     LEFT JOIN LATERAL (
@@ -106,14 +141,30 @@ function formatServiceCard(s) {
       display_name: s.display_name || '',
       base_area_name: s.base_area_name || '',
       is_available: Boolean(s.is_available),
-      phone_verified: true,
+      phone_verified: s.phone_verified_at !== null,
+      badges: badgesOf(s),
       rating,
       reviews_count: s.reviews_count,
+      service_radius_km: flt(s.service_radius_km),
     },
+    map_point: mapPointOf(s),
+    is_favorite: false,
     coverage_districts: s.coverage_districts,
     // Jarak dari titik pengguna (km, 1 desimal); null bila pengguna tidak mengirim lokasinya
     distance_km: s.distance_km == null ? null : Math.round(Number(s.distance_km) * 10) / 10,
   };
+}
+
+/** Tandai kartu layanan yang disimpan (favorit) oleh pengguna yang sedang login. */
+async function markFavorites(user, cards) {
+  if (!user || !cards.length) return cards;
+  const { rows } = await query(
+    'SELECT service_id FROM favorite_services WHERE user_id = $1 AND service_id = ANY($2::bigint[])',
+    [user.id, cards.map((c) => c.id)]
+  );
+  const saved = new Set(rows.map((r) => Number(r.service_id)));
+  for (const c of cards) c.is_favorite = saved.has(c.id);
+  return cards;
 }
 
 /** Pemilik layanan/profil atau admin boleh melihat data yang belum tayang publik */
@@ -123,21 +174,24 @@ const canPreview = (user, providerId) =>
 // GET /home
 router.get(
   '/home',
+  optionalAuth,
   wrap(async (req, res) => {
-    const [categories, areas, featured] = await Promise.all([
+    const [categories, areas, cities, featured] = await Promise.all([
       query(
         `SELECT c.*, (SELECT COUNT(*) FROM services s JOIN provider_profiles pp ON pp.user_id = s.provider_id
                        WHERE s.category_id = c.id AND ${PUBLIC_SERVICE}) AS services_count
            FROM service_categories c WHERE c.is_active = TRUE ORDER BY c.id`
       ),
       query(`SELECT * FROM areas WHERE area_type = 'district' AND is_active = TRUE ORDER BY id`),
+      query(`SELECT * FROM areas WHERE area_type = 'city' AND is_active = TRUE ORDER BY name`),
       query(`${CARD_SELECT} WHERE ${PUBLIC_SERVICE} ORDER BY s.id DESC LIMIT 6`),
     ]);
 
     ok(res, {
       categories: categories.rows.map(formatCategory),
       areas: areas.rows.map(formatArea),
-      featured_services: featured.rows.map(formatServiceCard),
+      cities: cities.rows.map(formatArea),
+      featured_services: await markFavorites(req.user, featured.rows.map(formatServiceCard)),
     });
   })
 );
@@ -173,9 +227,13 @@ router.get(
   })
 );
 
-// GET /services — pencarian + filter + paginasi (bentuk objek paginator Laravel, 12 per halaman)
+// GET /services — pencarian + filter + urutan + paginasi (bawaan 12 per halaman)
+// Filter : q, category_id, mode, area_id, city_id, min_price, max_price
+// Lokasi : lat,lng (jarak & urutan terdekat), radius_km (jarak maksimum),
+//          bounds=min_lat,max_lat,min_lng,max_lng ("cari di area peta ini")
 router.get(
   '/services',
+  optionalAuth,
   wrap(async (req, res) => {
     const q = req.query;
     const where = [PUBLIC_SERVICE];
@@ -185,11 +243,12 @@ router.get(
       where.push(sql.replace('?', `$${params.length}`));
     };
     const filled = (v) => typeof v === 'string' && v.trim() !== '';
-    const asNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+    const asNum = (v) => (filled(v) && Number.isFinite(Number(v)) ? Number(v) : null);
 
     if (filled(q.q)) {
       params.push(`%${likeEscape(q.q.trim())}%`);
-      where.push(`(s.title ILIKE $${params.length} OR s.description ILIKE $${params.length})`);
+      const n = `$${params.length}`;
+      where.push(`(s.title ILIKE ${n} OR s.description ILIKE ${n} OR pp.display_name ILIKE ${n})`);
     }
     if (filled(q.category_id) && q.category_id !== 'all') add('s.category_id = ?', asNum(q.category_id) ?? -1);
     if (filled(q.mode) && q.mode !== 'all') add('s.service_mode = ?', q.mode);
@@ -198,75 +257,85 @@ router.get(
         'EXISTS (SELECT 1 FROM provider_service_areas x WHERE x.provider_id = s.provider_id AND x.area_id = ?)',
         asNum(q.area_id) ?? -1
       );
+    } else if (filled(q.city_id)) {
+      add(
+        `EXISTS (SELECT 1 FROM provider_service_areas x JOIN areas xa ON xa.id = x.area_id
+                  WHERE x.provider_id = s.provider_id AND xa.parent_id = ?)`,
+        asNum(q.city_id) ?? -1
+      );
     }
-    if (filled(q.min_price) && asNum(q.min_price) !== null) add('s.base_price >= ?', asNum(q.min_price));
-    if (filled(q.max_price) && asNum(q.max_price) !== null) add('s.base_price <= ?', asNum(q.max_price));
+    if (asNum(q.min_price) !== null) add('s.base_price >= ?', asNum(q.min_price));
+    if (asNum(q.max_price) !== null) add('s.base_price <= ?', asNum(q.max_price));
 
-    // Pencarian terdekat: bila pengguna mengirim titik lokasinya (lat, lng), hitung jarak ke
-    // titik mitra dengan rumus haversine. Layanan kios memakai titik kios, lainnya titik perkiraan.
-    const lat = filled(q.lat) ? asNum(q.lat) : null;
-    const lng = filled(q.lng) ? asNum(q.lng) : null;
-    const hasGeo = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    // Titik layanan di peta: layanan kios memakai titik kios, lainnya titik perkiraan wilayah mitra
     const pLat = `(CASE WHEN x.service_mode = 'workshop' THEN COALESCE(x.workshop_latitude, x.approximate_latitude)
                         ELSE COALESCE(x.approximate_latitude, x.workshop_latitude) END)`;
     const pLng = `(CASE WHEN x.service_mode = 'workshop' THEN COALESCE(x.workshop_longitude, x.approximate_longitude)
                         ELSE COALESCE(x.approximate_longitude, x.workshop_longitude) END)`;
-    // lat/lng sudah dipastikan angka (asNum), jadi aman ditulis langsung ke dalam SQL
-    const distanceSql = hasGeo
-      ? `6371 * 2 * ASIN(SQRT(
-           POWER(SIN(RADIANS(${pLat} - (${lat})) / 2), 2) +
-           COS(RADIANS(${lat})) * COS(RADIANS(${pLat})) * POWER(SIN(RADIANS(${pLng} - (${lng})) / 2), 2)))`
-      : 'NULL::float8';
+
+    // Pencarian terdekat: bila pengguna mengirim titik lokasinya (lat, lng), jarak dihitung dengan rumus haversine
+    const lat = asNum(q.lat);
+    const lng = asNum(q.lng);
+    const hasGeo = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    let distanceSql = 'NULL::float8';
+    if (hasGeo) {
+      params.push(lat, lng);
+      const [a, b] = [`$${params.length - 1}::float8`, `$${params.length}::float8`];
+      distanceSql = `6371 * 2 * ASIN(SQRT(
+           POWER(SIN(RADIANS(${pLat} - ${a}) / 2), 2) +
+           COS(RADIANS(${a})) * COS(RADIANS(${pLat})) * POWER(SIN(RADIANS(${pLng} - ${b}) / 2), 2)))`;
+    }
+
+    // Filter yang bergantung pada titik peta / jarak diterapkan di luar subquery kartu
+    const outer = [];
+    const radius = asNum(q.radius_km);
+    if (hasGeo && radius !== null && radius > 0) {
+      params.push(Math.min(radius, 500));
+      outer.push(`y.distance_km <= $${params.length}`);
+    }
+    if (filled(q.bounds)) {
+      const b = q.bounds.split(',').map(Number);
+      if (b.length === 4 && b.every(Number.isFinite) && b[0] <= b[1] && b[2] <= b[3]) {
+        params.push(...b);
+        const n = params.length;
+        outer.push(`y.map_lat BETWEEN $${n - 3} AND $${n - 2} AND y.map_lng BETWEEN $${n - 1} AND $${n}`);
+      }
+    }
 
     const sorts = {
-      lowest_price: 'x.base_price ASC, x.id DESC',
-      highest_price: 'x.base_price DESC, x.id DESC',
-      rating: 'x.reviews_avg_rating DESC NULLS LAST, x.id DESC',
-      nearest: 'distance_km ASC NULLS LAST, x.id DESC',
+      lowest_price: 'y.base_price ASC, y.id DESC',
+      highest_price: 'y.base_price DESC, y.id DESC',
+      rating: 'y.reviews_avg_rating DESC NULLS LAST, y.reviews_count DESC, y.id DESC',
+      nearest: 'y.distance_km ASC NULLS LAST, y.id DESC',
     };
-    const orderBy = (q.sort === 'nearest' && !hasGeo ? null : sorts[q.sort]) || 'x.id DESC';
+    const sortKey = sorts[q.sort] && !(q.sort === 'nearest' && !hasGeo) ? q.sort : 'latest';
+    const orderBy = sorts[sortKey] || 'y.id DESC';
 
+    const perPage = Math.min(MAX_PER_PAGE, Math.max(1, Number.parseInt(q.per_page, 10) || PER_PAGE));
     const page = Math.max(1, Number.parseInt(q.page, 10) || 1);
-    const whereSql = where.join(' AND ');
 
-    const total = (
-      await query(
-        `SELECT COUNT(*)::int AS total FROM services s JOIN provider_profiles pp ON pp.user_id = s.provider_id WHERE ${whereSql}`,
-        params
-      )
-    ).rows[0].total;
+    const fromSql = `FROM (SELECT x.*, ${distanceSql} AS distance_km, ${pLat} AS map_lat, ${pLng} AS map_lng
+                             FROM (${CARD_SELECT} WHERE ${where.join(' AND ')}) x) y
+                     ${outer.length ? `WHERE ${outer.join(' AND ')}` : ''}`;
 
+    const total = (await query(`SELECT COUNT(*)::int AS total ${fromSql}`, params)).rows[0].total;
     const { rows } = await query(
-      `SELECT x.*, ${distanceSql} AS distance_km
-         FROM (${CARD_SELECT} WHERE ${whereSql}) x
-        ORDER BY ${orderBy} LIMIT ${PER_PAGE} OFFSET ${(page - 1) * PER_PAGE}`,
+      `SELECT y.* ${fromSql} ORDER BY ${orderBy} LIMIT ${perPage} OFFSET ${(page - 1) * perPage}`,
       params
     );
 
-    // Objek paginator setara LengthAwarePaginator Laravel
-    const lastPage = Math.max(1, Math.ceil(total / PER_PAGE));
-    const path = `${req.protocol}://${req.get('host')}${req.baseUrl}/services`;
-    const pageUrl = (p) => (p >= 1 && p <= lastPage ? `${path}?page=${p}` : null);
-    const from = rows.length ? (page - 1) * PER_PAGE + 1 : null;
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    const from = rows.length ? (page - 1) * perPage + 1 : null;
 
     ok(res, {
       current_page: page,
-      data: rows.map(formatServiceCard),
-      first_page_url: pageUrl(1),
+      data: await markFavorites(req.user, rows.map(formatServiceCard)),
       from,
       last_page: lastPage,
-      last_page_url: pageUrl(lastPage),
-      links: [
-        { url: pageUrl(page - 1), label: '&laquo; Previous', active: false },
-        ...Array.from({ length: lastPage }, (_, i) => ({ url: pageUrl(i + 1), label: String(i + 1), active: i + 1 === page })),
-        { url: pageUrl(page + 1), label: 'Next &raquo;', active: false },
-      ],
-      next_page_url: pageUrl(page + 1),
-      path,
-      per_page: PER_PAGE,
-      prev_page_url: pageUrl(page - 1),
+      per_page: perPage,
       to: from ? from + rows.length - 1 : null,
       total,
+      sort: sortKey,
     });
   })
 );
@@ -283,8 +352,17 @@ router.get(
       throw new HttpError(404, 'Layanan tidak ditemukan.');
     }
 
-    const [schedules, media, reviews, completed] = await Promise.all([
+    const [schedules, unavailabilities, favorite, media, reviews, completed] = await Promise.all([
       query('SELECT * FROM provider_weekly_schedules WHERE provider_id = $1 ORDER BY weekday, start_time', [s.provider_id]),
+      // Tanggal libur mendatang (tanpa alasan pribadi mitra) agar pelanggan tidak memilih tanggal tersebut
+      query(
+        `SELECT starts_at, ends_at FROM provider_unavailabilities
+          WHERE provider_id = $1 AND ends_at >= NOW() ORDER BY starts_at LIMIT 30`,
+        [s.provider_id]
+      ),
+      req.user
+        ? query('SELECT 1 FROM favorite_services WHERE user_id = $1 AND service_id = $2', [req.user.id, id])
+        : { rowCount: 0 },
       query('SELECT id, file_path, media_type, caption FROM service_media WHERE service_id = $1 ORDER BY sort_order, id', [id]),
       query(
         `SELECT r.id, r.rating, r.comment, r.created_at, u.full_name AS buyer_name
@@ -308,8 +386,11 @@ router.get(
       base_price: card.base_price,
       starting_price: card.starting_price,
       estimated_duration_minutes: s.estimated_duration_minutes,
-      warranty_days: 30,
       image_url: card.image_url,
+      listing_status: s.listing_status,
+      is_public: Boolean(isPublic),
+      is_favorite: favorite.rowCount > 0,
+      map_point: card.map_point,
       rating,
       review_count: s.reviews_count,
       completed_orders: completed.rows[0].total,
@@ -324,8 +405,8 @@ router.get(
         bio: s.bio,
         experience_years: s.experience_years,
         is_available: Boolean(s.is_available),
-        phone_verified: true,
-        base_area_name: s.base_area_name || 'Kota Bogor',
+        phone_verified: s.phone_verified_at !== null,
+        base_area_name: s.base_area_name || '',
         service_radius_km: flt(s.service_radius_km),
         approximate_latitude: flt(s.approximate_latitude),
         approximate_longitude: flt(s.approximate_longitude),
@@ -334,10 +415,13 @@ router.get(
         workshop_longitude: flt(s.workshop_longitude),
         rating,
         reviews_count: s.reviews_count,
-        badges: BADGES,
+        badges: badgesOf(s),
         schedules: schedules.rows.map(formatSchedule),
+        unavailabilities: unavailabilities.rows.map((u) => ({ starts_at: u.starts_at, ends_at: u.ends_at })),
       },
-      media: media.rows.map((m) => ({ id: Number(m.id), file_path: m.file_path, media_type: m.media_type, caption: m.caption })),
+      media: media.rows.map((m) => ({
+        id: Number(m.id), file_path: m.file_path, url: mediaUrl(m.file_path), media_type: m.media_type, caption: m.caption,
+      })),
       reviews: reviews.rows.map(formatReview),
     });
   })
@@ -351,8 +435,11 @@ router.get(
     const id = idParam(req);
     const p = (
       await query(
-        `SELECT pp.*, ba.name AS base_area_name, rv.reviews_avg_rating, rv.reviews_count
+        `SELECT pp.*, ba.name AS base_area_name, rv.reviews_avg_rating, rv.reviews_count, ${BADGE_COLUMNS},
+                (SELECT COUNT(*)::int FROM bookings b
+                  WHERE b.provider_id = pp.user_id AND b.booking_status = 'completed') AS completed_orders
            FROM provider_profiles pp
+           JOIN users u ON u.id = pp.user_id
            LEFT JOIN areas ba ON ba.id = pp.base_area_id
            LEFT JOIN LATERAL (
                   SELECT AVG(r.rating) AS reviews_avg_rating, COUNT(*)::int AS reviews_count
@@ -365,7 +452,7 @@ router.get(
       throw new HttpError(404, 'Penyedia jasa tidak ditemukan.');
     }
 
-    const [areas, schedules, services, reviews] = await Promise.all([
+    const [areas, schedules, services, reviews, portfolios] = await Promise.all([
       query(
         `SELECT a.id, a.name, a.center_latitude, a.center_longitude
            FROM provider_service_areas psa JOIN areas a ON a.id = psa.area_id
@@ -374,14 +461,22 @@ router.get(
       ),
       query('SELECT * FROM provider_weekly_schedules WHERE provider_id = $1 ORDER BY weekday, start_time', [id]),
       query(
-        `SELECT id, title, service_mode, base_price, price_type FROM services
-          WHERE provider_id = $1 AND listing_status = 'published' ORDER BY id`,
+        `SELECT s.id, s.title, s.service_mode, s.base_price, s.price_type, c.name AS category_name,
+                (SELECT m.file_path FROM service_media m WHERE m.service_id = s.id ORDER BY m.sort_order, m.id LIMIT 1) AS image_path
+           FROM services s JOIN service_categories c ON c.id = s.category_id
+          WHERE s.provider_id = $1 AND s.listing_status = 'published' ORDER BY s.id`,
         [id]
       ),
       query(
         `SELECT r.id, r.rating, r.comment, r.created_at, u.full_name AS buyer_name
            FROM reviews r LEFT JOIN users u ON u.id = r.buyer_id
-          WHERE r.provider_id = $1 AND r.review_status = 'published' ORDER BY r.id`,
+          WHERE r.provider_id = $1 AND r.review_status = 'published' ORDER BY r.id DESC`,
+        [id]
+      ),
+      query(
+        `SELECT p.id, p.title, p.description, p.media_path, p.service_id, s.title AS service_title
+           FROM provider_portfolios p LEFT JOIN services s ON s.id = p.service_id
+          WHERE p.provider_id = $1 AND p.is_published = TRUE ORDER BY p.id DESC`,
         [id]
       ),
     ]);
@@ -392,7 +487,13 @@ router.get(
       display_name: p.display_name,
       bio: p.bio,
       experience_years: p.experience_years,
+      photo_url: p.photo_path ? mediaUrl(p.photo_path) : null,
       is_available: Boolean(p.is_available),
+      onboarding_status: p.onboarding_status,
+      phone_verified: p.phone_verified_at !== null,
+      badges: badgesOf(p),
+      completed_orders: p.completed_orders,
+      member_since: p.created_at,
       base_area_name: p.base_area_name ?? null,
       service_radius_km: flt(p.service_radius_km),
       approximate_latitude: flt(p.approximate_latitude),
@@ -418,9 +519,113 @@ router.get(
         base_price: flt(s.base_price),
         starting_price: flt(s.base_price),
         price_type: s.price_type,
+        category_name: s.category_name,
+        image_url: mediaUrl(s.image_path),
+      })),
+      portfolios: portfolios.rows.map((f) => ({
+        id: Number(f.id),
+        title: f.title,
+        description: f.description,
+        image_url: mediaUrl(f.media_path),
+        service_id: f.service_id === null ? null : Number(f.service_id),
+        service_title: f.service_title,
       })),
       reviews: reviews.rows.map(formatReview),
     });
+  })
+);
+
+// =====================================================================
+// FAVORIT (layanan tersimpan)
+// =====================================================================
+
+// GET /me/favorites — layanan yang disimpan pengguna (yang masih tayang)
+router.get(
+  '/me/favorites',
+  requireAuth,
+  wrap(async (req, res) => {
+    const { rows } = await query(
+      `${CARD_SELECT}
+        JOIN favorite_services f ON f.service_id = s.id AND f.user_id = $1
+       WHERE ${PUBLIC_SERVICE} ORDER BY f.created_at DESC`,
+      [req.user.id]
+    );
+    ok(res, rows.map((r) => ({ ...formatServiceCard(r), is_favorite: true })));
+  })
+);
+
+// POST /services/:id/favorite — simpan layanan
+router.post(
+  '/services/:id/favorite',
+  requireAuth,
+  wrap(async (req, res) => {
+    const id = idParam(req);
+    const svc = await query(
+      `SELECT 1 FROM services s JOIN provider_profiles pp ON pp.user_id = s.provider_id WHERE s.id = $1 AND ${PUBLIC_SERVICE}`,
+      [id]
+    );
+    if (!svc.rowCount) throw new HttpError(404, 'Layanan tidak ditemukan.');
+    await query('INSERT INTO favorite_services (user_id, service_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [req.user.id, id]);
+    ok(res, { service_id: id, is_favorite: true }, 'Layanan disimpan ke favorit.');
+  })
+);
+
+// DELETE /services/:id/favorite — hapus dari favorit
+router.delete(
+  '/services/:id/favorite',
+  requireAuth,
+  wrap(async (req, res) => {
+    const id = idParam(req);
+    await query('DELETE FROM favorite_services WHERE user_id = $1 AND service_id = $2', [req.user.id, id]);
+    ok(res, { service_id: id, is_favorite: false }, 'Layanan dihapus dari favorit.');
+  })
+);
+
+// =====================================================================
+// LAPORAN LAYANAN
+// =====================================================================
+const REPORT_REASONS = ['misleading', 'fraud', 'inappropriate', 'wrong_category', 'duplicate', 'other'];
+
+// POST /services/:id/report — laporkan layanan ke tim moderasi
+router.post(
+  '/services/:id/report',
+  requireAuth,
+  reportLimiter,
+  wrap(async (req, res) => {
+    const id = idParam(req);
+    const { reason, details } = req.body ?? {};
+    const errors = {};
+    if (!REPORT_REASONS.includes(reason)) errors.reason = ['Alasan laporan wajib dipilih.'];
+    if (details !== undefined && details !== null && (typeof details !== 'string' || details.length > 1000)) {
+      errors.details = ['Keterangan laporan maksimal 1000 karakter.'];
+    } else if (reason === 'other' && (typeof details !== 'string' || details.trim().length < 10)) {
+      errors.details = ['Jelaskan alasan laporan minimal 10 karakter.'];
+    }
+    if (Object.keys(errors).length) return fail(res, 422, Object.values(errors)[0][0], errors);
+
+    const svc = (await query('SELECT id, provider_id, title FROM services WHERE id = $1', [id])).rows[0];
+    if (!svc) throw new HttpError(404, 'Layanan tidak ditemukan.');
+    if (Number(svc.provider_id) === Number(req.user.id)) return fail(res, 422, 'Anda tidak dapat melaporkan layanan milik sendiri.');
+
+    const open = await query(
+      `SELECT 1 FROM service_reports WHERE service_id = $1 AND reporter_id = $2 AND report_status = 'open'`,
+      [id, req.user.id]
+    );
+    if (open.rowCount) return fail(res, 422, 'Laporan Anda untuk layanan ini masih ditinjau tim moderasi.');
+
+    await query(
+      `INSERT INTO service_reports (service_id, reporter_id, report_reason, details) VALUES ($1, $2, $3, $4)`,
+      [id, req.user.id, reason, typeof details === 'string' && details.trim() ? details.trim() : null]
+    );
+    await query(
+      `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
+       SELECT ur.user_id, 'service.reported', 'Laporan Layanan Baru', $1, 'service_report', $2
+         FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+         JOIN users u ON u.id = ur.user_id AND u.deleted_at IS NULL
+        WHERE r.code = 'admin'`,
+      [`Layanan "${svc.title}" dilaporkan pengguna dan menunggu peninjauan.`, id]
+    );
+    ok(res, null, 'Laporan terkirim. Terima kasih, tim moderasi akan meninjaunya.', 201);
   })
 );
 

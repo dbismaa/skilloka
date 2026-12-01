@@ -27,7 +27,7 @@ export const AccessGate = ({ roles, children, onNavigate }) => {
         <p className="mt-1 text-sm text-ink-soft">
           Halaman ini berisi data pribadi Anda. Silakan masuk ke akun terlebih dahulu.
         </p>
-        <Button className="mt-5 w-full" onClick={() => openAuthModal('demo')}>
+        <Button className="mt-5 w-full" onClick={() => openAuthModal('login')}>
           Masuk / Daftar
         </Button>
       </div>
@@ -46,7 +46,7 @@ export const AccessGate = ({ roles, children, onNavigate }) => {
         </p>
         <div className="mt-5 flex gap-2 justify-center">
           <Button variant="secondary" onClick={() => onNavigate && onNavigate('/')}>Ke Beranda</Button>
-          <Button onClick={() => openAuthModal('demo')}>Ganti Akun</Button>
+          <Button onClick={() => openAuthModal('login')}>Ganti Akun</Button>
         </div>
       </div>
     );

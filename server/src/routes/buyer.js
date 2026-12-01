@@ -1,6 +1,5 @@
 // REST API sisi PEMBELI: buku alamat, permintaan layanan (inquiry), penawaran, pesanan (booking),
-// perubahan biaya, ulasan, komplain, dan berkas bukti pengerjaan (privat).
-// Port dari BuyerController.php — bentuk JSON mengikuti serialisasi Eloquent (snake_case, relasi bersarang).
+// perubahan biaya, ulasan, komplain, dan berkas bukti (privat).
 import { Router } from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -9,9 +8,15 @@ import { query, pool } from '../db.js';
 import { encrypt, safeDecrypt } from '../utils/crypto.js';
 import { ok, fail, wrap, idParam, num, HttpError } from '../utils/http.js';
 import { requireAuth } from '../middleware/auth.js';
+import { inquiryLimiter, uploadLimiter } from '../middleware/security.js';
+import { imageUpload, removeFile } from '../utils/upload.js';
+import { checkProviderSlot } from '../utils/schedule.js';
 
 const router = Router();
 const PRIVATE_DIR = path.resolve(STORAGE_DIR, 'private');
+const DISPUTE_MEDIA_DIR = path.join(PRIVATE_DIR, 'dispute-media'); // bukti komplain: TIDAK publik
+const MAX_DISPUTE_FILES = 4;
+const disputeUpload = imageUpload(DISPUTE_MEDIA_DIR, { field: 'files', max: MAX_DISPUTE_FILES });
 
 // =====================================================================
 // Validasi sederhana (setara aturan $request->validate Laravel)
@@ -243,7 +248,6 @@ const sMedia = (m) => ({
   booking_id: Number(m.booking_id),
   uploaded_by: Number(m.uploaded_by),
   media_role: m.media_role,
-  file_private_path: m.file_private_path,
   file_url: `/api/v1/bookings/${m.booking_id}/media/${m.id}`,
   caption: m.caption,
   created_at: m.created_at,
@@ -299,6 +303,14 @@ const sDispute = (d) =>
     opened_at: d.opened_at,
     resolved_at: d.resolved_at,
   };
+
+const sDisputeMedia = (m) => ({
+  id: Number(m.id),
+  dispute_id: Number(m.dispute_id),
+  file_url: `/api/v1/disputes/${m.dispute_id}/media/${m.id}`,
+  caption: m.caption,
+  created_at: m.created_at,
+});
 
 // =====================================================================
 // Pemuat relasi (setara eager loading ->with([...]))
@@ -397,8 +409,16 @@ async function hydrateBookings(rows, rel, db = pool) {
   let disputesBy = null;
   if (disputes) {
     const admins = indexBy(await rowsIn('users', 'id', disputes.map((d) => d.admin_id), 'id ASC', db), 'id');
+    const dMedia = groupBy(await rowsIn('dispute_media', 'dispute_id', disputes.map((d) => d.id), 'id ASC', db), 'dispute_id');
     disputesBy = new Map(
-      disputes.map((d) => [String(d.booking_id), { ...sDispute(d), admin: sUser(admins.get(String(d.admin_id))) || null }])
+      disputes.map((d) => [
+        String(d.booking_id),
+        {
+          ...sDispute(d),
+          admin: admins.get(String(d.admin_id)) ? { id: Number(d.admin_id), full_name: admins.get(String(d.admin_id)).full_name } : null,
+          media: (dMedia.get(String(d.id)) || []).map(sDisputeMedia),
+        },
+      ])
     );
   }
 
@@ -411,7 +431,8 @@ async function hydrateBookings(rows, rel, db = pool) {
     if (logsBy) {
       out.status_logs = (logsBy.get(k) || []).map((l) => {
         const s = sStatusLog(l);
-        if (actors) s.actor = sUser(actors.get(String(l.actor_id))) || null;
+        const actor = actors ? actors.get(String(l.actor_id)) : null;
+        if (actors) s.actor = actor ? { id: Number(actor.id), full_name: actor.full_name } : null;
         return s;
       });
     }
@@ -651,7 +672,7 @@ router.get('/inquiries', requireAuth, wrap(async (req, res) => {
 }));
 
 // POST /inquiries — membuat/memakai percakapan, inquiry, dan pesan pertama (terenkripsi)
-router.post('/inquiries', requireAuth, wrap(async (req, res) => {
+router.post('/inquiries', requireAuth, inquiryLimiter, wrap(async (req, res) => {
   const b = req.body || {};
   const errors = {};
   if (b.service_id === undefined || b.service_id === null || b.service_id === '') addErr(errors, 'service_id', 'Layanan wajib dipilih.');
@@ -666,9 +687,30 @@ router.post('/inquiries', requireAuth, wrap(async (req, res) => {
 
   let service = null;
   if (!errors.service_id) {
-    const { rows } = await query('SELECT * FROM services WHERE id = $1', [Number(b.service_id)]);
+    // Hanya layanan yang tayang di katalog (terbit + mitra disetujui) yang bisa dipesan
+    const { rows } = await query(
+      `SELECT s.*, pp.is_available FROM services s JOIN provider_profiles pp ON pp.user_id = s.provider_id
+        WHERE s.id = $1 AND s.listing_status = 'published' AND pp.onboarding_status = 'approved'`,
+      [Number(b.service_id)]
+    );
     service = rows[0];
-    if (!service) addErr(errors, 'service_id', 'Layanan yang dipilih tidak valid.');
+    if (!service) addErr(errors, 'service_id', 'Layanan ini sedang tidak tersedia untuk dipesan.');
+    else if (String(service.provider_id) === String(req.user.id)) addErr(errors, 'service_id', 'Anda tidak dapat memesan layanan milik sendiri.');
+    else if (!service.is_available) addErr(errors, 'service_id', 'Mitra sedang tidak menerima pesanan baru.');
+  }
+
+  // Jadwal yang diinginkan: tidak boleh sudah lewat, dan harus di hari/jam kerja mitra (bukan tanggal libur)
+  const startOk = isDate(b.desired_start_at);
+  const endOk = isDate(b.desired_end_at);
+  if (startOk && Date.parse(b.desired_start_at) < Date.now() - 5 * 60 * 1000) {
+    addErr(errors, 'desired_start_at', 'Waktu yang diinginkan sudah lewat.');
+  }
+  if (startOk && endOk && Date.parse(b.desired_end_at) <= Date.parse(b.desired_start_at)) {
+    addErr(errors, 'desired_end_at', 'Waktu selesai harus setelah waktu mulai.');
+  }
+  if (service && startOk && !errors.desired_start_at && !errors.desired_end_at) {
+    const reason = await checkProviderSlot(pool, service.provider_id, b.desired_start_at, endOk ? b.desired_end_at : null, { bookings: false });
+    if (reason) addErr(errors, 'desired_start_at', reason);
   }
   // Alamat harus milik pembeli sendiri
   const addressId = b.address_id === undefined || b.address_id === null || b.address_id === '' ? null : Number(b.address_id);
@@ -707,11 +749,40 @@ router.post('/inquiries', requireAuth, wrap(async (req, res) => {
       [conversationId, req.user.id, encrypt(brief)]
     );
     await c.query('UPDATE conversations SET last_message_at = NOW() WHERE id = $1', [conversationId]);
+    await notify(
+      c, service.provider_id, 'inquiry.created', 'Permintaan Layanan Baru',
+      `${req.user.full_name} mengirim permintaan untuk layanan "${service.title}". Tinjau dan kirim penawaran.`,
+      'inquiry', rows[0].id
+    );
     return rows[0];
   });
 
   const [data] = await hydrateInquiries([inquiry], ['service', 'provider']);
-  ok(res, data, undefined, 201);
+  ok(res, data, 'Permintaan layanan terkirim ke mitra.', 201);
+}));
+
+// POST /inquiries/:id/close — pelanggan menutup permintaan yang belum menjadi pesanan
+router.post('/inquiries/:id/close', requireAuth, wrap(async (req, res) => {
+  const id = idParam(req);
+  const closed = await inTransaction(async (c) => {
+    const { rows } = await c.query('SELECT * FROM service_inquiries WHERE id = $1 AND buyer_id = $2 FOR UPDATE', [id, req.user.id]);
+    const inquiry = rows[0];
+    if (!inquiry) throw new HttpError(404, 'Permintaan layanan tidak ditemukan.');
+    if (!['open', 'quoted'].includes(inquiry.inquiry_status)) {
+      throw new HttpError(422, 'Permintaan ini sudah diproses dan tidak dapat ditutup.');
+    }
+    await c.query(`UPDATE offers SET offer_status = 'declined', responded_at = NOW() WHERE inquiry_id = $1 AND offer_status = 'sent'`, [id]);
+    const upd = await c.query(
+      `UPDATE service_inquiries SET inquiry_status = 'closed', updated_at = NOW() WHERE id = $1 RETURNING *`,
+      [id]
+    );
+    await notify(
+      c, inquiry.provider_id, 'inquiry.closed', 'Permintaan Ditutup Pelanggan',
+      `Pelanggan menutup permintaan layanan #${id}. Tidak perlu mengirim penawaran lagi.`, 'inquiry', id
+    );
+    return upd.rows[0];
+  });
+  ok(res, sInquiry(closed), 'Permintaan layanan ditutup.');
 }));
 
 // GET /inquiries/:id
@@ -755,6 +826,8 @@ router.get('/offers/:id', requireAuth, wrap(async (req, res) => {
   ]);
 
   const data = sOffer(offer);
+  data.is_expired = offer.offer_status === 'expired' || (offer.offer_status === 'sent' && new Date(offer.valid_until) < new Date());
+  if (data.is_expired) data.offer_status = 'expired';
   data.inquiry = {
     ...sInquiry(inqRow),
     service: services.get(String(inqRow.service_id)) || null,
@@ -771,10 +844,23 @@ router.post('/offers/:id/accept', requireAuth, wrap(async (req, res) => {
   const id = idParam(req);
   const buyerId = req.user.id;
 
+  // Penawaran yang masa berlakunya habis ditandai kedaluwarsa (di luar transaksi agar tetap tersimpan) lalu ditolak
+  const pre = await findBuyerOffer(buyerId, id);
+  if (pre.offer_status === 'sent' && new Date(pre.valid_until) < new Date()) {
+    await query(`UPDATE offers SET offer_status = 'expired' WHERE id = $1 AND offer_status = 'sent'`, [id]);
+    return fail(res, 422, 'Masa berlaku penawaran ini sudah habis. Minta mitra mengirim penawaran baru.');
+  }
+
   const booking = await inTransaction(async (c) => {
     const offer = await findBuyerOffer(buyerId, id, c, true);
     if (offer.offer_status === 'accepted') throw new HttpError(422, 'Penawaran ini sudah diterima sebelumnya.');
     if (offer.offer_status !== 'sent') throw new HttpError(422, 'Penawaran ini sudah tidak berlaku dan tidak dapat diterima.');
+    if (new Date(offer.valid_until) < new Date()) throw new HttpError(422, 'Masa berlaku penawaran ini sudah habis.');
+
+    // Kunci profil mitra: dua pelanggan tidak bisa mengambil slot waktu yang sama secara bersamaan
+    await c.query('SELECT 1 FROM provider_profiles WHERE user_id = $1 FOR UPDATE', [offer.provider_id]);
+    const clash = await checkProviderSlot(c, offer.provider_id, offer.planned_start_at, offer.planned_end_at, { weekly: false });
+    if (clash) throw new HttpError(422, `${clash} Minta mitra mengirim penawaran dengan jadwal baru.`);
 
     const inquiry = (await c.query('SELECT * FROM service_inquiries WHERE id = $1 FOR UPDATE', [offer.inquiry_id])).rows[0];
     const existing = await c.query('SELECT 1 FROM bookings WHERE inquiry_id = $1', [inquiry.id]);
@@ -852,7 +938,15 @@ router.post('/offers/:id/decline', requireAuth, wrap(async (req, res) => {
   if (offer.offer_status === 'accepted') {
     return fail(res, 422, 'Penawaran yang sudah diterima tidak dapat ditolak.');
   }
-  await query(`UPDATE offers SET offer_status = 'declined', responded_at = NOW() WHERE id = $1`, [offer.id]);
+  if (offer.offer_status !== 'sent') return fail(res, 422, 'Penawaran ini sudah tidak berlaku.');
+  await inTransaction(async (c) => {
+    await c.query(`UPDATE offers SET offer_status = 'declined', responded_at = NOW() WHERE id = $1`, [offer.id]);
+    await notify(
+      c, offer.provider_id, 'offer.declined', 'Penawaran Ditolak',
+      `Pelanggan menolak penawaran versi ${offer.version_no} untuk permintaan #${offer.inquiry_id}. Anda dapat mengirim penawaran baru.`,
+      'inquiry', offer.inquiry_id
+    );
+  });
   res.json({ success: true, message: 'Penawaran ditolak.' });
 }));
 
@@ -920,8 +1014,8 @@ router.post('/bookings/:id/accept-completion', requireAuth, wrap(async (req, res
 
   const updated = await inTransaction(async (c) => {
     const booking = await findBuyerBooking(buyerId, id, c, true);
-    if (['completed', 'cancelled', 'disputed'].includes(booking.booking_status)) {
-      throw new HttpError(422, 'Status pesanan ini tidak dapat dikonfirmasi selesai.');
+    if (!['in_progress', 'awaiting_buyer_approval'].includes(booking.booking_status)) {
+      throw new HttpError(422, 'Pesanan baru dapat dikonfirmasi selesai setelah pekerjaan dimulai.');
     }
     const { rows } = await c.query(
       `UPDATE bookings SET booking_status = 'completed', completed_at = NOW(), updated_at = NOW() WHERE id = $1 RETURNING *`,
@@ -934,12 +1028,47 @@ router.post('/bookings/:id/accept-completion', requireAuth, wrap(async (req, res
     );
     await notify(
       c, booking.provider_id, 'booking.completed', 'Pekerjaan Dikonfirmasi Selesai',
-      `Pelanggan telah mengonfirmasi bahwa pekerjaan pada pesanan #${booking.id} selesai dengan baik.`, 'booking', booking.id
+      `Pelanggan telah mengonfirmasi bahwa pekerjaan pada pesanan ${booking.booking_code} selesai dengan baik.`, 'booking', booking.id
     );
     return rows[0];
   });
 
   ok(res, sBooking(updated), 'Pekerjaan berhasil dikonfirmasi selesai.');
+}));
+
+// POST /bookings/:id/cancel — pembatalan oleh pelanggan, hanya sebelum mitra berangkat / mulai bekerja
+router.post('/bookings/:id/cancel', requireAuth, wrap(async (req, res) => {
+  const id = idParam(req);
+  const buyerId = req.user.id;
+  const b = req.body || {};
+  const errors = {};
+  checkString(errors, b, 'reason', 'Alasan pembatalan', { required: true, min: 10, max: 500 });
+  if (Object.keys(errors).length) throw validationError(errors);
+  const reason = b.reason.trim();
+
+  const updated = await inTransaction(async (c) => {
+    const booking = await findBuyerBooking(buyerId, id, c, true);
+    if (booking.booking_status !== 'confirmed') {
+      throw new HttpError(422, 'Pesanan hanya dapat dibatalkan sebelum mitra berangkat atau mulai bekerja. Gunakan komplain bila ada masalah.');
+    }
+    const { rows } = await c.query(
+      `UPDATE bookings SET booking_status = 'cancelled', cancelled_at = NOW(), cancellation_reason = $2, updated_at = NOW()
+        WHERE id = $1 RETURNING *`,
+      [booking.id, reason]
+    );
+    await c.query(
+      `INSERT INTO booking_status_logs (booking_id, actor_id, from_status, to_status, note)
+       VALUES ($1, $2, 'confirmed', 'cancelled', $3)`,
+      [booking.id, buyerId, `Pesanan dibatalkan oleh pelanggan. Alasan: ${reason}`]
+    );
+    await notify(
+      c, booking.provider_id, 'booking.cancelled', 'Pesanan Dibatalkan Pelanggan',
+      `Pelanggan membatalkan pesanan ${booking.booking_code}. Alasan: ${reason}`, 'booking', booking.id
+    );
+    return rows[0];
+  });
+
+  ok(res, sBooking(updated), 'Pesanan berhasil dibatalkan.');
 }));
 
 // POST /change-requests/:id/respond — setujui / tolak perubahan biaya dari mitra
@@ -1023,56 +1152,91 @@ router.post('/bookings/:id/reviews', requireAuth, wrap(async (req, res) => {
 
 const DISPUTE_CATEGORIES = ['poor_quality', 'technician_absent', 'extra_charge_dispute', 'additional_damage', 'other'];
 
-// POST /bookings/:id/disputes — komplain resmi; deskripsi disimpan terenkripsi
-router.post('/bookings/:id/disputes', requireAuth, wrap(async (req, res) => {
-  const buyerId = req.user.id;
-  const booking = await findBuyerBooking(buyerId, idParam(req));
-  if (['cancelled', 'disputed'].includes(booking.booking_status)) {
-    return fail(res, 422, 'Pesanan ini tidak dapat diajukan komplain.');
+// POST /bookings/:id/disputes — komplain resmi; deskripsi disimpan terenkripsi.
+// Menerima JSON, atau multipart dengan field "files" (maks. 4 foto bukti, disimpan privat).
+router.post('/bookings/:id/disputes', requireAuth, uploadLimiter, disputeUpload, wrap(async (req, res) => {
+  const files = req.files || [];
+  try {
+    const buyerId = req.user.id;
+    const booking = await findBuyerBooking(buyerId, idParam(req));
+    if (['cancelled', 'disputed'].includes(booking.booking_status)) {
+      throw new HttpError(422, 'Pesanan ini tidak dapat diajukan komplain.');
+    }
+    const exists = await query('SELECT 1 FROM disputes WHERE booking_id = $1', [booking.id]);
+    if (exists.rowCount) throw new HttpError(422, 'Komplain untuk pesanan ini sudah pernah diajukan.');
+
+    const b = req.body || {};
+    const errors = {};
+    if (!b.dispute_category) addErr(errors, 'dispute_category', 'Kategori komplain wajib dipilih.');
+    else if (!DISPUTE_CATEGORIES.includes(b.dispute_category)) addErr(errors, 'dispute_category', 'Kategori komplain tidak valid.');
+    checkString(errors, b, 'description', 'Kronologi komplain', { required: true, min: 15, max: 3000 });
+    if (Object.keys(errors).length) throw validationError(errors);
+
+    const dispute = await inTransaction(async (c) => {
+      const locked = await findBuyerBooking(buyerId, booking.id, c, true);
+      const prevStatus = locked.booking_status;
+      if (['cancelled', 'disputed'].includes(prevStatus)) throw new HttpError(422, 'Pesanan ini tidak dapat diajukan komplain.');
+
+      const { rows } = await c.query(
+        `INSERT INTO disputes (booking_id, opened_by, dispute_category, description_enc, dispute_status, booking_status_before)
+         VALUES ($1, $2, $3, $4, 'open', $5) RETURNING *`,
+        [locked.id, buyerId, b.dispute_category, encrypt(b.description.trim()), prevStatus]
+      );
+      for (const f of files) {
+        await c.query(
+          'INSERT INTO dispute_media (dispute_id, uploaded_by, file_private_path) VALUES ($1, $2, $3)',
+          [rows[0].id, buyerId, `dispute-media/${f.filename}`]
+        );
+      }
+      await c.query(`UPDATE bookings SET booking_status = 'disputed', updated_at = NOW() WHERE id = $1`, [locked.id]);
+      await c.query(
+        `INSERT INTO booking_status_logs (booking_id, actor_id, from_status, to_status, note) VALUES ($1, $2, $3, 'disputed', $4)`,
+        [locked.id, buyerId, prevStatus, 'Pelanggan mengajukan komplain resmi. Kasus diteruskan ke administrator.']
+      );
+      await notify(
+        c, locked.provider_id, 'dispute.created', 'Komplain Pesanan Masuk',
+        `Pelanggan mengajukan komplain resmi untuk pesanan ${locked.booking_code}. Kasus diteruskan ke administrator platform.`,
+        'booking', locked.id
+      );
+      // Notifikasi ke seluruh administrator
+      await c.query(
+        `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
+         SELECT ur.user_id, 'dispute.created', 'Tiket Sengketa Baru Masuk', $1, 'dispute', $2
+           FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+           JOIN users u ON u.id = ur.user_id AND u.deleted_at IS NULL
+          WHERE r.code = 'admin'`,
+        [`Sengketa baru diajukan untuk pesanan ${locked.booking_code}`, rows[0].id]
+      );
+      return rows[0];
+    });
+
+    const media = await rowsIn('dispute_media', 'dispute_id', [dispute.id]);
+    ok(res, { ...sDispute(dispute), media: media.map(sDisputeMedia) }, 'Komplain resmi berhasil diajukan dan diteruskan ke administrator.', 201);
+  } catch (err) {
+    files.forEach((f) => removeFile(f.path)); // jangan tinggalkan file yatim bila validasi/insert gagal
+    throw err;
   }
-  const exists = await query('SELECT 1 FROM disputes WHERE booking_id = $1', [booking.id]);
-  if (exists.rowCount) return fail(res, 422, 'Komplain untuk pesanan ini sudah pernah diajukan.');
+}));
 
-  const b = req.body || {};
-  const errors = {};
-  if (!b.dispute_category) addErr(errors, 'dispute_category', 'Kategori komplain wajib dipilih.');
-  else if (!DISPUTE_CATEGORIES.includes(b.dispute_category)) addErr(errors, 'dispute_category', 'Kategori komplain tidak valid.');
-  checkString(errors, b, 'description', 'Kronologi komplain', { required: true, min: 15, max: 3000 });
-  if (Object.keys(errors).length) throw validationError(errors);
+// GET /disputes/:id/media/:mediaId — foto bukti komplain (privat): pembeli, mitra pada pesanan itu, atau admin
+router.get('/disputes/:id/media/:mediaId', requireAuth, wrap(async (req, res) => {
+  const { rows } = await query(
+    `SELECT m.file_private_path, b.buyer_id, b.provider_id
+       FROM dispute_media m JOIN disputes d ON d.id = m.dispute_id JOIN bookings b ON b.id = d.booking_id
+      WHERE m.id = $1 AND m.dispute_id = $2`,
+    [idParam(req, 'mediaId'), idParam(req)]
+  );
+  const m = rows[0];
+  const uid = String(req.user.id);
+  const allowed = m && (String(m.buyer_id) === uid || String(m.provider_id) === uid || req.user.roles.includes('admin'));
+  if (!allowed) throw new HttpError(404, 'Berkas tidak ditemukan.');
 
-  const dispute = await inTransaction(async (c) => {
-    const locked = await findBuyerBooking(buyerId, booking.id, c, true);
-    const prevStatus = locked.booking_status;
-    if (['cancelled', 'disputed'].includes(prevStatus)) throw new HttpError(422, 'Pesanan ini tidak dapat diajukan komplain.');
-
-    const { rows } = await c.query(
-      `INSERT INTO disputes (booking_id, opened_by, dispute_category, description_enc, dispute_status, booking_status_before)
-       VALUES ($1, $2, $3, $4, 'open', $5) RETURNING *`,
-      [locked.id, buyerId, b.dispute_category, encrypt(b.description.trim()), prevStatus]
-    );
-    await c.query(`UPDATE bookings SET booking_status = 'disputed', updated_at = NOW() WHERE id = $1`, [locked.id]);
-    await c.query(
-      `INSERT INTO booking_status_logs (booking_id, actor_id, from_status, to_status, note) VALUES ($1, $2, $3, 'disputed', $4)`,
-      [locked.id, buyerId, prevStatus, `Pelanggan mengajukan komplain resmi: ${b.dispute_category}`]
-    );
-    await notify(
-      c, locked.provider_id, 'dispute.created', 'Komplain Pesanan Masuk',
-      `Pelanggan mengajukan komplain resmi untuk pesanan #${locked.id}. Kasus diteruskan ke administrator platform.`,
-      'booking', locked.id
-    );
-    // Notifikasi ke seluruh administrator
-    await c.query(
-      `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
-       SELECT ur.user_id, 'dispute.created', 'Tiket Sengketa Baru Masuk', $1, 'booking', $2
-         FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-         JOIN users u ON u.id = ur.user_id AND u.deleted_at IS NULL
-        WHERE r.code = 'admin'`,
-      [`Sengketa baru diajukan untuk pesanan #${locked.id}`, locked.id]
-    );
-    return rows[0];
-  });
-
-  ok(res, sDispute(dispute), 'Komplain resmi berhasil diajukan dan diteruskan ke administrator.', 201);
+  const full = path.resolve(PRIVATE_DIR, String(m.file_private_path));
+  if (!full.startsWith(DISPUTE_MEDIA_DIR + path.sep) || !(await ensureLocalFile(full))) {
+    throw new HttpError(404, 'Berkas tidak ditemukan.');
+  }
+  res.set('Cache-Control', 'private, no-store');
+  res.sendFile(full);
 }));
 
 export default router;

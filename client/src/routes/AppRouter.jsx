@@ -20,7 +20,6 @@ import { ProviderServicesPage } from '../pages/provider/ProviderServicesPage';
 import { ProviderPortfoliosPage } from '../pages/provider/ProviderPortfoliosPage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { ChatPage } from '../components/chat/ChatPage';
-import { SecurityPage } from '../pages/SecurityPage';
 import { AccessGate } from '../components/auth/AccessGate';
 
 export const AppRouter = () => {
@@ -75,7 +74,6 @@ export const AppRouter = () => {
 
   const renderContent = () => {
     const page = renderPage();
-    if (currentPath === '/keamanan') return guard(page);
     if (currentPath.startsWith('/admin')) return guard(page, ['admin']);
     if (currentPath.startsWith('/mitra')) return guard(page, ['provider']);
     if (currentPath === '/pesan' || currentPath.startsWith('/pesan/')) return guard(page);
@@ -92,10 +90,6 @@ export const AppRouter = () => {
   };
 
   const renderPage = () => {
-    if (currentPath === '/keamanan') {
-      return <SecurityPage onNavigate={navigate} />;
-    }
-
     if (currentPath === '/') {
       return <HomePage onNavigate={navigate} />;
     }

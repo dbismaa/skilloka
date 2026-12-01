@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth, DEMO_PASSWORD } from '../../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
@@ -12,7 +12,7 @@ import {
   AlertCircleIcon,
 } from '../common/Icons';
 
-export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) => {
+export const AuthModal = ({ isOpen, onClose, initialTab = 'login', onNavigate }) => {
   const { demoUsers, switchUser, login, register, logout, user } = useAuth();
   const toast = useToast();
 
@@ -29,12 +29,14 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
   const [regPassword, setRegPassword] = useState('');
   const [regRole, setRegRole] = useState('buyer');
 
+  const hasDemo = demoUsers.length > 0;
+
   useEffect(() => {
     if (isOpen) {
-      setActiveTab(initialTab);
+      setActiveTab(initialTab === 'demo' && !hasDemo ? 'login' : initialTab);
       setErrorMsg('');
     }
-  }, [isOpen, initialTab]);
+  }, [isOpen, initialTab, hasDemo]);
 
   if (!isOpen) return null;
 
@@ -45,7 +47,7 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
     else onNavigate('/');
   };
 
-  // Masuk dengan akun demo: tetap melalui POST /auth/login (kata sandi demo), bukan menyamar tanpa sandi
+  // Masuk dengan akun demo (hanya tersedia di mode pengembangan)
   const handleQuickSwitch = async (targetUser) => {
     setErrorMsg('');
     setSwitchingId(targetUser.id);
@@ -125,7 +127,7 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
           <div>
             <h2 className="text-lg font-bold text-ink">{user ? 'Kelola Akun' : 'Masuk / Daftar'}</h2>
             <p className="text-xs text-ink-soft">
-              {user ? 'Ganti ke akun demo lain atau keluar dari sesi ini.' : 'Masuk dengan akun demo atau akun Anda sendiri.'}
+              {user ? 'Ganti akun atau keluar dari sesi ini.' : 'Masuk atau buat akun baru untuk melanjutkan.'}
             </p>
           </div>
           <button
@@ -138,17 +140,19 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
         </div>
 
         <div className="flex border-b border-hairline bg-paper/30 px-4 pt-2 gap-2 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => { setActiveTab('demo'); setErrorMsg(''); }}
-            className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === 'demo'
-                ? 'border-brick text-brick'
-                : 'border-transparent text-ink-soft hover:text-ink'
-            }`}
-          >
-            Pilih Akun Demo (1-Klik)
-          </button>
+          {hasDemo && (
+            <button
+              type="button"
+              onClick={() => { setActiveTab('demo'); setErrorMsg(''); }}
+              className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
+                activeTab === 'demo'
+                  ? 'border-brick text-brick'
+                  : 'border-transparent text-ink-soft hover:text-ink'
+              }`}
+            >
+              Akun Uji (Pengembangan)
+            </button>
+          )}
           <button
             type="button"
             onClick={() => { setActiveTab('login'); setErrorMsg(''); }}
@@ -193,12 +197,12 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
             </div>
           )}
 
-          {activeTab === 'demo' && (
+          {activeTab === 'demo' && hasDemo && (
             <div className="flex flex-col gap-3">
               <div className="text-xs text-ink-soft mb-1 flex items-start gap-1.5">
                 <LockIcon className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                 <span>
-                  Akun demo tetap masuk melalui verifikasi kata sandi di server (sandi demo: <code className="font-mono text-ink">{DEMO_PASSWORD}</code>).
+                  Akun uji hanya muncul di mode pengembangan dan tidak tersedia di situs yang sudah dirilis.
                 </span>
               </div>
 

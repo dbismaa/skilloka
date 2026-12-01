@@ -1,4 +1,4 @@
-// REST API autentikasi (port AuthController.php): akun demo, data pengguna aktif, masuk, daftar, keluar.
+// REST API autentikasi: data pengguna aktif, masuk, daftar, keluar (+ akun demo khusus mode pengembangan).
 // Sesi: baris di tabel `sessions` + JWT (berisi id sesi) di cookie httpOnly. Logout mencabut sesi di database.
 import { Router } from 'express';
 import crypto from 'node:crypto';
@@ -9,15 +9,18 @@ import { query, pool } from '../db.js';
 import { encrypt, safeDecrypt, blindIndex, normalizePhone } from '../utils/crypto.js';
 import { requireAuth, COOKIE_NAME } from '../middleware/auth.js';
 import { ok, fail, wrap } from '../utils/http.js';
+import { closeStreams } from '../realtime.js';
 
 const router = Router();
 const SESSION_HOURS = 8;
+// Akun demo hanya aktif bila ENABLE_DEMO_AUTH=true (mode pengembangan). Di produksi kedua endpoint demo menjawab 404.
+const DEMO_ENABLED = () => process.env.ENABLE_DEMO_AUTH === 'true';
 const DEMO_USER_IDS = [1, 2, 3, 4, 7];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Hash palsu: tetap menjalankan bcrypt saat akun tidak ditemukan agar waktu respons tidak membocorkan akun terdaftar
 const DUMMY_HASH = bcrypt.hashSync('skilloka-dummy-password', 10);
 
-const cookieOptions = () => ({
+export const cookieOptions = () => ({
   httpOnly: true, // tidak bisa dibaca JavaScript di browser (melindungi dari XSS)
   sameSite: 'lax',
   secure: process.env.NODE_ENV === 'production',
@@ -35,7 +38,7 @@ const authLimiter = rateLimit({
 });
 
 /** Membuat sesi baru di database lalu mengirim JWT lewat cookie httpOnly. */
-async function startSession(req, res, userId) {
+export async function startSession(req, res, userId) {
   const sessionId = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000);
 
@@ -54,7 +57,7 @@ async function startSession(req, res, userId) {
  */
 export async function loadFormattedUsers(ids) {
   const { rows } = await query(
-    `SELECT u.id, u.full_name, u.phone_enc, u.email, u.photo_path, u.account_status,
+    `SELECT u.id, u.full_name, u.phone_enc, u.email, u.photo_path, u.account_status, u.phone_verified_at,
             COALESCE((SELECT array_agg(r.code ORDER BY r.id)
                         FROM user_roles ur JOIN roles r ON r.id = ur.role_id
                        WHERE ur.user_id = u.id), '{}') AS roles,
@@ -85,6 +88,7 @@ export async function loadFormattedUsers(ids) {
       email: u.email,
       photo_path: u.photo_path,
       account_status: u.account_status,
+      phone_verified: u.phone_verified_at !== null,
       roles,
       primary_role: roles.includes('admin') ? 'admin' : roles.includes('provider') ? 'provider' : 'buyer',
       provider_profile: u.pp_user_id
@@ -115,15 +119,33 @@ export async function formatUserResponse(userId) {
 /** Menyamarkan nomor HP untuk endpoint publik, mis. 081234567890 -> 0812****7890 */
 const maskPhone = (p) => (p && p.length > 8 ? `${p.slice(0, 4)}${'*'.repeat(p.length - 8)}${p.slice(-4)}` : p);
 
-// GET /auth/demo-users — daftar akun demo. Masuk tetap lewat POST /auth/login memakai login_hint + sandi demo.
+// GET /auth/demo-users — daftar akun demo (hanya mode pengembangan)
 router.get(
   '/auth/demo-users',
   wrap(async (req, res) => {
+    if (!DEMO_ENABLED()) return fail(res, 404, 'Endpoint tidak ditemukan.');
     const users = await loadFormattedUsers(DEMO_USER_IDS);
     ok(
       res,
-      users.map((u) => ({ ...u, phone: maskPhone(u.phone), login_hint: u.email }))
+      users.map(({ email, primary_address, ...u }) => ({ ...u, phone: maskPhone(u.phone) }))
     );
+  })
+);
+
+// POST /auth/demo-login — masuk 1-klik sebagai akun demo (hanya mode pengembangan).
+// Sandi demo tidak pernah dikirim ke / disimpan di kode frontend.
+router.post(
+  '/auth/demo-login',
+  authLimiter,
+  wrap(async (req, res) => {
+    if (!DEMO_ENABLED()) return fail(res, 404, 'Endpoint tidak ditemukan.');
+    const userId = Number(req.body?.user_id);
+    if (!DEMO_USER_IDS.includes(userId)) return fail(res, 422, 'Akun demo tidak dikenal.');
+    const { rows } = await query(`SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL AND account_status = 'active'`, [userId]);
+    if (!rows[0]) return fail(res, 422, 'Akun demo tidak tersedia.');
+    await query('UPDATE users SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1', [userId]);
+    await startSession(req, res, userId);
+    ok(res, await formatUserResponse(userId), 'Berhasil masuk ke akun.');
   })
 );
 
@@ -238,34 +260,33 @@ router.post(
         [userId, role]
       );
 
-      const defaultArea = (await client.query(`SELECT id FROM areas WHERE area_type = 'district' ORDER BY id LIMIT 1`))
-        .rows[0];
+      // Wilayah pilihan pengguna (atau kecamatan pertama bila tidak memilih); titik tengahnya dipakai sebagai lokasi awal
+      const area = (
+        await client.query(
+          `SELECT id, center_latitude, center_longitude FROM areas
+            WHERE ($1::bigint IS NOT NULL AND id = $1::bigint) OR ($1::bigint IS NULL AND area_type = 'district')
+            ORDER BY id LIMIT 1`,
+          [baseAreaId]
+        )
+      ).rows[0];
+      if (!area) throw Object.assign(new Error('Data wilayah belum tersedia.'), { status: 422 });
 
       if (role === 'provider') {
+        // Profil mitra dibuat sebagai draf: baru tampil di katalog setelah diajukan dan disetujui admin
         await client.query(
-          `INSERT INTO provider_profiles (user_id, display_name, bio, base_area_id, workshop_address, onboarding_status, is_available)
-           VALUES ($1, $2, $3, $4, $5, 'draft', TRUE)`,
-          [
-            userId,
-            `Kios ${fullName}`,
-            'Penyedia jasa terdaftar di SKILLOKA.',
-            baseAreaId ?? (defaultArea ? defaultArea.id : 201),
-            workshopAddress || null,
-          ]
+          `INSERT INTO provider_profiles (user_id, display_name, base_area_id, workshop_address,
+                                          approximate_latitude, approximate_longitude, onboarding_status, is_available)
+           VALUES ($1, $2, $3, $4, $5, $6, 'draft', TRUE)`,
+          [userId, fullName, area.id, workshopAddress || null, area.center_latitude, area.center_longitude]
         );
-      } else {
-        // Alamat default pembeli: nama, nomor HP & alamat disimpan terenkripsi
+        await client.query('INSERT INTO provider_service_areas (provider_id, area_id) VALUES ($1, $2)', [userId, area.id]);
+      } else if (workshopAddress) {
+        // Alamat pertama pembeli (bila diisi saat daftar): nama, nomor HP & alamat disimpan terenkripsi
         await client.query(
           `INSERT INTO user_addresses (user_id, area_id, label, recipient_name_enc, recipient_phone_enc, full_address_enc,
                                        latitude, longitude, is_default)
-           VALUES ($1, $2, 'Alamat Utama', $3, $4, $5, -6.6015, 106.8052, TRUE)`,
-          [
-            userId,
-            defaultArea ? defaultArea.id : 202,
-            encrypt(fullName),
-            encrypt(phone),
-            encrypt(workshopAddress || 'Kota Bogor, Jawa Barat'),
-          ]
+           VALUES ($1, $2, 'Alamat Utama', $3, $4, $5, $6, $7, TRUE)`,
+          [userId, area.id, encrypt(fullName), encrypt(phone), encrypt(workshopAddress), area.center_latitude, area.center_longitude]
         );
       }
 
@@ -293,6 +314,7 @@ router.post(
   requireAuth,
   wrap(async (req, res) => {
     await query('UPDATE sessions SET revoked_at = NOW() WHERE id = $1 AND revoked_at IS NULL', [req.sessionId]);
+    closeStreams(req.user.id, [req.sessionId]);
     res.clearCookie(COOKIE_NAME, cookieOptions());
     ok(res, null, 'Berhasil keluar sesi.');
   })

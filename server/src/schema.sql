@@ -455,3 +455,42 @@ CREATE TABLE IF NOT EXISTS stored_files (
   data       BYTEA NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- =====================================================================
+-- Penyesuaian skema untuk basis data yang sudah ada (aman dijalankan berulang)
+-- =====================================================================
+ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ;      -- kapan verifikasi diajukan
+ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS rejection_reason TEXT;         -- alasan penolakan terakhir dari admin
+CREATE INDEX IF NOT EXISTS idx_dispute_media ON dispute_media(dispute_id);
+CREATE INDEX IF NOT EXISTS idx_service_reports ON service_reports(report_status, created_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
+
+-- Satu nama status untuk "menunggu konfirmasi pelanggan"
+UPDATE bookings SET booking_status = 'awaiting_buyer_approval' WHERE booking_status = 'awaiting_customer_approval';
+UPDATE booking_status_logs SET to_status = 'awaiting_buyer_approval' WHERE to_status = 'awaiting_customer_approval';
+UPDATE booking_status_logs SET from_status = 'awaiting_buyer_approval' WHERE from_status = 'awaiting_customer_approval';
+
+-- Pemberitahuan waktu nyata: setiap notifikasi / pesan chat baru disiarkan lewat LISTEN/NOTIFY,
+-- lalu server meneruskannya ke browser penerima (Server-Sent Events).
+CREATE OR REPLACE FUNCTION skilloka_notify_event() RETURNS trigger AS $fn$
+DECLARE
+  conv RECORD;
+BEGIN
+  IF TG_TABLE_NAME = 'notifications' THEN
+    PERFORM pg_notify('skilloka_events', json_build_object('type', 'notification', 'users', json_build_array(NEW.user_id))::text);
+  ELSE
+    SELECT buyer_id, provider_id INTO conv FROM conversations WHERE id = NEW.conversation_id;
+    PERFORM pg_notify('skilloka_events', json_build_object(
+      'type', 'message', 'conversation_id', NEW.conversation_id,
+      'users', json_build_array(conv.buyer_id, conv.provider_id))::text);
+  END IF;
+  RETURN NEW;
+END
+$fn$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_notifications_event ON notifications;
+CREATE TRIGGER trg_notifications_event AFTER INSERT ON notifications
+  FOR EACH ROW EXECUTE FUNCTION skilloka_notify_event();
+DROP TRIGGER IF EXISTS trg_messages_event ON messages;
+CREATE TRIGGER trg_messages_event AFTER INSERT ON messages
+  FOR EACH ROW EXECUTE FUNCTION skilloka_notify_event();

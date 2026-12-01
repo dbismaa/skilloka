@@ -18,10 +18,29 @@ import chatRoutes from './routes/chat.js';
 import buyerRoutes from './routes/buyer.js';
 import providerRoutes from './routes/provider.js';
 import adminRoutes from './routes/admin.js';
-import securityRoutes from './routes/security.js';
+import accountRoutes from './routes/account.js';
+import { originCheck } from './middleware/security.js';
+import { startRealtime } from './realtime.js';
+import { scheduleMaintenance, maintenanceOnRequest } from './maintenance.js';
 import { STORAGE_DIR, ensureLocalFile } from './storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Gagal cepat: server tidak boleh melayani request dengan rahasia bawaan / kunci enkripsi yang salah
+function assertSecrets() {
+  const problems = [];
+  const jwt = process.env.JWT_SECRET || '';
+  if (jwt.length < 32 || jwt === 'ganti-dengan-rahasia-jwt-yang-panjang') {
+    problems.push('JWT_SECRET belum diisi dengan string acak minimal 32 karakter.');
+  }
+  if (!/^[0-9a-fA-F]{64}$/.test(process.env.ENCRYPTION_KEY || '')) {
+    problems.push('ENCRYPTION_KEY harus 64 karakter heksadesimal (32 byte).');
+  }
+  if (!process.env.DATABASE_URL) problems.push('DATABASE_URL belum diisi.');
+  if (problems.length) throw new Error(`Konfigurasi server/.env tidak aman: ${problems.join(' ')}`);
+}
+assertSecrets();
+
 // Di Vercel aplikasi berjalan sebagai fungsi serverless: tidak ada app.listen, Vercel yang memanggil `app`
 const IS_SERVERLESS = Boolean(process.env.VERCEL);
 fs.mkdirSync(path.join(STORAGE_DIR, 'public'), { recursive: true });
@@ -70,12 +89,14 @@ app.use(
     },
   })
 );
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }));
+app.use(cors({ origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((o) => o.trim()), credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+app.use('/api', originCheck);
+if (IS_SERVERLESS) app.use('/api', maintenanceOnRequest);
 
-// File unggahan publik (foto layanan & portofolio). File privat (bukti kerja) TIDAK disajikan di sini.
-// Foto unggahan publik (portofolio). Bila file tidak ada di folder, dipulihkan dulu dari basis data.
+// File unggahan publik (foto layanan, portofolio, foto profil). File privat (bukti kerja, dokumen verifikasi,
+// lampiran chat) TIDAK disajikan di sini. Bila file tidak ada di folder, dipulihkan dulu dari basis data.
 const PUBLIC_DIR = path.join(STORAGE_DIR, 'public');
 app.use('/uploads', (req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
@@ -102,7 +123,7 @@ v1.use(chatRoutes);
 v1.use(buyerRoutes);
 v1.use(providerRoutes);
 v1.use(adminRoutes);
-v1.use(securityRoutes);
+v1.use(accountRoutes);
 app.use('/api/v1', v1);
 
 app.use('/api', (req, res) => fail(res, 404, 'Endpoint tidak ditemukan.'));
@@ -129,6 +150,8 @@ app.use((err, req, res, next) => {
 async function start() {
   await waitForDatabase();
   await migrate();
+  startRealtime();
+  scheduleMaintenance();
   app.listen(PORT, () => console.log(`[api] SKILLOKA REST API berjalan di http://localhost:${PORT}`));
 }
 

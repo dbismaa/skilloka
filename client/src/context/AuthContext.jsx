@@ -4,8 +4,6 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 // (cookie httpOnly yang tidak bisa dibaca JavaScript). Saat aplikasi dibuka, frontend
 // menanyakan ke REST API GET /api/v1/auth/me siapa pengguna yang sedang login.
 
-export const DEMO_PASSWORD = 'password123';
-
 const AuthContext = createContext(null);
 
 async function postJson(url, body) {
@@ -28,7 +26,7 @@ export const AuthProvider = ({ children }) => {
   const [authLoading, setAuthLoading] = useState(true);
   const [demoUsers, setDemoUsers] = useState([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalTab, setAuthModalTab] = useState('demo');
+  const [authModalTab, setAuthModalTab] = useState('login');
 
   const refreshUser = useCallback(async () => {
     try {
@@ -63,11 +61,12 @@ export const AuthProvider = ({ children }) => {
     return json.data;
   }, []);
 
-  // Akun demo tetap masuk lewat endpoint login yang sama (dengan kata sandi demo), bukan "ganti user" tanpa sandi
-  const switchUser = useCallback(
-    (demoUser) => login(demoUser.login_hint || demoUser.email || demoUser.phone, DEMO_PASSWORD),
-    [login]
-  );
+  // Akun demo hanya tersedia bila server dijalankan dengan ENABLE_DEMO_AUTH=true (mode pengembangan)
+  const switchUser = useCallback(async (demoUser) => {
+    const json = await postJson('/api/v1/auth/demo-login', { user_id: demoUser.id });
+    setUser(json.data);
+    return json.data;
+  }, []);
 
   const register = useCallback(async (data) => {
     const json = await postJson('/api/v1/auth/register', data);
@@ -84,7 +83,7 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   }, []);
 
-  const openAuthModal = useCallback((initialTab = 'demo') => {
+  const openAuthModal = useCallback((initialTab = 'login') => {
     setAuthModalTab(initialTab);
     setAuthModalOpen(true);
   }, []);
