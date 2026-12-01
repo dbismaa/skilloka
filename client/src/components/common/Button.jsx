@@ -11,19 +11,20 @@ export const Button = ({
   onClick,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+  const baseStyles =
+    'btn-tactile inline-flex items-center justify-center gap-2 rounded-full font-medium focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
   const variants = {
-    primary: 'bg-brick hover:bg-brick-dk active:bg-brick-dk text-white border border-transparent shadow-none',
-    secondary: 'bg-surface hover:bg-paper text-ink border border-border shadow-none',
-    danger: 'bg-rust-red hover:bg-red-800 active:bg-red-800 text-white border border-transparent shadow-none',
-    subtle: 'bg-transparent hover:bg-hairline/60 text-ink-soft hover:text-ink border border-transparent',
+    primary: 'bg-forest hover:bg-forest-hover active:bg-forest-hover text-white border border-transparent shadow-xs',
+    secondary: 'bg-white hover:bg-sage-pastel/70 text-forest-dark border border-hairline-strong hover:border-forest/40',
+    danger: 'bg-rust-red hover:bg-red-800 active:bg-red-800 text-white border border-transparent shadow-xs',
+    subtle: 'bg-transparent hover:bg-sage-pastel/70 text-sage-muted hover:text-forest-dark border border-transparent',
   };
 
   const sizes = {
-    sm: 'text-sm py-1.5 px-3 rounded-md min-h-[38px]',
-    md: 'text-base py-2.5 px-4 rounded-md min-h-[44px]',
-    lg: 'text-lg py-3 px-6 rounded-md min-h-[50px] font-semibold',
+    sm: 'text-xs sm:text-sm py-1.5 px-4 min-h-[36px]',
+    md: 'text-sm py-2 px-5 min-h-[42px]',
+    lg: 'text-sm sm:text-base py-2.5 px-6 min-h-[48px] font-semibold',
   };
 
   return (
@@ -35,9 +36,7 @@ export const Button = ({
       className={`${baseStyles} ${variants[variant] || variants.primary} ${sizes[size] || sizes.md} ${className}`}
       {...props}
     >
-      {loading && (
-        <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />
-      )}
+      {loading && <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />}
       {children}
     </button>
   );

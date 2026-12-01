@@ -5,8 +5,8 @@ import { Button } from '../common/Button';
 import { SearchIcon, StarIcon, XIcon } from '../common/Icons';
 import { formatRupiah, formatDistanceKm, serviceModeLabels } from '../../messages';
 
-const BRICK = '#C2410C';
-const INK = '#1C1917';
+const BRICK = '#46733A';
+const INK = '#1E2B1A';
 const DEFAULT_CENTER = [-6.5971, 106.7972];
 
 /** Layanan dengan titik peta yang sama (mis. beberapa jasa dari satu mitra) digabung menjadi satu penanda. */
@@ -151,7 +151,7 @@ export const NearbyServicesMap = ({
 
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
-      <div className="relative w-full h-[420px] sm:h-[520px] bg-paper border border-hairline rounded-md overflow-hidden">
+      <div className="relative w-full h-[420px] sm:h-[520px] bg-cream border border-sage-pastel rounded-md overflow-hidden">
         <div ref={containerRef} className="w-full h-full" role="application" aria-label="Peta sebaran layanan di sekitar Anda" />
 
         {onSearchArea && moved && (
@@ -168,32 +168,32 @@ export const NearbyServicesMap = ({
         </div>
 
         {selected && (
-          <div className="absolute inset-x-2 bottom-10 sm:bottom-12 z-[500] max-h-[55%] overflow-y-auto bg-surface border border-border rounded-md shadow-lg">
-            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-hairline sticky top-0 bg-surface">
-              <span className="text-xs font-bold text-ink truncate">
+          <div className="absolute inset-x-2 bottom-10 sm:bottom-12 z-[500] max-h-[55%] overflow-y-auto bg-white border border-sage-bar rounded-md shadow-lg">
+            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-sage-pastel sticky top-0 bg-white">
+              <span className="text-xs font-bold text-forest-dark truncate">
                 {selected.items[0].provider.display_name}
                 {selected.kind === 'workshop' ? ' · lokasi kios' : ' · perkiraan wilayah mitra'}
               </span>
-              <button type="button" onClick={() => setSelectedKey(null)} className="p-1 rounded text-ink-soft hover:text-ink" aria-label="Tutup">
+              <button type="button" onClick={() => setSelectedKey(null)} className="p-1 rounded text-sage-muted hover:text-forest-dark" aria-label="Tutup">
                 <XIcon className="w-4 h-4" />
               </button>
             </div>
-            <ul className="divide-y divide-hairline">
+            <ul className="divide-y divide-sage-pastel">
               {selected.items.map((s) => {
                 const hasReviews = s.provider.reviews_count > 0;
                 return (
                   <li key={s.id} className="p-3 flex items-center gap-3">
-                    <img src={s.image_url} alt="" className="w-14 h-14 rounded object-cover bg-paper shrink-0" loading="lazy" />
+                    <img src={s.image_url} alt="" className="w-14 h-14 rounded object-cover bg-cream shrink-0" loading="lazy" />
                     <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                      <span className="text-sm font-bold text-ink line-clamp-2 leading-snug">{s.title}</span>
-                      <span className="text-xs text-ink-soft">
+                      <span className="text-sm font-bold text-forest-dark line-clamp-2 leading-snug">{s.title}</span>
+                      <span className="text-xs text-sage-muted">
                         {serviceModeLabels[s.service_mode] || s.service_mode}
                         {formatDistanceKm(s.distance_km) ? ` · ${formatDistanceKm(s.distance_km)}` : ''}
                       </span>
-                      <span className="text-xs text-ink flex items-center gap-2">
+                      <span className="text-xs text-forest-dark flex items-center gap-2">
                         <b className="tabular-nums">Mulai {formatRupiah(s.base_price)}</b>
                         {hasReviews && (
-                          <span className="inline-flex items-center gap-0.5 text-ink-soft">
+                          <span className="inline-flex items-center gap-0.5 text-sage-muted">
                             <StarIcon className="w-3 h-3 text-amber-500" filled />
                             <span className="tabular-nums">{Number(s.provider.rating).toFixed(1)}</span>
                           </span>
@@ -208,18 +208,18 @@ export const NearbyServicesMap = ({
               })}
             </ul>
             {selected.kind === 'workshop' && selected.items[0].map_point.address && (
-              <p className="px-3 py-2 text-xs text-ink-soft border-t border-hairline">{selected.items[0].map_point.address}</p>
+              <p className="px-3 py-2 text-xs text-sage-muted border-t border-sage-pastel">{selected.items[0].map_point.address}</p>
             )}
           </div>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sage-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-brick border border-white shadow" /> Jasa panggilan (titik perkiraan wilayah mitra)
+          <span className="w-3 h-3 rounded-full bg-forest border border-white shadow" /> Jasa panggilan (titik perkiraan wilayah mitra)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-[3px] bg-ink border border-white shadow" /> Kios / bengkel
+          <span className="w-3 h-3 rounded-[3px] bg-forest-dark border border-white shadow" /> Kios / bengkel
         </span>
         {userPoint && (
           <span className="inline-flex items-center gap-1.5">

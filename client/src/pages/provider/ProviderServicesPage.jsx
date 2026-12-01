@@ -241,18 +241,18 @@ export const ProviderServicesPage = ({ onNavigate }) => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-hairline pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sage-pastel pb-4">
         <div>
           <button
             type="button"
             onClick={() => onNavigate && onNavigate('/mitra')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors mb-2"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest-dark transition-colors mb-2"
           >
             <ArrowLeftIcon className="w-4 h-4" />
             <span>Kembali ke Kios Mitra</span>
           </button>
-          <h1 className="text-2xl font-bold text-ink">Kelola Layanan Kios Jasa</h1>
-          <p className="text-xs text-ink-soft mt-0.5">
+          <h1 className="text-2xl font-bold text-forest-dark">Kelola Layanan Kios Jasa</h1>
+          <p className="text-xs text-sage-muted mt-0.5">
             Daftar keahlian, tarif awal acuan, estimasi waktu kerja, mode layanan, dan foto tiap layanan.
           </p>
         </div>
@@ -273,13 +273,13 @@ export const ProviderServicesPage = ({ onNavigate }) => {
           <LoadingSkeleton lines={4} />
         </div>
       ) : services.length === 0 ? (
-        <div className="p-12 text-center bg-surface border border-hairline rounded-lg flex flex-col items-center gap-3">
-          <StoreIcon className="w-12 h-12 text-ink-soft/40" />
-          <h3 className="text-base font-bold text-ink">Belum Ada Layanan Terdaftar</h3>
-          <p className="text-xs text-ink-soft max-w-sm">
+        <div className="p-10 text-center card-surface flex flex-col items-center gap-3">
+          <StoreIcon className="w-11 h-11 text-sage-muted/50" />
+          <h3 className="text-base font-semibold text-forest-dark">Belum Ada Layanan Terdaftar</h3>
+          <p className="text-xs text-sage-muted max-w-sm">
             Kios Anda belum memiliki listing layanan aktif. Tambahkan layanan pertama agar pelanggan dapat menemukan keahlian Anda di katalog lokal.
           </p>
-          <Button variant="primary" onClick={openCreateModal} className="mt-2 text-xs">
+          <Button variant="primary" size="sm" onClick={openCreateModal} className="mt-2">
             Tambah Layanan Pertama
           </Button>
         </div>
@@ -288,24 +288,24 @@ export const ProviderServicesPage = ({ onNavigate }) => {
           {services.map((svc) => (
             <div
               key={svc.id}
-              className="p-5 bg-surface border border-hairline rounded-lg flex flex-col justify-between gap-4 shadow-sm hover:border-border transition-all"
+              className="p-5 card-interactive h-full flex flex-col justify-between gap-4"
             >
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2.5">
                 <div className="flex items-center gap-3">
                   {svc.media && svc.media.length > 0 ? (
                     <img
                       src={svc.media[0].file_path}
                       alt={svc.media[0].caption || `Foto sampul ${svc.title}`}
                       loading="lazy"
-                      className="w-20 h-16 object-cover rounded border border-hairline bg-paper shrink-0"
+                      className="w-20 h-16 object-cover rounded-lg border border-hairline bg-cream shrink-0"
                     />
                   ) : (
-                    <div className="w-20 h-16 rounded border border-dashed border-border bg-paper flex items-center justify-center shrink-0">
-                      <PhotoIcon className="w-6 h-6 text-ink-soft/50" />
+                    <div className="w-20 h-16 rounded-lg border border-dashed border-hairline-strong bg-cream flex items-center justify-center shrink-0">
+                      <PhotoIcon className="w-6 h-6 text-sage-muted/50" />
                     </div>
                   )}
-                  <div className="text-xs text-ink-soft min-w-0">
-                    <p className="font-semibold text-ink tabular-nums">
+                  <div className="text-xs text-sage-muted min-w-0">
+                    <p className="font-semibold text-forest-dark tabular-nums">
                       {(svc.media || []).length}/{MAX_SERVICE_PHOTOS} foto
                     </p>
                     <p>
@@ -316,7 +316,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                     <button
                       type="button"
                       onClick={() => openEditModal(svc)}
-                      className="font-bold text-brick hover:underline mt-0.5"
+                      className="font-medium text-forest hover:underline mt-0.5"
                     >
                       Kelola Foto
                     </button>
@@ -325,54 +325,54 @@ export const ProviderServicesPage = ({ onNavigate }) => {
 
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-brick block">
+                    <span className="text-xs font-medium text-forest block">
                       {svc.category?.name || 'Jasa Umum'}
                     </span>
-                    <h3 className="text-base font-bold text-ink mt-0.5 leading-snug">
+                    <h3 className="text-base font-semibold text-forest-dark mt-0.5 leading-snug">
                       {svc.title}
                     </h3>
                   </div>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 ${
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
                     svc.listing_status === 'published'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
+                      ? 'bg-leaf/10 text-leaf border border-leaf/20'
+                      : 'bg-turmeric/10 text-turmeric border border-turmeric/25'
                   }`}>
                     {LISTING_STATUS_LABELS[svc.listing_status] || svc.listing_status}
                   </span>
                 </div>
 
-                <p className="text-xs text-ink-soft line-clamp-2 leading-relaxed">
+                <p className="text-xs text-sage-muted line-clamp-2 leading-relaxed">
                   {svc.description}
                 </p>
 
                 <div className="pt-3 border-t border-hairline grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <span className="text-[10px] text-ink-soft block">Mode Layanan:</span>
-                    <span className="font-semibold text-ink">
+                    <span className="text-[11px] text-sage-muted block">Mode Layanan</span>
+                    <span className="font-medium text-forest-dark">
                       {serviceModeLabels[svc.service_mode] || svc.service_mode}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-ink-soft block">Estimasi Durasi:</span>
-                    <span className="font-semibold text-ink tabular-nums">
+                    <span className="text-[11px] text-sage-muted block">Estimasi Durasi</span>
+                    <span className="font-medium text-forest-dark tabular-nums">
                       {svc.estimated_duration_minutes || 60} Menit
                     </span>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-hairline flex items-center justify-between">
-                  <span className="text-[10px] text-ink-soft uppercase tracking-wider">Tarif Mulai Dari</span>
-                  <span className="text-base font-bold text-brick tabular-nums">
+                <div className="pt-2.5 border-t border-hairline flex items-center justify-between">
+                  <span className="text-xs text-sage-muted">Tarif Mulai Dari</span>
+                  <span className="text-base font-bold text-forest tabular-nums">
                     {formatRupiah(svc.base_price)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-hairline">
+              <div className="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-hairline">
                 <button
                   type="button"
                   onClick={() => onNavigate && onNavigate(`/jasa/${svc.id}`)}
-                  className="text-xs text-ink-soft hover:text-ink font-semibold"
+                  className="text-xs text-sage-muted hover:text-forest-dark font-semibold"
                 >
                   Lihat di Katalog
                 </button>
@@ -404,16 +404,16 @@ export const ProviderServicesPage = ({ onNavigate }) => {
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-ink/50 backdrop-blur-sm"
+            className="fixed inset-0 bg-forest-dark/55 backdrop-blur-[2px] animate-backdrop-in"
             onClick={closeModal}
           />
-          <div className="relative w-full max-w-lg bg-surface border border-hairline rounded-lg p-6 shadow-2xl flex flex-col gap-4 z-10 animate-fade-in max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
+          <div className="relative w-full max-w-lg bg-white border border-hairline rounded-2xl p-5 sm:p-6 shadow-floating flex flex-col gap-4 z-10 max-h-[90vh] overflow-y-auto animate-modal-in">
+            <div className="flex items-start justify-between gap-3 border-b border-sage-pastel pb-3">
               <div>
-                <h3 className="text-base font-bold text-ink">
+                <h3 className="text-base font-bold text-forest-dark">
                   {editingService ? 'Edit Layanan Kios' : 'Tambah Layanan Jasa Baru'}
                 </h3>
-                <p className="text-xs text-ink-soft mt-0.5">
+                <p className="text-xs text-sage-muted mt-0.5">
                   Isi spesifikasi layanan secara transparan sesuai standar keahlian Anda.
                 </p>
               </div>
@@ -421,7 +421,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                 type="button"
                 onClick={closeModal}
                 aria-label="Tutup"
-                className="p-1 rounded text-ink-soft hover:text-ink"
+                className="p-1 rounded text-sage-muted hover:text-forest-dark"
               >
                 <XIcon className="w-5 h-5" />
               </button>
@@ -437,11 +437,11 @@ export const ProviderServicesPage = ({ onNavigate }) => {
               />
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-ink">Kategori Layanan:</label>
+                <label className="text-xs font-bold text-forest-dark">Kategori Layanan:</label>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full p-2.5 text-xs bg-paper border border-hairline rounded-md font-medium text-ink"
+                  className="w-full p-2.5 text-xs bg-cream border border-sage-pastel rounded-md font-medium text-forest-dark"
                   required
                 >
                   {categories.map((c) => (
@@ -454,11 +454,11 @@ export const ProviderServicesPage = ({ onNavigate }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-ink">Mode Layanan:</label>
+                  <label className="text-xs font-bold text-forest-dark">Mode Layanan:</label>
                   <select
                     value={serviceMode}
                     onChange={(e) => setServiceMode(e.target.value)}
-                    className="w-full p-2.5 text-xs bg-paper border border-hairline rounded-md font-medium text-ink"
+                    className="w-full p-2.5 text-xs bg-cream border border-sage-pastel rounded-md font-medium text-forest-dark"
                   >
                     <option value="onsite">Kunjungan ke Lokasi (Onsite)</option>
                     <option value="workshop">Datang ke Kios / Bengkel</option>
@@ -467,11 +467,11 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-ink">Skema Harga:</label>
+                  <label className="text-xs font-bold text-forest-dark">Skema Harga:</label>
                   <select
                     value={priceType}
                     onChange={(e) => setPriceType(e.target.value)}
-                    className="w-full p-2.5 text-xs bg-paper border border-hairline rounded-md font-medium text-ink"
+                    className="w-full p-2.5 text-xs bg-cream border border-sage-pastel rounded-md font-medium text-forest-dark"
                   >
                     <option value="starting_from">Tarif Mulai Dari</option>
                     <option value="fixed">Tarif Tetap (Fixed)</option>
@@ -505,9 +505,9 @@ export const ProviderServicesPage = ({ onNavigate }) => {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-ink flex items-center justify-between">
+                <label className="text-xs font-bold text-forest-dark flex items-center justify-between">
                   <span>Deskripsi Lengkap Keahlian & Jasa</span>
-                  <span className="text-[10px] text-ink-soft font-normal tabular-nums">
+                  <span className="text-[10px] text-sage-muted font-normal tabular-nums">
                     {description.length} karakter (min 20)
                   </span>
                 </label>
@@ -516,16 +516,16 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Jelaskan jenis kerusakan yang biasa ditangani, garansi personal, keaslian sparepart, dan syarat pelaksanaan..."
-                  className="w-full p-3 text-xs bg-paper border border-hairline rounded-md focus:outline-none focus:border-brick resize-none leading-relaxed"
+                  className="w-full p-3 text-xs bg-cream border border-sage-pastel rounded-md focus:outline-none focus:border-forest resize-none leading-relaxed"
                   required
                 />
               </div>
 
-              <div className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft leading-relaxed">
+              <div className="p-3 bg-cream rounded border border-sage-pastel text-[11px] text-sage-muted leading-relaxed">
                 <b>Kepatuhan Listing SKILLOKA:</b> Biaya material/sparepart yang belum pasti wajib ditulis terpisah pada dokumen penawaran resmi (Offer Builder), tidak diperkenankan memasukkan total palsu.
               </div>
 
-              <div className="flex justify-end gap-2.5 pt-2 border-t border-hairline">
+              <div className="flex justify-end gap-2.5 pt-2 border-t border-sage-pastel">
                 <Button
                   variant="secondary"
                   size="md"
@@ -546,28 +546,28 @@ export const ProviderServicesPage = ({ onNavigate }) => {
               </div>
             </form>
 
-            <div className="flex flex-col gap-3 border-t border-hairline pt-4">
+            <div className="flex flex-col gap-3 border-t border-sage-pastel pt-4">
               <div>
-                <h4 className="text-sm font-bold text-ink">
+                <h4 className="text-sm font-bold text-forest-dark">
                   Foto Layanan{editingService ? ` (${editingMedia.length}/${MAX_SERVICE_PHOTOS})` : ''}
                 </h4>
-                <p className="text-xs text-ink-soft mt-0.5">
+                <p className="text-xs text-sage-muted mt-0.5">
                   Maksimal {MAX_SERVICE_PHOTOS} foto per layanan. Foto pertama menjadi sampul di katalog.
                 </p>
               </div>
 
               {!editingService ? (
-                <p className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft leading-relaxed">
+                <p className="p-3 bg-cream rounded border border-sage-pastel text-[11px] text-sage-muted leading-relaxed">
                   Foto bisa ditambahkan setelah layanan diterbitkan. Form ini tetap terbuka supaya Anda bisa langsung mengunggahnya.
                 </p>
               ) : (
                 <>
                   {editingMedia.length === 0 ? (
-                    <p className="text-xs text-ink-soft italic">Layanan ini belum punya foto.</p>
+                    <p className="text-xs text-sage-muted italic">Layanan ini belum punya foto.</p>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {editingMedia.map((m, idx) => (
-                        <div key={m.id} className="border border-hairline rounded bg-paper overflow-hidden flex flex-col">
+                        <div key={m.id} className="border border-sage-pastel rounded bg-cream overflow-hidden flex flex-col">
                           <div className="relative">
                             <img
                               src={m.file_path}
@@ -576,20 +576,20 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                               className="w-full h-24 object-cover"
                             />
                             {idx === 0 && (
-                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-ink text-white text-[10px] font-bold uppercase">
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-forest-dark text-white text-[10px] font-bold uppercase rounded-full">
                                 Sampul
                               </span>
                             )}
                           </div>
                           <div className="p-1.5 flex items-start justify-between gap-1">
-                            <span className="text-[11px] text-ink-soft line-clamp-2 min-w-0 break-words">
+                            <span className="text-[11px] text-sage-muted line-clamp-2 min-w-0 break-words">
                               {m.caption || 'Tanpa keterangan'}
                             </span>
                             <button
                               type="button"
                               disabled={deletingPhotoId !== null}
                               onClick={() => handleDeletePhoto(m.id)}
-                              className="p-1.5 text-ink-soft hover:text-rust-red disabled:opacity-40 shrink-0"
+                              className="p-1.5 text-sage-muted hover:text-rust-red disabled:opacity-40 shrink-0"
                               title="Hapus foto"
                               aria-label={`Hapus foto ${idx + 1}`}
                             >
@@ -602,31 +602,31 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                   )}
 
                   {photoLimitReached ? (
-                    <p className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft leading-relaxed">
+                    <p className="p-3 bg-cream rounded border border-sage-pastel text-[11px] text-sage-muted leading-relaxed">
                       Batas {MAX_SERVICE_PHOTOS} foto sudah tercapai. Hapus salah satu foto untuk mengunggah yang baru.
                     </p>
                   ) : (
-                    <div className="p-3 bg-paper rounded border border-hairline flex flex-col gap-2">
-                      <label htmlFor="foto-layanan" className="text-xs font-bold text-ink">Tambah Foto</label>
+                    <div className="p-3 bg-cream rounded border border-sage-pastel flex flex-col gap-2">
+                      <label htmlFor="foto-layanan" className="text-xs font-bold text-forest-dark">Tambah Foto</label>
                       <input
                         id="foto-layanan"
                         ref={photoInputRef}
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         onChange={handlePhotoFileChange}
-                        className="text-xs text-ink-soft file:mr-3 file:py-2 file:px-3 file:rounded-md file:border file:border-border file:bg-surface file:text-xs file:font-semibold file:text-ink"
+                        className="text-xs text-sage-muted file:mr-3 file:py-2 file:px-3 file:rounded-md file:border file:border-sage-bar file:bg-white file:text-xs file:font-semibold file:text-forest-dark"
                       />
                       {photoError ? (
                         <span className="text-xs text-rust-red font-medium">{photoError}</span>
                       ) : (
-                        <span className="text-[10px] text-ink-soft">JPEG, PNG, atau WEBP, maksimal 5 MB.</span>
+                        <span className="text-[10px] text-sage-muted">JPEG, PNG, atau WEBP, maksimal 5 MB.</span>
                       )}
                       {photoPreviewUrl && (
                         <>
                           <img
                             src={photoPreviewUrl}
                             alt="Pratinjau foto layanan"
-                            className="h-32 w-full object-cover rounded-md border border-hairline"
+                            className="h-32 w-full object-cover rounded-md border border-sage-pastel"
                           />
                           <input
                             type="text"
@@ -635,7 +635,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                             maxLength={200}
                             placeholder="Keterangan foto (opsional)"
                             aria-label="Keterangan foto"
-                            className="w-full p-2.5 text-xs bg-surface border border-hairline rounded-md text-ink focus:outline-none focus:border-brick"
+                            className="w-full p-2.5 text-xs bg-white border border-hairline-strong rounded-lg text-forest-dark focus:outline-none focus:border-forest"
                           />
                           <div className="flex justify-end">
                             <Button

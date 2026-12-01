@@ -51,10 +51,10 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
   if (loading) {
     return (
       <div className="w-full flex flex-col gap-6 animate-pulse">
-        <div className="w-32 h-6 bg-hairline rounded" />
-        <div className="w-full h-72 bg-hairline rounded-md" />
-        <div className="w-2/3 h-8 bg-hairline rounded" />
-        <div className="w-1/2 h-5 bg-hairline rounded" />
+        <div className="w-32 h-6 bg-sage-pastel rounded" />
+        <div className="w-full h-72 bg-sage-pastel rounded-md" />
+        <div className="w-2/3 h-8 bg-sage-pastel rounded" />
+        <div className="w-1/2 h-5 bg-sage-pastel rounded" />
       </div>
     );
   }
@@ -62,10 +62,10 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
   if (error || !service) {
     return (
       <div className="max-w-md mx-auto text-center py-16 flex flex-col items-center gap-4">
-        <div className="w-12 h-12 rounded-full bg-paper flex items-center justify-center text-ink-soft border border-hairline">
+        <div className="w-12 h-12 rounded-full bg-cream flex items-center justify-center text-sage-muted border border-sage-pastel">
           <InfoIcon className="w-6 h-6" />
         </div>
-        <h2 className="text-lg font-bold text-ink">{error || 'Layanan Tidak Ditemukan'}</h2>
+        <h2 className="text-lg font-bold text-forest-dark">{error || 'Layanan Tidak Ditemukan'}</h2>
         <Button variant="secondary" onClick={() => onNavigate && onNavigate('/jasa')}>
           Kembali ke Pencarian
         </Button>
@@ -126,7 +126,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate && onNavigate('/jasa')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest-dark transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           <span>Kembali ke Hasil Pencarian</span>
@@ -136,7 +136,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2 flex flex-col gap-6">
           {!service.is_public && (
-            <div className="p-3 bg-turmeric/10 border border-turmeric/30 rounded-md text-xs text-ink flex items-start gap-2" role="status">
+            <div className="p-3 bg-turmeric/10 border border-turmeric/30 rounded-md text-xs text-forest-dark flex items-start gap-2" role="status">
               <InfoIcon className="w-4 h-4 text-turmeric shrink-0 mt-0.5" />
               <span>
                 Pratinjau: layanan ini belum tayang di katalog publik
@@ -146,10 +146,10 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
           )}
 
           <div className="flex flex-col gap-2">
-            <div className="relative w-full aspect-[4/3] bg-paper border border-hairline rounded-md overflow-hidden">
+            <div className="relative w-full aspect-[4/3] bg-cream border border-hairline rounded-xl overflow-hidden">
               <img src={photo.url} alt={photo.caption || service.title} className="w-full h-full object-cover" />
               <div className="absolute top-3 left-3 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded text-xs font-semibold bg-ink/85 text-white tracking-wide">
+                <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-forest-dark/80 backdrop-blur-sm text-white">
                   {modeLabel}
                 </span>
               </div>
@@ -157,7 +157,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
                 <FavoriteButton serviceId={service.id} initial={service.is_favorite} className="absolute top-3 right-3" />
               )}
               {photos.length > 1 && (
-                <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded text-[11px] font-semibold bg-ink/75 text-white tabular-nums">
+                <span className="absolute bottom-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-forest-dark/75 text-white tabular-nums">
                   {photoIndex + 1} / {photos.length}
                 </span>
               )}
@@ -172,8 +172,8 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
                     aria-selected={i === photoIndex}
                     aria-label={`Foto ${i + 1}`}
                     onClick={() => setPhotoIndex(i)}
-                    className={`shrink-0 w-20 h-16 rounded-md overflow-hidden border-2 transition-colors ${
-                      i === photoIndex ? 'border-brick' : 'border-transparent opacity-80 hover:opacity-100'
+                    className={`shrink-0 w-20 h-16 rounded-lg overflow-hidden border-2 transition-colors ${
+                      i === photoIndex ? 'border-forest' : 'border-transparent opacity-75 hover:opacity-100'
                     }`}
                   >
                     <img src={ph.url} alt="" className="w-full h-full object-cover" loading="lazy" />
@@ -184,15 +184,15 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
           </div>
 
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-brick">
+            <span className="text-xs font-medium text-forest">
               {service.category_name}
             </span>
-            <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em] leading-tight">
               {service.title}
             </h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sage-muted">
               {service.duration_hours && (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <ClockIcon className="w-3.5 h-3.5" />
                   Estimasi pengerjaan ±{service.duration_hours} jam
                 </span>
@@ -200,26 +200,26 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
               <span className="inline-flex items-center gap-1">
                 <StarIcon className="w-3.5 h-3.5 text-amber-500" filled />
                 {service.review_count > 0 ? (
-                  <span>
-                    <b className="text-ink tabular-nums">{Number(service.rating).toFixed(1)}</b> dari {service.review_count} ulasan
+                  <span className="tabular-nums">
+                    <b className="text-forest-dark font-semibold">{Number(service.rating).toFixed(1)}</b> dari {service.review_count} ulasan
                   </span>
                 ) : (
                   <span>Belum ada ulasan</span>
                 )}
               </span>
-              {service.completed_orders > 0 && <span>{service.completed_orders} pesanan selesai</span>}
+              {service.completed_orders > 0 && <span className="tabular-nums">{service.completed_orders} pesanan selesai</span>}
             </div>
           </div>
 
-          <div className="p-4 bg-surface border border-hairline rounded-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-paper border border-border flex items-center justify-center font-bold text-lg text-ink">
+          <div className="p-4 sm:p-5 card-surface flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-full bg-cream border border-hairline-strong flex items-center justify-center font-semibold text-base text-forest-dark shrink-0">
                 {service.provider.name.charAt(0)}
               </div>
               <div className="flex flex-col">
-                <span className="text-xs text-ink-soft font-semibold">Penyedia Jasa:</span>
-                <span className="text-base font-bold text-ink">{service.provider.display_name}</span>
-                <span className="text-xs text-ink-soft">
+                <span className="text-xs text-sage-muted">Penyedia Jasa</span>
+                <span className="text-base font-semibold text-forest-dark">{service.provider.display_name}</span>
+                <span className="text-xs text-sage-muted tabular-nums">
                   {[
                     service.provider.experience_years ? `Pengalaman ±${service.provider.experience_years} tahun` : null,
                     service.provider.base_area_name ? `Basis di ${service.provider.base_area_name}` : null,
@@ -230,7 +230,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate && onNavigate(profileUrl)}
-                  className="self-start mt-1 inline-flex items-center gap-0.5 text-xs font-semibold text-brick hover:underline"
+                  className="self-start mt-1 inline-flex items-center gap-0.5 text-xs font-medium text-forest hover:underline"
                 >
                   {messages.detail.viewFullProfile}
                   <ChevronRightIcon className="w-3.5 h-3.5" />
@@ -252,16 +252,16 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
           </div>
 
           <div className="flex flex-col gap-3">
-            <h2 className="text-base font-bold text-ink uppercase tracking-wider pb-1 border-b border-hairline">
+            <h2 className="text-base font-semibold text-forest-dark pb-2 border-b border-hairline">
               {messages.detail.serviceDescription}
             </h2>
-            <p className="text-sm text-ink leading-relaxed whitespace-pre-line">
+            <p className="text-sm text-forest-dark/90 leading-relaxed whitespace-pre-line">
               {service.description}
             </p>
           </div>
 
           <div className="flex flex-col gap-3">
-            <h2 className="text-base font-bold text-ink uppercase tracking-wider pb-1 border-b border-hairline">
+            <h2 className="text-base font-semibold text-forest-dark pb-2 border-b border-hairline">
               {messages.detail.serviceCoverage}
             </h2>
 
@@ -285,35 +285,35 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
             )}
 
             {!isOnsite && !isWorkshop && (
-              <div className="p-4 bg-surface border border-hairline rounded-md text-xs text-ink-soft">
+              <div className="p-4 card-surface text-xs text-sage-muted">
                 Layanan ini dilakukan secara jarak jauh (daring/remote). Tidak memerlukan kunjungan ke lokasi fisik.
               </div>
             )}
           </div>
 
-          <div className="flex flex-col gap-3 pt-4">
-            <h2 className="text-base font-bold text-ink uppercase tracking-wider pb-1 border-b border-hairline">
+          <div className="flex flex-col gap-3 pt-2">
+            <h2 className="text-base font-semibold text-forest-dark pb-2 border-b border-hairline">
               {messages.detail.serviceReviews}
             </h2>
 
             {hasReviews ? (
               <div className="flex flex-col gap-3">
                 {service.reviews.map((rev) => (
-                  <div key={rev.id} className="p-3.5 bg-surface border border-hairline rounded-md flex flex-col gap-1.5">
+                  <div key={rev.id} className="p-4 card-surface flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-ink">{rev.buyer_name}</span>
-                      <span className="text-ink-soft">{rev.created_at}</span>
+                      <span className="font-semibold text-forest-dark">{rev.buyer_name}</span>
+                      <span className="text-sage-muted tabular-nums">{rev.created_at}</span>
                     </div>
-                    <div className="flex items-center gap-1 text-xs text-amber-600 font-semibold">
+                    <div className="flex items-center gap-1 text-xs text-amber-600 font-semibold tabular-nums">
                       <StarIcon className="w-3.5 h-3.5 fill-amber-500 text-amber-500" filled />
                       <span>{Number(rev.rating).toFixed(1)}</span>
                     </div>
-                    {rev.comment && <p className="text-xs text-ink-soft leading-relaxed mt-1">{rev.comment}</p>}
+                    {rev.comment && <p className="text-sm text-sage-muted leading-relaxed mt-1">{rev.comment}</p>}
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="p-6 bg-surface border border-hairline rounded-md text-center text-xs text-ink-soft italic">
+              <div className="p-6 card-surface text-center text-xs text-sage-muted">
                 {messages.card.noReviews} untuk layanan ini. Penilaian hanya dapat diberikan setelah pesanan selesai.
               </div>
             )}
@@ -321,25 +321,25 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
         </div>
 
         <aside className="hidden md:flex flex-col gap-4">
-          <div className="p-5 bg-surface border border-hairline rounded-md flex flex-col gap-4 sticky top-20">
-            <div className="flex flex-col pb-3 border-b border-hairline">
-              <span className="text-xs text-ink-soft uppercase tracking-wider">Tarif Layanan Dasar</span>
-              <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-xs text-ink-soft">Mulai dari</span>
-                <span className="text-2xl font-bold text-ink tabular-nums">
+          <div className="p-5 card-surface flex flex-col gap-4 sticky top-20">
+            <div className="flex flex-col pb-3.5 border-b border-hairline">
+              <span className="text-xs font-medium text-sage-muted">Tarif Layanan Dasar</span>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-xs text-sage-muted">Mulai dari</span>
+                <span className="text-2xl font-bold text-forest-dark tabular-nums tracking-[-0.02em]">
                   {formatRupiah(service.base_price)}
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 text-xs text-ink-soft leading-relaxed">
-              <div className="flex items-center gap-2 text-ink">
-                <MapPinIcon className="w-4 h-4 text-brick shrink-0" />
+            <div className="flex flex-col gap-2 text-xs text-sage-muted leading-relaxed">
+              <div className="flex items-center gap-2 text-forest-dark">
+                <MapPinIcon className="w-4 h-4 text-forest shrink-0" />
                 <span className="font-medium">
                   {isWorkshop ? 'Kios di ' + service.provider.base_area_name : 'Kunjungan ke rumah Anda'}
                 </span>
               </div>
-              <p className="pt-2 border-t border-hairline text-ink-soft text-[11px]">
+              <p className="pt-2 border-t border-hairline text-sage-muted text-xs leading-relaxed">
                 {messages.detail.priceDisclaimer}
               </p>
             </div>
@@ -349,7 +349,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
               size="lg"
               onClick={handleInquiryClick}
               disabled={!canOrder}
-              className="w-full mt-2"
+              className="w-full mt-1"
             >
               Ajukan Permintaan
             </Button>
@@ -366,9 +366,9 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
               <span>Tanya lewat Chat</span>
             </Button>
 
-            {blockedReason && <p className="text-xs text-turmeric font-semibold">{blockedReason}</p>}
+            {blockedReason && <p className="text-xs text-turmeric font-medium">{blockedReason}</p>}
 
-            <div className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft">
+            <div className="p-3 bg-cream rounded-lg border border-hairline text-xs text-sage-muted leading-relaxed">
               {messages.disclaimer.payment}
             </div>
 
@@ -376,7 +376,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
               <button
                 type="button"
                 onClick={handleReportClick}
-                className="self-start inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-rust-red transition-colors"
+                className="self-start inline-flex items-center gap-1.5 text-xs text-sage-muted hover:text-rust-red transition-colors"
               >
                 <FlagIcon className="w-3.5 h-3.5" />
                 Laporkan layanan ini
@@ -386,10 +386,10 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
         </aside>
       </div>
 
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-hairline p-3 px-4 flex items-center justify-between gap-2 shadow-lg">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-sage-pastel p-3 px-4 flex items-center justify-between gap-2 shadow-lg">
         <div className="flex flex-col">
-          <span className="text-[10px] text-ink-soft uppercase tracking-wider">Mulai dari</span>
-          <span className="text-base font-bold text-ink tabular-nums leading-tight">
+          <span className="text-[10px] text-sage-muted uppercase tracking-wider">Mulai dari</span>
+          <span className="text-base font-bold text-forest-dark tabular-nums leading-tight">
             {formatRupiah(service.base_price)}
           </span>
         </div>
@@ -423,7 +423,7 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
         <button
           type="button"
           onClick={handleReportClick}
-          className="md:hidden self-start inline-flex items-center gap-1.5 text-xs text-ink-soft hover:text-rust-red"
+          className="md:hidden self-start inline-flex items-center gap-1.5 text-xs text-sage-muted hover:text-rust-red"
         >
           <FlagIcon className="w-3.5 h-3.5" />
           Laporkan layanan ini

@@ -37,10 +37,10 @@ const readTab = (searchParams) => {
   return typeof searchParams.get === 'function' ? searchParams.get('tab') : searchParams.tab;
 };
 
-const MetricCard = ({ label, value, hint, alert = false, hintClass = 'text-ink-soft', valueClass = 'text-2xl' }) => (
-  <div className="bg-surface border border-hairline rounded-lg p-4 flex flex-col justify-between min-w-0">
-    <span className="text-xs text-ink-soft font-medium">{label}</span>
-    <span className={`${valueClass} font-bold tabular-nums mt-1 break-words ${alert ? 'text-brick' : 'text-ink'}`}>
+const MetricCard = ({ label, value, hint, alert = false, hintClass = 'text-sage-muted', valueClass = 'text-2xl' }) => (
+  <div className="card-surface p-4 flex flex-col justify-between min-w-0 h-full">
+    <span className="text-xs text-sage-muted font-medium">{label}</span>
+    <span className={`${valueClass} font-bold tabular-nums tracking-[-0.02em] mt-1.5 break-words ${alert ? 'text-forest' : 'text-forest-dark'}`}>
       {value ?? '-'}
     </span>
     <span className={`text-[11px] mt-2 ${hintClass}`}>{hint}</span>
@@ -82,19 +82,19 @@ export const AdminDashboardPage = ({ onNavigate, searchParams }) => {
   const ActivePanel = panels[activeTab];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-hairline pb-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 animate-fade-in-up">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brick mb-1">
-            <span className="w-2 h-2 rounded-full bg-brick" />
+          <div className="flex items-center gap-2 text-xs font-medium text-forest mb-1">
+            <span className="w-2 h-2 rounded-full bg-forest" />
             <span>Pusat Kendali Operasional</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">Panel Administrator</h1>
-          <p className="text-sm text-ink-soft mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em]">Panel Administrator</h1>
+          <p className="text-sm text-sage-muted mt-1">
             Pengawasan alur transaksi, moderasi onboarding kios mitra, dan jaminan kepatuhan platform.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="secondary" onClick={() => onNavigate && onNavigate('/')}>
             Lihat Beranda Pelanggan
           </Button>
@@ -122,7 +122,7 @@ export const AdminDashboardPage = ({ onNavigate, searchParams }) => {
             value={m.active_disputes}
             alert={m.active_disputes > 0}
             hint={!metrics ? 'Memuat...' : m.active_disputes > 0 ? 'Perlu atensi' : 'Kondisi aman'}
-            hintClass={m.active_disputes > 0 ? 'text-brick font-semibold' : 'text-leaf font-semibold'}
+            hintClass={m.active_disputes > 0 ? 'text-forest font-semibold' : 'text-leaf font-semibold'}
           />
           <MetricCard
             label="Laporan Layanan"
@@ -143,7 +143,7 @@ export const AdminDashboardPage = ({ onNavigate, searchParams }) => {
       <div
         role="tablist"
         aria-label="Bagian panel administrator"
-        className="flex items-center gap-2 border-b border-hairline pb-px overflow-x-auto"
+        className="flex items-center gap-2 border-b border-sage-pastel pb-px overflow-x-auto"
       >
         {tabs.map((tab) => {
           const count = tab.countKey ? m[tab.countKey] : undefined;
@@ -158,7 +158,7 @@ export const AdminDashboardPage = ({ onNavigate, searchParams }) => {
               aria-controls="admin-tabpanel"
               onClick={() => selectTab(tab.id)}
               className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
-                selected ? 'border-brick text-brick' : 'border-transparent text-ink-soft hover:text-ink'
+                selected ? 'border-forest text-forest' : 'border-transparent text-sage-muted hover:text-forest-dark'
               }`}
             >
               {tab.label}

@@ -201,7 +201,7 @@ export const AddressBookPage = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate && onNavigate('/akun')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest-dark transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           <span>Kembali ke Akun</span>
@@ -210,15 +210,11 @@ export const AddressBookPage = ({ onNavigate }) => {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-brick">
-              BUKU ALAMAT PELANGGAN
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+          <span className="text-xs font-medium text-forest">Buku Alamat Pelanggan</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em]">
             Kelola Alamat & Titik Lokasi
           </h1>
-          <p className="text-xs text-ink-soft">
+          <p className="text-xs sm:text-sm text-sage-muted">
             Titik koordinat akurat memudahkan teknisi panggilan menemukan rumah Anda tanpa tersesat.
           </p>
         </div>
@@ -238,24 +234,24 @@ export const AddressBookPage = ({ onNavigate }) => {
       {showAddForm && (
         <form
           onSubmit={handleSaveAddress}
-          className="p-5 sm:p-6 bg-surface border-2 border-brick/40 rounded-md flex flex-col gap-5"
+          className="p-5 card-surface flex flex-col gap-5 animate-fade-in-up"
         >
           <div className="flex items-center justify-between pb-3 border-b border-hairline">
             <div className="flex items-center gap-2">
-              <MapPinIcon className="w-5 h-5 text-brick" />
-              <h2 className="text-base font-bold text-ink">{editingId ? 'Ubah Alamat' : 'Tambah Alamat Baru'}</h2>
+              <MapPinIcon className="w-5 h-5 text-forest" />
+              <h2 className="text-base font-semibold text-forest-dark">{editingId ? 'Ubah Alamat' : 'Tambah Alamat Baru'}</h2>
             </div>
             <button
               type="button"
               onClick={closeForm}
-              className="text-xs text-ink-soft hover:text-ink font-semibold"
+              className="text-xs text-sage-muted hover:text-forest-dark font-medium"
             >
               Tutup Form
             </button>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-ink">Tentukan Titik Rumah di Peta OpenStreetMap</label>
+            <label className="text-xs font-medium text-forest-dark">Tentukan Titik Rumah di Peta OpenStreetMap</label>
             <OsmMapPicker
               key={editingId || 'new'}
               initialLat={latitude}
@@ -266,22 +262,22 @@ export const AddressBookPage = ({ onNavigate }) => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-ink">Label Alamat (misal: Rumah, Kantor)</label>
+              <label className="text-xs font-medium text-forest-dark">Label Alamat (misal: Rumah, Kantor)</label>
               <input
                 type="text"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 required
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
+                className="w-full min-h-[42px] px-3.5 py-2 text-sm text-forest-dark bg-cream/60 border border-hairline-strong rounded-lg focus:border-forest"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-ink">Kecamatan (Sumber Kebenaran Wilayah)</label>
+              <label className="text-xs font-medium text-forest-dark">Kecamatan (Sumber Kebenaran Wilayah)</label>
               <select
                 value={areaId}
                 onChange={(e) => setAreaId(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
+                className="w-full min-h-[42px] px-3.5 py-2 text-sm text-forest-dark bg-cream/60 border border-hairline-strong rounded-lg focus:border-forest"
               >
                 {areas.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -293,7 +289,7 @@ export const AddressBookPage = ({ onNavigate }) => {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-ink">
+            <label className="text-xs font-medium text-forest-dark">
               <span>Alamat Lengkap (Nama Jalan, No. Rumah, RT/RW, Kelurahan)</span>
               <span className="text-rust-red ml-1">*</span>
             </label>
@@ -303,12 +299,12 @@ export const AddressBookPage = ({ onNavigate }) => {
               onChange={(e) => setFullAddress(e.target.value)}
               required
               placeholder="Contoh: Jl. Pajajaran No. 24, RT 02 / RW 05..."
-              className="w-full px-3.5 py-2.5 text-sm text-ink bg-paper/60 border border-border rounded-md"
+              className="w-full px-3.5 py-2.5 text-sm text-forest-dark bg-cream/60 border border-hairline-strong rounded-lg focus:border-forest"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-ink">
+            <label className="text-xs font-medium text-forest-dark">
               <span>Patokan Lokasi Khusus (Wajib untuk Layanan Panggilan)</span>
               <span className="text-rust-red ml-1">*</span>
             </label>
@@ -318,21 +314,21 @@ export const AddressBookPage = ({ onNavigate }) => {
               onChange={(e) => setAccessNotes(e.target.value)}
               required
               placeholder="Contoh: Pagar besi hitam, seberang warung kelontong Bu Siti, rumah cat putih..."
-              className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
+              className="w-full min-h-[42px] px-3.5 py-2 text-sm text-forest-dark bg-cream/60 border border-hairline-strong rounded-lg focus:border-forest"
             />
-            <span className="text-xs text-ink-soft">
+            <span className="text-xs text-sage-muted">
               Patokan ini sangat penting bagi teknisi panggilan agar tidak salah rumah saat tiba di lokasi.
             </span>
           </div>
 
-          <div className="p-3 bg-paper rounded border border-hairline text-xs text-ink-soft flex items-start gap-2">
+          <div className="p-3 bg-cream rounded-lg border border-hairline text-xs text-sage-muted flex items-start gap-2">
             <ShieldCheckIcon className="w-4 h-4 text-leaf shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Alamat, titik peta, dan patokan Anda tidak tampil di katalog. Mitra baru melihatnya setelah Anda menyetujui penawaran dan pesanan terbit.
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-hairline">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-hairline">
             <Button variant="secondary" size="md" onClick={closeForm} disabled={saving}>
               Batal
             </Button>
@@ -344,36 +340,44 @@ export const AddressBookPage = ({ onNavigate }) => {
       )}
 
       <div className="flex flex-col gap-3">
-        <h2 className="text-sm font-bold text-ink uppercase tracking-wider">Daftar Alamat Tersimpan</h2>
+        <h2 className="text-sm font-semibold text-forest-dark">Daftar Alamat Tersimpan</h2>
 
         {loading ? (
-          <div className="p-6 text-center text-xs text-ink-soft">Memuat daftar alamat...</div>
+          <div className="p-6 text-center text-xs text-sage-muted">Memuat daftar alamat...</div>
         ) : addresses.length > 0 ? (
           <div className="flex flex-col gap-3">
             {addresses.map((addr) => (
               <div
                 key={addr.id}
-                className="p-4 bg-surface border border-hairline rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className={`p-4 sm:p-5 rounded-xl border shadow-card transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  addr.is_default
+                    ? 'bg-sage-pastel/35 border-forest/30'
+                    : 'bg-white border-hairline hover:border-hairline-strong'
+                }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-full bg-paper border border-hairline text-brick flex items-center justify-center shrink-0 mt-0.5">
+                  <div className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
+                    addr.is_default
+                      ? 'bg-forest/10 border-forest/20 text-forest'
+                      : 'bg-cream border-hairline text-sage-muted'
+                  }`}>
                     <MapPinIcon className="w-4 h-4" />
                   </div>
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-ink">{addr.label}</span>
-                      <span className="text-xs px-2 py-0.2 rounded bg-paper text-ink font-semibold border border-hairline">
+                      <span className="text-sm font-semibold text-forest-dark">{addr.label}</span>
+                      <span className="text-xs px-2 py-0.5 rounded-md bg-white/80 text-forest-dark font-medium border border-hairline">
                         {addr.area_name}
                       </span>
                       {addr.is_default && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-leaf/10 text-leaf font-bold">
-                          UTAMA
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-forest/10 text-forest font-medium">
+                          Utama
                         </span>
                       )}
                     </div>
-                    <span className="text-xs text-ink">{addr.full_address}</span>
+                    <span className="text-sm text-forest-dark/90">{addr.full_address}</span>
                     {addr.access_notes && (
-                      <span className="text-xs text-ink-soft">Patokan: <b className="text-ink">{addr.access_notes}</b></span>
+                      <span className="text-xs text-sage-muted">Patokan: <span className="font-medium text-forest-dark">{addr.access_notes}</span></span>
                     )}
                   </div>
                 </div>
@@ -403,8 +407,8 @@ export const AddressBookPage = ({ onNavigate }) => {
             ))}
           </div>
         ) : (
-          <div className="p-8 bg-surface border border-hairline rounded-md text-center flex flex-col items-center gap-3">
-            <p className="text-xs text-ink-soft">Belum ada alamat tersimpan.</p>
+          <div className="p-8 card-surface text-center flex flex-col items-center gap-3">
+            <p className="text-xs text-sage-muted">Belum ada alamat tersimpan.</p>
             <Button variant="primary" size="sm" onClick={openAddForm}>
               + Tambah Alamat Sekarang
             </Button>

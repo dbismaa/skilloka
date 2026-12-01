@@ -28,14 +28,14 @@ export const FavoritesPage = ({ onNavigate }) => {
   }, [load]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 animate-fade-in-up">
       <div className="flex flex-col gap-1 border-b border-hairline pb-5">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brick">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-forest">
           <HeartIcon className="w-4 h-4" filled />
           <span>Tersimpan</span>
         </div>
-        <h1 className="text-2xl font-bold text-ink tracking-tight">Layanan Tersimpan</h1>
-        <p className="text-sm text-ink-soft">Layanan yang Anda simpan untuk dibandingkan atau dipesan nanti.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em]">Layanan Tersimpan</h1>
+        <p className="text-sm text-sage-muted">Layanan yang Anda simpan untuk dibandingkan atau dipesan nanti.</p>
       </div>
 
       {loading ? (

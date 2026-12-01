@@ -16,8 +16,8 @@ function pageWindow(current, last) {
 export const Pagination = ({ page = 1, lastPage = 1, onChange, disabled = false, className = '' }) => {
   if (lastPage <= 1) return null;
   const base =
-    'min-w-[40px] min-h-[40px] px-2 rounded-md border text-sm font-semibold tabular-nums flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
-  const idle = 'bg-surface border-border text-ink hover:border-brick hover:text-brick';
+    'btn-tactile min-w-[38px] min-h-[38px] px-2 rounded-lg border text-sm font-medium tabular-nums flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed';
+  const idle = 'bg-white border-hairline-strong text-forest-dark hover:border-forest hover:text-forest';
 
   return (
     <nav className={`flex flex-wrap items-center justify-center gap-1.5 ${className}`} aria-label="Navigasi halaman">
@@ -26,7 +26,7 @@ export const Pagination = ({ page = 1, lastPage = 1, onChange, disabled = false,
       </button>
       {pageWindow(page, lastPage).map((p) =>
         typeof p === 'string' ? (
-          <span key={p} className="px-1 text-ink-soft select-none">
+          <span key={p} className="px-1 text-sage-muted select-none">
             …
           </span>
         ) : (
@@ -36,7 +36,7 @@ export const Pagination = ({ page = 1, lastPage = 1, onChange, disabled = false,
             disabled={disabled}
             aria-current={p === page ? 'page' : undefined}
             onClick={() => p !== page && onChange(p)}
-            className={`${base} ${p === page ? 'bg-brick border-brick text-white' : idle}`}
+            className={`${base} ${p === page ? 'bg-forest border-forest text-white' : idle}`}
           >
             {p}
           </button>

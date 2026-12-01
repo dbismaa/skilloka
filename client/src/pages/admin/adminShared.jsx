@@ -65,15 +65,15 @@ export const usePagedList = (resource, initialStatus = 'all') => {
 };
 
 const pillTones = {
-  neutral: 'bg-paper text-ink-soft border-hairline',
-  success: 'bg-leaf/10 text-leaf border-leaf/30',
-  warning: 'bg-turmeric/10 text-turmeric border-turmeric/30',
-  danger: 'bg-rust-red/10 text-rust-red border-rust-red/30',
+  neutral: 'bg-cream text-sage-muted border-hairline',
+  success: 'bg-leaf/10 text-leaf border-leaf/25',
+  warning: 'bg-turmeric/10 text-turmeric border-turmeric/25',
+  danger: 'bg-rust-red/10 text-rust-red border-rust-red/25',
 };
 
 export const Pill = ({ tone = 'neutral', children, className = '' }) => (
   <span
-    className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border whitespace-nowrap ${
+    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${
       pillTones[tone] || pillTones.neutral
     } ${className}`}
   >
@@ -89,12 +89,12 @@ export const StatusBadge = ({ map, value }) => {
 
 export const FilterBar = ({ label = 'Status', value, onChange, options, total, loading, unit = 'data' }) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <label className="flex items-center gap-2 text-xs font-bold text-ink">
+    <label className="flex items-center gap-2 text-xs font-medium text-forest-dark">
       <span className="shrink-0">{label}:</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[38px] w-full sm:w-auto px-2 py-1.5 text-xs bg-surface border border-hairline rounded font-medium text-ink"
+        className="min-h-[38px] w-full sm:w-auto px-3 py-1.5 text-xs bg-white border border-hairline-strong rounded-lg font-medium text-forest-dark focus:border-forest"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -103,7 +103,7 @@ export const FilterBar = ({ label = 'Status', value, onChange, options, total, l
         ))}
       </select>
     </label>
-    <span className="text-xs text-ink-soft tabular-nums" aria-live="polite">
+    <span className="text-xs text-sage-muted tabular-nums" aria-live="polite">
       {loading ? 'Memuat...' : `${total} ${unit}`}
     </span>
   </div>
@@ -122,7 +122,7 @@ export const Pagination = ({ page, lastPage, onChange, disabled }) => {
         <ChevronLeftIcon className="w-4 h-4" />
         <span>Sebelumnya</span>
       </Button>
-      <span className="text-xs text-ink-soft tabular-nums whitespace-nowrap">
+      <span className="text-xs text-sage-muted tabular-nums whitespace-nowrap">
         Halaman {page} dari {lastPage}
       </span>
       <Button
@@ -141,10 +141,10 @@ export const Pagination = ({ page, lastPage, onChange, disabled }) => {
 export const PanelSkeleton = ({ rows = 4 }) => (
   <div className="flex flex-col gap-3" aria-busy="true">
     {Array.from({ length: rows }).map((_, idx) => (
-      <div key={idx} className="bg-surface border border-hairline rounded-lg p-4 flex flex-col gap-2 animate-pulse">
-        <div className="w-1/3 h-4 bg-hairline/70 rounded" />
-        <div className="w-2/3 h-3 bg-hairline/50 rounded" />
-        <div className="w-1/2 h-3 bg-hairline/50 rounded" />
+      <div key={idx} className="card-surface p-4 flex flex-col gap-2 animate-pulse">
+        <div className="w-1/3 h-4 bg-sage-pastel/70 rounded" />
+        <div className="w-2/3 h-3 bg-sage-pastel/50 rounded" />
+        <div className="w-1/2 h-3 bg-sage-pastel/50 rounded" />
       </div>
     ))}
   </div>
@@ -162,9 +162,9 @@ export const ListPanel = ({ list, filter, empty, children }) => (
     ) : list.loading && list.rows.length === 0 ? (
       <PanelSkeleton />
     ) : list.rows.length === 0 ? (
-      <div className="bg-surface border border-hairline rounded-lg p-10 text-center flex flex-col items-center gap-2">
-        <h3 className="text-base font-bold text-ink">{empty.title}</h3>
-        <p className="text-xs text-ink-soft max-w-md">{empty.description}</p>
+      <div className="card-surface p-10 text-center flex flex-col items-center gap-2">
+        <h3 className="text-base font-semibold text-forest-dark">{empty.title}</h3>
+        <p className="text-xs text-sage-muted max-w-md">{empty.description}</p>
       </div>
     ) : (
       <div className={list.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>{children}</div>
@@ -184,24 +184,24 @@ export const Modal = ({ title, subtitle, onClose, busy = false, children, maxWid
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
+      <div className="fixed inset-0 bg-forest-dark/55 backdrop-blur-[2px] animate-backdrop-in" onClick={() => !busy && onClose()} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto bg-surface border border-hairline rounded-lg p-5 sm:p-6 shadow-2xl flex flex-col gap-4 z-10 animate-fade-in`}
+        className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto bg-white border border-hairline rounded-2xl shadow-floating p-5 sm:p-6 flex flex-col gap-4 z-10 animate-modal-in`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
           <div className="min-w-0">
-            <h3 className="text-base font-bold text-ink">{title}</h3>
-            {subtitle && <p className="text-xs text-ink-soft mt-0.5 break-words">{subtitle}</p>}
+            <h3 className="text-base font-semibold text-forest-dark">{title}</h3>
+            {subtitle && <p className="text-xs text-sage-muted mt-0.5 break-words">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
             aria-label="Tutup"
-            className="p-1 rounded text-ink-soft hover:text-ink disabled:opacity-50"
+            className="p-1 rounded-lg text-sage-muted hover:text-forest-dark hover:bg-cream disabled:opacity-50 transition-colors"
           >
             <XIcon className="w-5 h-5" />
           </button>
@@ -213,7 +213,7 @@ export const Modal = ({ title, subtitle, onClose, busy = false, children, maxWid
 };
 
 export const ModalActions = ({ onCancel, busy, submitLabel, submitDisabled = false, cancelLabel = 'Batal' }) => (
-  <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-hairline">
+  <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-sage-pastel">
     <Button variant="secondary" size="sm" type="button" disabled={busy} onClick={onCancel}>
       {cancelLabel}
     </Button>
@@ -225,7 +225,7 @@ export const ModalActions = ({ onCancel, busy, submitLabel, submitDisabled = fal
 
 export const NoteField = ({ id, label, value, onChange, placeholder, maxLength, minLength, required = false, rows = 4, hint }) => (
   <div className="flex flex-col gap-1">
-    <label htmlFor={id} className="text-xs font-bold text-ink">
+    <label htmlFor={id} className="text-xs font-bold text-forest-dark">
       {label}
     </label>
     <textarea
@@ -237,9 +237,9 @@ export const NoteField = ({ id, label, value, onChange, placeholder, maxLength, 
       maxLength={maxLength}
       minLength={minLength}
       required={required}
-      className="w-full p-2.5 text-sm bg-paper border border-hairline rounded resize-none text-ink"
+      className="w-full p-2.5 text-sm bg-cream border border-sage-pastel rounded resize-none text-forest-dark"
     />
-    <div className="flex items-start justify-between gap-3 text-[11px] text-ink-soft">
+    <div className="flex items-start justify-between gap-3 text-[11px] text-sage-muted">
       <span>{hint}</span>
       {maxLength && (
         <span className="tabular-nums shrink-0">
@@ -252,12 +252,12 @@ export const NoteField = ({ id, label, value, onChange, placeholder, maxLength, 
 
 export const RadioCards = ({ legend, name, value, onChange, options }) => (
   <fieldset className="flex flex-col gap-1.5">
-    <legend className="text-xs font-bold text-ink mb-1.5">{legend}</legend>
+    <legend className="text-xs font-bold text-forest-dark mb-1.5">{legend}</legend>
     {options.map((opt) => (
       <label
         key={opt.value}
         className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer text-xs ${
-          value === opt.value ? 'border-brick bg-paper' : 'border-hairline bg-surface hover:bg-paper'
+          value === opt.value ? 'border-forest bg-cream' : 'border-sage-pastel bg-white hover:bg-cream'
         }`}
       >
         <input
@@ -267,11 +267,11 @@ export const RadioCards = ({ legend, name, value, onChange, options }) => (
           checked={value === opt.value}
           onChange={() => onChange(opt.value)}
           required
-          className="mt-0.5 accent-brick"
+          className="mt-0.5 accent-forest"
         />
         <span className="flex flex-col">
-          <span className="font-semibold text-ink">{opt.label}</span>
-          {opt.description && <span className="text-ink-soft">{opt.description}</span>}
+          <span className="font-semibold text-forest-dark">{opt.label}</span>
+          {opt.description && <span className="text-sage-muted">{opt.description}</span>}
         </span>
       </label>
     ))}
@@ -300,11 +300,11 @@ export const PhotoThumb = ({ url, label, onOpen, className = 'w-20 h-20' }) => {
   if (!url || failed) {
     return (
       <div
-        className={`${className} shrink-0 rounded border border-hairline bg-paper flex flex-col items-center justify-center gap-1 text-ink-soft p-1 text-center`}
+        className={`${className} shrink-0 rounded border border-sage-pastel bg-cream flex flex-col items-center justify-center gap-1 text-sage-muted p-1 text-center`}
       >
         <PhotoIcon className="w-5 h-5" />
         {url ? (
-          <a href={url} target="_blank" rel="noreferrer" className="text-[10px] font-semibold text-brick underline">
+          <a href={url} target="_blank" rel="noreferrer" className="text-[10px] font-semibold text-forest underline">
             Buka berkas
           </a>
         ) : (
@@ -319,7 +319,7 @@ export const PhotoThumb = ({ url, label, onOpen, className = 'w-20 h-20' }) => {
       type="button"
       onClick={onOpen}
       aria-label={`Perbesar ${label}`}
-      className={`${className} shrink-0 rounded border border-hairline bg-paper overflow-hidden hover:border-brick transition-colors`}
+      className={`${className} shrink-0 rounded border border-sage-pastel bg-cream overflow-hidden hover:border-forest transition-colors`}
     >
       <img src={url} alt={label} loading="lazy" onError={() => setFailed(true)} className="w-full h-full object-cover" />
     </button>

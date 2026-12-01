@@ -75,8 +75,8 @@ export const OfferDetailPage = ({ offerId, onNavigate }) => {
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto w-full flex flex-col gap-4 animate-pulse">
-        <div className="w-32 h-6 bg-hairline rounded" />
-        <div className="w-full h-96 bg-hairline rounded-md" />
+        <div className="w-32 h-6 bg-sage-pastel rounded" />
+        <div className="w-full h-96 bg-sage-pastel rounded-md" />
       </div>
     );
   }
@@ -104,7 +104,7 @@ export const OfferDetailPage = ({ offerId, onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate && onNavigate('/permintaan')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest-dark transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           <span>Kembali ke Permintaan Saya</span>
@@ -112,15 +112,11 @@ export const OfferDetailPage = ({ offerId, onNavigate }) => {
       </div>
 
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-brick">
-            SURAT PENAWARAN RESMI
-          </span>
-        </div>
-        <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+        <span className="text-xs font-medium text-forest">Surat Penawaran Resmi</span>
+        <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em]">
           Tinjau Rincian Kesepakatan Biaya
         </h1>
-        <p className="text-xs text-ink-soft leading-relaxed">
+        <p className="text-xs sm:text-sm text-sage-muted leading-relaxed">
           Penyedia telah memeriksa kebutuhan Anda dan menerbitkan rincian biaya resmi di bawah ini.
         </p>
       </div>
@@ -128,13 +124,13 @@ export const OfferDetailPage = ({ offerId, onNavigate }) => {
       <OfferBreakdown offer={offer} />
 
       {isActionable && (
-        <div className="p-5 bg-surface border border-hairline rounded-md flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-5 card-surface flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-col">
-            <span className="text-xs text-ink-soft uppercase tracking-wider">Total yang Harus Dibayar Nanti:</span>
-            <span className="text-xl font-bold text-brick tabular-nums">
+            <span className="text-xs text-sage-muted">Total yang Harus Dibayar Nanti</span>
+            <span className="text-xl font-bold text-forest tabular-nums">
               {formatRupiah(offer.total_amount)}
             </span>
-            <span className="text-[11px] text-ink-soft mt-0.5">
+            <span className="text-xs text-sage-muted mt-0.5">
               Dibayarkan langsung kepada mitra setelah pekerjaan selesai & Anda setujui.
             </span>
           </div>
@@ -147,7 +143,7 @@ export const OfferDetailPage = ({ offerId, onNavigate }) => {
               onClick={() => setRejectModalOpen(true)}
               className="flex-1 sm:flex-initial"
             >
-              <XIcon className="w-4 h-4 text-ink-soft" />
+              <XIcon className="w-4 h-4 text-sage-muted" />
               <span>Tolak / Minta Revisi</span>
             </Button>
 
@@ -181,13 +177,13 @@ export const OfferDetailPage = ({ offerId, onNavigate }) => {
       )}
 
       {isActionable && offer.valid_until && (
-        <p className="text-xs text-ink-soft">
-          Penawaran berlaku sampai <b className="text-ink tabular-nums">{formatDateTimeWib(offer.valid_until)}</b>.
+        <p className="text-xs text-sage-muted">
+          Penawaran berlaku sampai <b className="text-forest-dark tabular-nums">{formatDateTimeWib(offer.valid_until)}</b>.
         </p>
       )}
 
       {(isExpired || isSuperseded) && (
-        <div className="p-4 bg-turmeric/10 border border-turmeric/30 rounded-md text-xs text-ink flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="status">
+        <div className="p-4 bg-turmeric/10 border border-turmeric/30 rounded-md text-xs text-forest-dark flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="status">
           <div className="flex items-start gap-2">
             <InfoIcon className="w-5 h-5 shrink-0 text-turmeric" />
             <span>

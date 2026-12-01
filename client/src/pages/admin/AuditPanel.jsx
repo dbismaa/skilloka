@@ -51,20 +51,20 @@ const AuditRow = ({ log }) => {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-paper/40 transition-colors"
+        className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-cream/40 transition-colors"
       >
-        <span className="mt-0.5 text-ink-soft shrink-0">
+        <span className="mt-0.5 text-sage-muted shrink-0">
           {open ? <ChevronDownIcon className="w-4 h-4" /> : <ChevronRightIcon className="w-4 h-4" />}
         </span>
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span className="text-sm font-semibold text-ink break-words">
+          <span className="text-sm font-semibold text-forest-dark break-words">
             {actionLabels[log.action] || log.action}
           </span>
-          <span className="text-xs text-ink-soft break-words">
+          <span className="text-xs text-sage-muted break-words">
             {entityLabels[log.entity_type] || log.entity_type} #{log.entity_id} oleh{' '}
-            <strong className="text-ink">{log.admin?.full_name || `Admin #${log.admin_id}`}</strong>
+            <strong className="text-forest-dark">{log.admin?.full_name || `Admin #${log.admin_id}`}</strong>
           </span>
-          <span className="text-[11px] text-ink-soft tabular-nums">
+          <span className="text-[11px] text-sage-muted tabular-nums">
             {formatDateTimeWib(log.created_at)} - IP {log.ip_address || 'tidak tercatat'} - {changes.length} perubahan
           </span>
         </span>
@@ -73,18 +73,18 @@ const AuditRow = ({ log }) => {
       {open && (
         <div id={panelId} className="px-4 pb-4 pl-11">
           {changes.length === 0 ? (
-            <p className="text-xs text-ink-soft">Tidak ada perbedaan data yang tercatat pada tindakan ini.</p>
+            <p className="text-xs text-sage-muted">Tidak ada perbedaan data yang tercatat pada tindakan ini.</p>
           ) : (
-            <dl className="bg-paper border border-hairline rounded divide-y divide-hairline text-xs">
+            <dl className="bg-cream border border-sage-pastel rounded divide-y divide-sage-pastel text-xs">
               {changes.map((c) => (
                 <div key={c.key} className="px-3 py-2 flex flex-col sm:flex-row sm:items-baseline gap-x-3 gap-y-0.5">
-                  <dt className="font-mono font-bold text-ink sm:w-48 shrink-0 break-all">{c.key}</dt>
+                  <dt className="font-mono font-bold text-forest-dark sm:w-48 shrink-0 break-all">{c.key}</dt>
                   <dd className="min-w-0 break-words">
-                    <span className="text-ink-soft line-through decoration-ink-soft/50">{formatValue(c.from)}</span>
-                    <span className="text-ink-soft mx-1.5" aria-label="menjadi">
+                    <span className="text-sage-muted line-through decoration-sage-muted/50">{formatValue(c.from)}</span>
+                    <span className="text-sage-muted mx-1.5" aria-label="menjadi">
                       &rarr;
                     </span>
-                    <span className="font-semibold text-ink">{formatValue(c.to)}</span>
+                    <span className="font-semibold text-forest-dark">{formatValue(c.to)}</span>
                   </dd>
                 </div>
               ))}
@@ -109,14 +109,14 @@ export const AuditPanel = () => {
       }}
       filter={
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-bold text-ink">Jejak tindakan administrator, terbaru di atas</span>
-          <span className="text-xs text-ink-soft tabular-nums">
+          <span className="text-xs font-bold text-forest-dark">Jejak tindakan administrator, terbaru di atas</span>
+          <span className="text-xs text-sage-muted tabular-nums">
             {list.loading ? 'Memuat...' : `${list.total} catatan`}
           </span>
         </div>
       }
     >
-      <ul className="bg-surface border border-hairline rounded-lg overflow-hidden shadow-sm divide-y divide-hairline">
+      <ul className="card-surface overflow-hidden divide-y divide-hairline">
         {list.rows.map((log) => (
           <AuditRow key={log.id} log={log} />
         ))}

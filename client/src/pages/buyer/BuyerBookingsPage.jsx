@@ -70,21 +70,21 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-hairline pb-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 animate-fade-in-up">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brick mb-1">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-forest mb-1">
             <ReceiptIcon className="w-4 h-4" />
             <span>Pusat Transaksi & SPK</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em]">
             Daftar Pesanan Saya
           </h1>
-          <p className="text-sm text-ink-soft mt-1">
+          <p className="text-sm text-sage-muted mt-1">
             Pantau status pengerjaan, kesepakatan lembar kerja SPK, dan riwayat pesanan jasa Anda.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <Button variant="secondary" onClick={() => onNavigate && onNavigate('/permintaan')}>
             Permintaan Saya
           </Button>
@@ -98,10 +98,10 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => setActiveTab('all')}
-          className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap tabular-nums ${
             activeTab === 'all'
-              ? 'border-brick text-brick'
-              : 'border-transparent text-ink-soft hover:text-ink'
+              ? 'border-forest text-forest font-semibold'
+              : 'border-transparent text-sage-muted hover:text-forest-dark'
           }`}
         >
           Semua ({counts.all})
@@ -109,10 +109,10 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => setActiveTab('active')}
-          className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap tabular-nums ${
             activeTab === 'active'
-              ? 'border-brick text-brick'
-              : 'border-transparent text-ink-soft hover:text-ink'
+              ? 'border-forest text-forest font-semibold'
+              : 'border-transparent text-sage-muted hover:text-forest-dark'
           }`}
         >
           Sedang Berjalan ({counts.active})
@@ -120,10 +120,10 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => setActiveTab('completed')}
-          className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap tabular-nums ${
             activeTab === 'completed'
-              ? 'border-brick text-brick'
-              : 'border-transparent text-ink-soft hover:text-ink'
+              ? 'border-forest text-forest font-semibold'
+              : 'border-transparent text-sage-muted hover:text-forest-dark'
           }`}
         >
           Selesai ({counts.completed})
@@ -131,10 +131,10 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => setActiveTab('cancelled')}
-          className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap tabular-nums ${
             activeTab === 'cancelled'
-              ? 'border-brick text-brick'
-              : 'border-transparent text-ink-soft hover:text-ink'
+              ? 'border-forest text-forest font-semibold'
+              : 'border-transparent text-sage-muted hover:text-forest-dark'
           }`}
         >
           Dibatalkan ({counts.cancelled})
@@ -169,15 +169,15 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
             return (
               <div
                 key={booking.id}
-                className="bg-surface border border-hairline rounded-lg p-5 flex flex-col justify-between gap-5 hover:border-border transition-colors shadow-sm"
+                className="card-interactive h-full p-5 flex flex-col justify-between gap-4"
               >
                 <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2 border-b border-hairline/60 pb-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-hairline pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-ink bg-paper px-2 py-0.5 rounded border border-hairline tabular-nums">
+                      <span className="font-mono text-xs font-semibold text-forest-dark bg-cream px-2.5 py-0.5 rounded-md border border-hairline tabular-nums">
                         {booking.booking_code}
                       </span>
-                      <span className="text-xs text-ink-soft px-2 py-0.5 bg-paper rounded">
+                      <span className="text-xs text-sage-muted px-2 py-0.5 bg-cream rounded-md">
                         {modeText}
                       </span>
                     </div>
@@ -185,12 +185,12 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
                   </div>
 
                   <div>
-                    <h3 className="text-base font-bold text-ink leading-snug">
+                    <h3 className="text-base font-semibold text-forest-dark leading-snug">
                       {booking.service_title}
                     </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-ink-soft mt-1">
-                      <StoreIcon className="w-3.5 h-3.5 text-brick shrink-0" />
-                      <span className="font-medium text-ink">
+                    <div className="flex items-center gap-1.5 text-xs text-sage-muted mt-1">
+                      <StoreIcon className="w-3.5 h-3.5 text-forest shrink-0" />
+                      <span className="font-medium text-forest-dark">
                         {booking.provider?.display_name || 'Mitra'}
                       </span>
                       {booking.provider?.base_area_name && booking.provider.base_area_name !== '-' && (
@@ -202,31 +202,31 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
                     </div>
                   </div>
 
-                  <div className="bg-paper/70 rounded-md p-3 flex flex-col gap-1.5 text-xs text-ink-soft border border-hairline/40">
+                  <div className="bg-cream/80 rounded-lg p-3 flex flex-col gap-1.5 text-xs text-sage-muted border border-hairline">
                     <div className="flex items-center gap-2">
-                      <ClockIcon className="w-3.5 h-3.5 text-ink-soft shrink-0" />
+                      <ClockIcon className="w-3.5 h-3.5 text-sage-muted shrink-0" />
                       <span>
-                        Jadwal: <strong className="text-ink font-semibold tabular-nums">{formatDateTimeWib(booking.planned_start_at)}</strong>
+                        Jadwal: <strong className="text-forest-dark font-medium tabular-nums">{formatDateTimeWib(booking.planned_start_at)}</strong>
                       </span>
                     </div>
                     {booking.status === 'awaiting_buyer_approval' && (
-                      <div className="text-turmeric font-semibold">Mitra mengajukan selesai. Periksa hasilnya dan konfirmasi.</div>
+                      <div className="text-turmeric font-medium">Mitra mengajukan selesai. Periksa hasilnya dan konfirmasi.</div>
                     )}
                     {booking.address_snapshot && (
                       <div className="flex items-start gap-2">
-                        <MapPinIcon className="w-3.5 h-3.5 text-brick shrink-0 mt-0.5" />
+                        <MapPinIcon className="w-3.5 h-3.5 text-forest shrink-0 mt-0.5" />
                         <span className="line-clamp-1">{booking.address_snapshot}</span>
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 pt-3 border-t border-hairline/60">
+                <div className="mt-auto flex items-center justify-between gap-4 pt-3 border-t border-hairline">
                   <div>
-                    <span className="text-[11px] uppercase tracking-wider text-ink-soft block font-medium">
+                    <span className="text-xs text-sage-muted block">
                       Total Biaya SPK
                     </span>
-                    <span className="text-lg font-bold text-brick tabular-nums">
+                    <span className="text-lg font-bold text-forest tabular-nums">
                       {formatRupiah(amount)}
                     </span>
                   </div>
@@ -234,8 +234,8 @@ export const BuyerBookingsPage = ({ onNavigate }) => {
                   <div className="flex items-center gap-2">
                     <Button
                       variant="primary"
+                      size="sm"
                       onClick={() => onNavigate && onNavigate(`/pesanan/${booking.id}`)}
-                      className="inline-flex items-center gap-1.5 text-xs px-3.5 py-2"
                     >
                       <span>Buka Lembar Kerja</span>
                       <ArrowRightIcon className="w-3.5 h-3.5" />

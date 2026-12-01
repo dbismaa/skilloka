@@ -122,11 +122,11 @@ export const ReportsPanel = ({ onNavigate, onChanged }) => {
           {list.rows.map((r) => (
             <article
               key={r.id}
-              className="bg-surface border border-hairline rounded-lg p-4 sm:p-5 flex flex-col gap-3 min-w-0"
+              className="card-surface p-4 sm:p-5 flex flex-col gap-3 min-w-0"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="text-xs font-bold text-brick uppercase tracking-wider block mb-1">
+                  <span className="text-xs font-medium text-forest block mb-1 tabular-nums">
                     Laporan #{r.id} - {reportReasons[r.report_reason] || r.report_reason}
                   </span>
                   {r.service ? (
@@ -137,15 +137,15 @@ export const ReportsPanel = ({ onNavigate, onChanged }) => {
                         e.preventDefault();
                         onNavigate(`/jasa/${r.service.id}`);
                       }}
-                      className="text-base font-bold text-ink hover:text-brick underline underline-offset-2 decoration-hairline hover:decoration-brick break-words"
+                      className="text-base font-bold text-forest-dark hover:text-forest underline underline-offset-2 decoration-sage-pastel hover:decoration-forest break-words"
                     >
                       {r.service.title}
                     </a>
                   ) : (
-                    <span className="text-base font-bold text-ink">Layanan sudah dihapus</span>
+                    <span className="text-base font-bold text-forest-dark">Layanan sudah dihapus</span>
                   )}
                   {r.service && (
-                    <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-ink-soft">
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-sage-muted">
                       <span>{r.service.provider_name || 'Mitra tidak diketahui'}</span>
                       <StatusBadge map={listingStatuses} value={r.service.listing_status} />
                     </div>
@@ -154,27 +154,27 @@ export const ReportsPanel = ({ onNavigate, onChanged }) => {
                 <StatusBadge map={reportStatuses} value={r.report_status} />
               </div>
 
-              <div className="p-3 bg-paper rounded border border-hairline text-xs">
-                <span className="font-bold text-ink block mb-1">Keterangan pelapor</span>
-                <p className="text-ink-soft leading-relaxed whitespace-pre-line break-words">
+              <div className="p-3 bg-cream rounded border border-sage-pastel text-xs">
+                <span className="font-bold text-forest-dark block mb-1">Keterangan pelapor</span>
+                <p className="text-sage-muted leading-relaxed whitespace-pre-line break-words">
                   {r.details || 'Pelapor tidak menambahkan keterangan.'}
                 </p>
               </div>
 
-              <div className="text-xs text-ink-soft flex flex-col sm:flex-row sm:flex-wrap gap-x-4 gap-y-1">
+              <div className="text-xs text-sage-muted flex flex-col sm:flex-row sm:flex-wrap gap-x-4 gap-y-1">
                 <span>
-                  Pelapor: <strong className="text-ink">{r.reporter?.full_name || '-'}</strong>
+                  Pelapor: <strong className="text-forest-dark">{r.reporter?.full_name || '-'}</strong>
                 </span>
                 <span>Dilaporkan: {formatDateTimeWib(r.created_at)}</span>
               </div>
 
               {r.report_status !== 'open' && (
-                <div className="p-3 rounded border border-hairline text-xs">
-                  <span className="font-bold text-ink block mb-1">Catatan tindak lanjut</span>
-                  <p className="text-ink-soft leading-relaxed whitespace-pre-line break-words">
+                <div className="p-3 rounded border border-sage-pastel text-xs">
+                  <span className="font-bold text-forest-dark block mb-1">Catatan tindak lanjut</span>
+                  <p className="text-sage-muted leading-relaxed whitespace-pre-line break-words">
                     {r.resolution_note || '-'}
                   </p>
-                  <span className="block text-ink-soft mt-1.5">
+                  <span className="block text-sage-muted mt-1.5">
                     {r.moderator?.full_name ? `Oleh ${r.moderator.full_name}, ` : ''}
                     {formatDateTimeWib(r.resolved_at)}
                   </span>
@@ -182,7 +182,7 @@ export const ReportsPanel = ({ onNavigate, onChanged }) => {
               )}
 
               {r.report_status === 'open' && (
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-hairline">
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-sage-pastel">
                   <Button variant="primary" size="sm" onClick={() => openDialog(r)}>
                     Tutup Laporan
                   </Button>

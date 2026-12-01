@@ -11,14 +11,14 @@ export const EmptyState = ({
 }) => {
   return (
     <div
-      className={`w-full p-8 sm:p-12 text-center bg-surface border border-hairline rounded-md flex flex-col items-center justify-center gap-4 ${className}`}
+      className={`w-full p-8 sm:p-10 text-center card-surface flex flex-col items-center justify-center gap-3.5 ${className}`}
     >
-      <div className="w-12 h-12 rounded-full bg-paper flex items-center justify-center text-ink-soft border border-hairline">
-        <InfoIcon className="w-6 h-6" />
+      <div className="w-11 h-11 rounded-full bg-cream flex items-center justify-center text-sage-muted border border-hairline">
+        <InfoIcon className="w-5 h-5" />
       </div>
-      <div className="max-w-md flex flex-col gap-1.5">
-        <h3 className="text-lg font-bold text-ink">{title}</h3>
-        <p className="text-sm text-ink-soft leading-relaxed">{description}</p>
+      <div className="max-w-md flex flex-col gap-1">
+        <h3 className="text-base font-semibold text-forest-dark">{title}</h3>
+        <p className="text-sm text-sage-muted leading-relaxed">{description}</p>
       </div>
       {actionLabel && onAction && (
         <Button variant="secondary" size="sm" onClick={onAction} className="mt-2">

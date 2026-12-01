@@ -121,59 +121,59 @@ export const ProvidersPanel = ({ onChanged }) => {
             return (
               <div
                 key={p.user_id}
-                className="bg-surface border border-hairline rounded-lg p-4 sm:p-5 flex flex-col gap-4 min-w-0"
+                className="card-surface h-full p-5 flex flex-col gap-4 min-w-0"
               >
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="text-base font-bold text-ink break-words min-w-0">{p.display_name}</h3>
+                    <h3 className="text-base font-semibold text-forest-dark break-words min-w-0">{p.display_name}</h3>
                     <StatusBadge map={onboardingStatuses} value={p.onboarding_status} />
                   </div>
-                  <p className="text-xs text-ink-soft line-clamp-3">{p.bio || 'Tidak ada deskripsi singkat.'}</p>
+                  <p className="text-xs text-sage-muted line-clamp-3 leading-relaxed">{p.bio || 'Tidak ada deskripsi singkat.'}</p>
                 </div>
 
-                <dl className="text-xs text-ink-soft flex flex-col gap-1">
+                <dl className="text-xs text-sage-muted flex flex-col gap-1">
                   <div>
                     <dt className="inline">Pemilik: </dt>
                     <dd className="inline">
-                      <strong className="text-ink">{p.user?.full_name || '-'}</strong>
+                      <strong className="text-forest-dark">{p.user?.full_name || '-'}</strong>
                       {p.user?.phone ? ` (${p.user.phone})` : ''}
                     </dd>
                   </div>
                   <div>
                     <dt className="inline">Pangkalan: </dt>
-                    <dd className="inline font-semibold text-ink">{p.base_area?.name || '-'}</dd>
+                    <dd className="inline font-semibold text-forest-dark">{p.base_area?.name || '-'}</dd>
                   </div>
                   <div>
                     <dt className="inline">Wilayah layanan: </dt>
-                    <dd className="inline font-semibold text-ink">{areas || '-'}</dd>
+                    <dd className="inline font-semibold text-forest-dark">{areas || '-'}</dd>
                   </div>
                   <div>
                     <dt className="inline">Pengalaman: </dt>
-                    <dd className="inline font-semibold text-ink">{p.experience_years || 0} tahun</dd>
+                    <dd className="inline font-semibold text-forest-dark">{p.experience_years || 0} tahun</dd>
                   </div>
                   {p.workshop_address && (
                     <div>
                       <dt className="inline">Alamat kios: </dt>
-                      <dd className="inline font-semibold text-ink">{p.workshop_address}</dd>
+                      <dd className="inline font-semibold text-forest-dark">{p.workshop_address}</dd>
                     </div>
                   )}
                   <div>
                     <dt className="inline">Diajukan: </dt>
-                    <dd className="inline font-semibold text-ink">{formatDateTimeWib(p.submitted_at)}</dd>
+                    <dd className="inline font-semibold text-forest-dark">{formatDateTimeWib(p.submitted_at)}</dd>
                   </div>
                 </dl>
 
                 {p.onboarding_status === 'rejected' && p.rejection_reason && (
                   <div className="p-3 rounded border border-rust-red/30 bg-rust-red/10 text-xs">
                     <span className="font-bold text-rust-red block mb-0.5">Alasan penolakan</span>
-                    <p className="text-ink break-words">{p.rejection_reason}</p>
+                    <p className="text-forest-dark break-words">{p.rejection_reason}</p>
                   </div>
                 )}
 
                 <div className="flex flex-col gap-2">
-                  <span className="text-xs font-bold text-ink">Dokumen Verifikasi ({documents.length})</span>
+                  <span className="text-xs font-bold text-forest-dark">Dokumen Verifikasi ({documents.length})</span>
                   {documents.length === 0 ? (
-                    <p className="text-xs text-ink-soft">Mitra belum mengunggah dokumen verifikasi.</p>
+                    <p className="text-xs text-sage-muted">Mitra belum mengunggah dokumen verifikasi.</p>
                   ) : (
                     <ul className="flex flex-wrap gap-3">
                       {documents.map((v) => {
@@ -192,7 +192,7 @@ export const ProvidersPanel = ({ onChanged }) => {
                                 })
                               }
                             />
-                            <span className="text-[11px] font-semibold text-ink leading-tight">{typeLabel}</span>
+                            <span className="text-[11px] font-semibold text-forest-dark leading-tight">{typeLabel}</span>
                             <StatusBadge map={verificationStatuses} value={v.verification_status} />
                           </li>
                         );
@@ -202,7 +202,7 @@ export const ProvidersPanel = ({ onChanged }) => {
                 </div>
 
                 {(canApprove || canReject) && (
-                  <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-hairline mt-auto">
+                  <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-sage-pastel mt-auto">
                     {canApprove && (
                       <Button variant="primary" size="sm" onClick={() => openDialog('approve', p)}>
                         Setujui
@@ -230,7 +230,7 @@ export const ProvidersPanel = ({ onChanged }) => {
         >
           <form onSubmit={submit} className="flex flex-col gap-3">
             {dialog.type === 'approve' ? (
-              <p className="text-sm text-ink-soft leading-relaxed">
+              <p className="text-sm text-sage-muted leading-relaxed">
                 Mitra akan aktif, dokumen yang menunggu dinyatakan lolos, dan layanan yang sudah diterbitkan
                 langsung tampil di katalog. Pastikan dokumen verifikasi sudah Anda periksa.
               </p>

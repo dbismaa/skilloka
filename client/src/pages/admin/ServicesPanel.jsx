@@ -100,10 +100,10 @@ export const ServicesPanel = ({ onNavigate }) => {
           />
         }
       >
-        <div className="bg-surface border border-hairline rounded-lg overflow-hidden shadow-sm">
+        <div className="card-surface overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-ink">
-              <thead className="bg-paper text-xs uppercase font-bold text-ink-soft border-b border-hairline">
+            <table className="w-full text-left text-sm text-forest-dark">
+              <thead className="bg-cream text-xs font-semibold text-sage-muted border-b border-hairline">
                 <tr>
                   <th className="px-4 py-3">Layanan</th>
                   <th className="px-4 py-3">Mitra</th>
@@ -114,9 +114,9 @@ export const ServicesPanel = ({ onNavigate }) => {
                   <th className="px-4 py-3">Moderasi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-hairline">
+              <tbody className="divide-y divide-sage-pastel">
                 {list.rows.map((s) => (
-                  <tr key={s.id} className="hover:bg-paper/40 transition-colors align-top">
+                  <tr key={s.id} className="hover:bg-cream/40 transition-colors align-top">
                     <td className="px-4 py-3 min-w-[200px] max-w-[280px]">
                       <a
                         href={`/jasa/${s.id}`}
@@ -125,20 +125,20 @@ export const ServicesPanel = ({ onNavigate }) => {
                           e.preventDefault();
                           onNavigate(`/jasa/${s.id}`);
                         }}
-                        className="font-semibold text-ink hover:text-brick underline underline-offset-2 decoration-hairline hover:decoration-brick"
+                        className="font-semibold text-forest-dark hover:text-forest underline underline-offset-2 decoration-sage-pastel hover:decoration-forest"
                       >
                         {s.title}
                       </a>
-                      <span className="block text-xs text-ink-soft mt-0.5">{s.category?.name || '-'}</span>
+                      <span className="block text-xs text-sage-muted mt-0.5">{s.category?.name || '-'}</span>
                     </td>
                     <td className="px-4 py-3 text-xs min-w-[160px]">
                       <span className="font-semibold block">{s.provider?.display_name || '-'}</span>
-                      <span className="text-ink-soft">{s.provider?.base_area?.name}</span>
+                      <span className="text-sage-muted">{s.provider?.base_area?.name}</span>
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
                       {serviceModeLabels[s.service_mode] || s.service_mode}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-bold text-brick tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3 text-right font-mono font-bold text-forest tabular-nums whitespace-nowrap">
                       {formatRupiah(s.base_price)}
                     </td>
                     <td className="px-4 py-3">
@@ -148,7 +148,7 @@ export const ServicesPanel = ({ onNavigate }) => {
                       {s.open_reports > 0 ? (
                         <Pill tone="danger">{s.open_reports} terbuka</Pill>
                       ) : (
-                        <span className="text-xs text-ink-soft">Tidak ada</span>
+                        <span className="text-xs text-sage-muted">Tidak ada</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -160,7 +160,7 @@ export const ServicesPanel = ({ onNavigate }) => {
                               key={a.status}
                               type="button"
                               onClick={() => openDialog(a, s)}
-                              className="px-2.5 py-1 text-xs font-semibold bg-paper hover:bg-hairline rounded border border-hairline transition-colors text-ink whitespace-nowrap"
+                              className="px-2.5 py-1 text-xs font-semibold bg-cream hover:bg-sage-pastel rounded-full border border-sage-pastel transition-colors text-forest-dark whitespace-nowrap"
                             >
                               {a.label}
                             </button>
@@ -186,8 +186,8 @@ export const ServicesPanel = ({ onNavigate }) => {
             <p
               className={`text-sm leading-relaxed ${
                 dialog.action.status === 'suspended'
-                  ? 'p-3 rounded border border-rust-red/30 bg-rust-red/10 text-ink'
-                  : 'text-ink-soft'
+                  ? 'p-3 rounded border border-rust-red/30 bg-rust-red/10 text-forest-dark'
+                  : 'text-sage-muted'
               }`}
             >
               {dialog.action.description}

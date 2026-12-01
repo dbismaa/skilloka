@@ -13,7 +13,7 @@ const INQUIRY_STATUS = {
     quoted: { label: 'Penawaran Terkirim', className: 'bg-leaf/10 text-leaf border-leaf/20' },
     accepted: { label: 'Disetujui, Menjadi Pesanan', className: 'bg-leaf/10 text-leaf border-leaf/20' },
     declined: { label: 'Ditolak Pelanggan', className: 'bg-rust-red/10 text-rust-red border-rust-red/30' },
-    closed: { label: 'Ditutup Pelanggan', className: 'bg-paper text-ink-soft border-hairline' },
+    closed: { label: 'Ditutup Pelanggan', className: 'bg-cream text-sage-muted border-sage-pastel' },
 };
 
 const LOCAL_OFFER_STATUS_LABELS = {
@@ -31,8 +31,8 @@ const OFFER_STATUS_CLASS = {
     sent: 'text-turmeric',
     accepted: 'text-leaf',
     declined: 'text-rust-red',
-    expired: 'text-ink-soft',
-    superseded: 'text-ink-soft',
+    expired: 'text-sage-muted',
+    superseded: 'text-sage-muted',
 };
 
 const FINISHED_STATUSES = ['accepted', 'declined', 'closed'];
@@ -98,27 +98,27 @@ export const ProviderInquiriesPage = ({ onNavigate }) => {
 
     return (
         <div className="w-full space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-hairline pb-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-sage-pastel pb-4">
                 <div className="space-y-1">
                     <button
                         type="button"
                         onClick={() => handleNav('/mitra')}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-brick mb-1"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest mb-1"
                     >
                         <ArrowLeftIcon className="w-4 h-4" />
                         Kembali ke Ringkasan Kios
                     </button>
-                    <h1 className="text-2xl font-bold tracking-tight text-ink">Antrean Pertanyaan Layanan</h1>
-                    <p className="text-xs text-ink-soft">Daftar calon pelanggan yang mengajukan pertanyaan dan meminta taksiran harga</p>
+                    <h1 className="text-2xl font-bold tracking-tight text-forest-dark">Antrean Pertanyaan Layanan</h1>
+                    <p className="text-xs text-sage-muted">Daftar calon pelanggan yang mengajukan pertanyaan dan meminta taksiran harga</p>
                 </div>
 
-                <div className="flex flex-wrap border border-hairline bg-surface p-1 text-xs font-medium">
+                <div className="flex flex-wrap border border-hairline bg-white p-1 text-xs font-medium rounded-xl shadow-xs">
                     {TABS.map((tab) => (
                         <button
                             key={tab.key}
                             type="button"
                             onClick={() => setActiveTab(tab.key)}
-                            className={`px-3 py-1.5 transition-colors ${activeTab === tab.key ? 'bg-brick text-white font-bold' : 'text-ink-soft hover:text-ink'}`}
+                            className={`px-3 py-1.5 rounded-lg transition-colors tabular-nums ${activeTab === tab.key ? 'bg-forest text-white font-semibold' : 'text-sage-muted hover:text-forest-dark'}`}
                         >
                             {tab.label} ({inquiries.filter(tab.match).length})
                         </button>
@@ -134,42 +134,42 @@ export const ProviderInquiriesPage = ({ onNavigate }) => {
             ) : (
                 <div className="space-y-4">
                     {filteredInquiries.map((inq) => {
-                        const st = INQUIRY_STATUS[inq.status] || { label: inq.status, className: 'bg-paper text-ink-soft border-hairline' };
+                        const st = INQUIRY_STATUS[inq.status] || { label: inq.status, className: 'bg-cream text-sage-muted border-hairline' };
                         const canOffer = inq.status === 'open' || inq.status === 'quoted';
                         return (
-                            <div key={inq.id} className="bg-surface border border-hairline p-5 space-y-4">
+                            <div key={inq.id} className="card-surface p-5 space-y-4">
                                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                                    <div className="space-y-1 min-w-0">
+                                    <div className="space-y-1.5 min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className={`text-xs font-bold px-2 py-0.5 uppercase tracking-wider border ${st.className}`}>
+                                            <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full border ${st.className}`}>
                                                 {st.label}
                                             </span>
-                                            <span className="text-xs font-semibold px-2 py-0.5 bg-paper text-ink-soft border border-hairline">
+                                            <span className="text-xs font-medium px-2.5 py-0.5 bg-cream text-sage-muted border border-hairline rounded-full">
                                                 {serviceModeLabels[inq.mode] || inq.mode || 'Mode belum ditentukan'}
                                             </span>
                                         </div>
-                                        <h2 className="text-lg font-bold text-ink break-words">{inq.serviceTitle}</h2>
+                                        <h2 className="text-base sm:text-lg font-semibold text-forest-dark break-words">{inq.serviceTitle}</h2>
                                     </div>
-                                    <div className="sm:text-right text-xs text-ink-soft shrink-0">
-                                        Permintaan <span className="font-semibold text-ink">#{inq.id}</span>
+                                    <div className="sm:text-right text-xs text-sage-muted shrink-0 tabular-nums">
+                                        Permintaan <span className="font-semibold text-forest-dark">#{inq.id}</span>
                                     </div>
                                 </div>
 
-                                <div className="bg-paper p-3.5 border border-hairline space-y-1 text-sm">
-                                    <p className="text-xs font-bold text-ink-soft uppercase tracking-wider">Uraian Masalah / Kebutuhan Pelanggan:</p>
-                                    <p className="text-ink leading-relaxed break-words">{inq.problemDescription}</p>
+                                <div className="bg-cream p-3.5 border border-hairline space-y-1 text-sm rounded-lg">
+                                    <p className="text-xs font-medium text-sage-muted">Uraian Masalah / Kebutuhan Pelanggan</p>
+                                    <p className="text-forest-dark leading-relaxed break-words">{inq.problemDescription}</p>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs text-ink-soft pt-1">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs text-sage-muted pt-1">
                                     <div>
-                                        <p className="font-medium text-ink">Nama Pelanggan:</p>
+                                        <p className="font-medium text-forest-dark">Nama Pelanggan:</p>
                                         <p>{inq.buyerName}</p>
                                         {inq.contactUnlocked && inq.buyerPhone && (
                                             <a
                                                 href={`https://wa.me/${toWhatsappNumber(inq.buyerPhone)}`}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="inline-flex items-center gap-1 font-bold text-brick hover:underline mt-0.5"
+                                                className="inline-flex items-center gap-1 font-bold text-forest hover:underline mt-0.5"
                                             >
                                                 <PhoneIcon className="w-3.5 h-3.5" />
                                                 {inq.buyerPhone}
@@ -177,13 +177,13 @@ export const ProviderInquiriesPage = ({ onNavigate }) => {
                                         )}
                                     </div>
                                     <div>
-                                        <p className="font-medium text-ink flex items-center gap-1">
+                                        <p className="font-medium text-forest-dark flex items-center gap-1">
                                             <MapPinIcon className="w-3.5 h-3.5" />
                                             Lokasi Pelanggan:
                                         </p>
                                         {inq.contactUnlocked && inq.fullAddress ? (
                                             <>
-                                                <p className="text-ink break-words">{inq.fullAddress}</p>
+                                                <p className="text-forest-dark break-words">{inq.fullAddress}</p>
                                                 {inq.accessNotes && <p className="mt-0.5">Patokan: {inq.accessNotes}</p>}
                                             </>
                                         ) : inq.areaName ? (
@@ -193,7 +193,7 @@ export const ProviderInquiriesPage = ({ onNavigate }) => {
                                         )}
                                     </div>
                                     <div>
-                                        <p className="font-medium text-ink flex items-center gap-1">
+                                        <p className="font-medium text-forest-dark flex items-center gap-1">
                                             <ClockIcon className="w-3.5 h-3.5" />
                                             Jadwal yang Diharapkan:
                                         </p>
@@ -202,7 +202,7 @@ export const ProviderInquiriesPage = ({ onNavigate }) => {
                                 </div>
 
                                 {!inq.contactUnlocked && (
-                                    <p className="flex items-start gap-1.5 text-[11px] text-ink-soft bg-paper border border-hairline p-2.5">
+                                    <p className="flex items-start gap-1.5 text-[11px] text-sage-muted bg-cream border border-sage-pastel p-2.5 rounded-2xl">
                                         <LockIcon className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                                         <span>
                                             Alamat lengkap dan nomor HP pelanggan terbuka setelah pelanggan menyetujui penawaran Anda.
@@ -212,18 +212,18 @@ export const ProviderInquiriesPage = ({ onNavigate }) => {
                                 )}
 
                                 {inq.offers.length > 0 && (
-                                    <div className="border-t border-hairline pt-3 space-y-1.5">
-                                        <p className="text-xs font-bold text-ink-soft uppercase tracking-wider">Riwayat Penawaran Anda</p>
+                                    <div className="border-t border-sage-pastel pt-3 space-y-1.5">
+                                        <p className="text-xs font-bold text-sage-muted uppercase tracking-wider">Riwayat Penawaran Anda</p>
                                         <ul className="space-y-1.5">
                                             {inq.offers.map((o) => (
-                                                <li key={o.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs bg-paper border border-hairline px-3 py-2">
-                                                    <span className="text-ink min-w-0">
+                                                <li key={o.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs bg-cream border border-sage-pastel px-3 py-2 rounded-2xl">
+                                                    <span className="text-forest-dark min-w-0">
                                                         <span className="font-bold">Versi {o.versionNo}</span>
-                                                        <span className="text-ink-soft"> · {formatDateTimeWib(o.plannedStartAt)}</span>
+                                                        <span className="text-sage-muted"> · {formatDateTimeWib(o.plannedStartAt)}</span>
                                                     </span>
                                                     <span className="flex items-center gap-3 shrink-0">
-                                                        <span className="font-semibold text-ink tabular-nums">{formatRupiah(o.total)}</span>
-                                                        <span className={`font-bold ${OFFER_STATUS_CLASS[o.status] || 'text-ink-soft'}`}>
+                                                        <span className="font-semibold text-forest-dark tabular-nums">{formatRupiah(o.total)}</span>
+                                                        <span className={`font-bold ${OFFER_STATUS_CLASS[o.status] || 'text-sage-muted'}`}>
                                                             {offerStatusLabel(o.status)}
                                                         </span>
                                                     </span>
@@ -233,8 +233,8 @@ export const ProviderInquiriesPage = ({ onNavigate }) => {
                                     </div>
                                 )}
 
-                                <div className="border-t border-hairline pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <span className="text-xs text-ink-soft">
+                                <div className="border-t border-sage-pastel pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <span className="text-xs text-sage-muted">
                                         Diterima {formatDateTimeWib(inq.createdAt)}
                                     </span>
 
@@ -258,10 +258,10 @@ export const ProviderInquiriesPage = ({ onNavigate }) => {
                                             </Button>
                                         )}
                                         {inq.status === 'declined' && (
-                                            <span className="text-xs text-ink-soft">Pelanggan menolak penawaran. Permintaan ini sudah berakhir.</span>
+                                            <span className="text-xs text-sage-muted">Pelanggan menolak penawaran. Permintaan ini sudah berakhir.</span>
                                         )}
                                         {inq.status === 'closed' && (
-                                            <span className="text-xs text-ink-soft">Pelanggan menutup permintaan ini. Penawaran baru tidak bisa dikirim.</span>
+                                            <span className="text-xs text-sage-muted">Pelanggan menutup permintaan ini. Penawaran baru tidak bisa dikirim.</span>
                                         )}
                                     </div>
                                 </div>

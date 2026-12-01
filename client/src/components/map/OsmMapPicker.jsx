@@ -46,7 +46,7 @@ export const OsmMapPicker = ({
 
       const customPin = window.L.divIcon({
         className: 'custom-draggable-pin',
-        html: `<div style="background-color: #C2410C; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.4); cursor: grab;"></div>`,
+        html: `<div style="background-color: #46733A; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.4); cursor: grab;"></div>`,
         iconSize: [22, 22],
         iconAnchor: [11, 11],
       });
@@ -204,16 +204,16 @@ export const OsmMapPicker = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSearchAddress(e)}
             placeholder="Cari nama jalan atau patokan (min. 3 huruf)..."
-            className="w-full min-h-[40px] pl-9 pr-16 py-2 text-xs text-ink bg-surface border border-border focus:border-brick rounded-md transition-colors placeholder:text-ink-soft/70"
+            className="w-full min-h-[40px] pl-9 pr-16 py-2 text-xs text-forest-dark bg-white border border-sage-bar focus:border-forest rounded-md transition-colors placeholder:text-sage-muted/70"
           />
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-ink-soft">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-sage-muted">
             <SearchIcon className="w-4 h-4" />
           </div>
           <button
             type="button"
             onClick={handleSearchAddress}
             disabled={searching}
-            className="absolute inset-y-1 right-1 px-3 bg-paper border border-border text-ink hover:text-brick rounded text-xs font-semibold transition-colors disabled:opacity-50"
+            className="absolute inset-y-1 right-1 px-3 bg-cream border border-sage-bar text-forest-dark hover:text-forest rounded text-xs font-semibold transition-colors disabled:opacity-50"
           >
             {searching ? '...' : 'Cari'}
           </button>
@@ -226,31 +226,31 @@ export const OsmMapPicker = ({
           onClick={handleUseMyLocation}
           className="shrink-0 text-xs py-2 px-3"
         >
-          <MapPinIcon className="w-3.5 h-3.5 text-brick" />
+          <MapPinIcon className="w-3.5 h-3.5 text-forest" />
           <span>Gunakan Lokasi Saya</span>
         </Button>
       </div>
 
-      <div className="relative w-full h-64 sm:h-72 bg-paper border border-hairline rounded-md overflow-hidden">
+      <div className="relative w-full h-64 sm:h-72 bg-cream border border-sage-pastel rounded-md overflow-hidden">
         <div ref={mapContainerRef} className="w-full h-full" />
         <div className="absolute bottom-2 right-2 z-[400]">
           <MapAttribution />
         </div>
       </div>
 
-      <div className="p-3 bg-surface border border-hairline rounded-md flex items-start gap-2.5 text-xs text-ink">
-        <MapPinIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
+      <div className="p-3.5 card-surface flex items-start gap-2.5 text-xs text-forest-dark">
+        <MapPinIcon className="w-4 h-4 text-forest shrink-0 mt-0.5" />
         <div className="flex flex-col gap-0.5 flex-1">
-          <span className="font-semibold text-ink">Posisi Pin Saat Ini:</span>
-          <span className="text-ink-soft leading-relaxed">{statusMessage}</span>
-          <span className="text-[11px] text-ink-soft/70 tabular-nums">
+          <span className="font-semibold text-forest-dark">Posisi Pin Saat Ini:</span>
+          <span className="text-sage-muted leading-relaxed">{statusMessage}</span>
+          <span className="text-[11px] text-sage-muted/70 tabular-nums">
             Koordinat: {currentLat}, {currentLon}
           </span>
         </div>
       </div>
 
       {geocodingBusy && (
-        <div className="p-3 bg-paper border border-turmeric/40 rounded-md flex items-center gap-2 text-xs text-turmeric font-medium">
+        <div className="p-3 bg-cream border border-turmeric/40 rounded-md flex items-center gap-2 text-xs text-turmeric font-medium">
           <AlertCircleIcon className="w-4 h-4 text-turmeric shrink-0" />
           <span>Layanan peta sedang sibuk, silakan ketik alamat dan patokan rumah secara manual di form bawah.</span>
         </div>

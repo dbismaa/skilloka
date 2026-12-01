@@ -35,7 +35,7 @@ export const WorkshopLocationMap = ({
 
       const customIcon = window.L.divIcon({
         className: 'custom-workshop-pin',
-        html: `<div style="background-color: #C2410C; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">K</div>`,
+        html: `<div style="background-color: #46733A; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">K</div>`,
         iconSize: [22, 22],
         iconAnchor: [11, 11],
       });
@@ -59,19 +59,19 @@ export const WorkshopLocationMap = ({
 
   return (
     <div className={`w-full flex flex-col gap-3 ${className}`}>
-      <div className="relative w-full h-64 sm:h-72 bg-paper border border-hairline rounded-md overflow-hidden">
+      <div className="relative w-full h-64 sm:h-72 bg-cream border border-sage-pastel rounded-md overflow-hidden">
         <div ref={mapContainerRef} className="w-full h-full" />
         <div className="absolute bottom-2 right-2 z-[400]">
           <MapAttribution />
         </div>
       </div>
 
-      <div className="p-3.5 bg-surface border border-hairline rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 card-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <MapPinIcon className="w-5 h-5 text-brick shrink-0 mt-0.5" />
+          <MapPinIcon className="w-5 h-5 text-forest shrink-0 mt-0.5" />
           <div className="flex flex-col">
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-soft">Alamat Kios Resmi</span>
-            <span className="text-sm font-medium text-ink">{workshopAddress}</span>
+            <span className="text-xs font-medium text-sage-muted">Alamat Kios Resmi</span>
+            <span className="text-sm font-medium text-forest-dark">{workshopAddress}</span>
           </div>
         </div>
 
@@ -79,7 +79,7 @@ export const WorkshopLocationMap = ({
           href={mapExternalUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md shrink-0 transition-colors duration-150"
+          className="inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-forest bg-cream hover:bg-sage-pastel/60 border border-sage-pastel rounded-md shrink-0 transition-colors duration-150"
         >
           <span>Buka di aplikasi peta</span>
           <ExternalLinkIcon className="w-3.5 h-3.5" />

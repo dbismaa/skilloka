@@ -153,9 +153,9 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
   if (loading) {
     return (
       <div className="max-w-2xl mx-auto flex flex-col gap-4 animate-pulse">
-        <div className="w-32 h-6 bg-hairline rounded" />
-        <div className="w-full h-40 bg-hairline rounded-md" />
-        <div className="w-full h-64 bg-hairline rounded-md" />
+        <div className="w-32 h-6 bg-sage-pastel rounded" />
+        <div className="w-full h-40 bg-sage-pastel rounded-md" />
+        <div className="w-full h-64 bg-sage-pastel rounded-md" />
       </div>
     );
   }
@@ -186,7 +186,7 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate && onNavigate(`/jasa/${service.id}`)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest-dark transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           <span>Kembali ke Detail Layanan</span>
@@ -194,45 +194,41 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
       </div>
 
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-brick">
-            PERMINTAAN LAYANAN
-          </span>
-        </div>
-        <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+        <span className="text-xs font-medium text-forest">Permintaan Layanan</span>
+        <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em]">
           Ajukan Permintaan ke Mitra
         </h1>
-        <p className="text-xs text-ink-soft">
+        <p className="text-xs sm:text-sm text-sage-muted">
           Permintaan dikirim hanya kepada mitra ini. Mitra akan membalas dengan penawaran berisi rincian biaya dan jadwal.
         </p>
       </div>
 
-      <div className="p-4 bg-surface border border-hairline rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 sm:p-5 card-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-col">
-          <span className="text-xs text-ink-soft font-semibold">Layanan yang Ditanyakan:</span>
-          <span className="text-base font-bold text-ink">{service.title}</span>
-          <span className="text-xs text-ink-soft">
-            Penyedia: <b className="text-ink">{service.provider.display_name}</b> ({service.provider.base_area_name})
+          <span className="text-xs text-sage-muted">Layanan yang Ditanyakan</span>
+          <span className="text-base font-semibold text-forest-dark">{service.title}</span>
+          <span className="text-xs text-sage-muted">
+            Penyedia: <span className="font-medium text-forest-dark">{service.provider.display_name}</span> ({service.provider.base_area_name})
           </span>
         </div>
-        <span className="px-2.5 py-1 rounded text-xs font-semibold bg-paper text-ink border border-hairline self-start sm:self-auto">
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-cream text-forest-dark border border-hairline self-start sm:self-auto">
           {modeLabel}
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5 bg-surface border border-hairline rounded-md p-5 sm:p-6">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5 card-surface p-5">
         {isOnsite && (
-          <div className="flex flex-col gap-2 pb-4 border-b border-hairline">
+          <div className="flex flex-col gap-2 pb-4 border-b border-sage-pastel">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-bold text-ink flex items-center gap-1">
-                <MapPinIcon className="w-4 h-4 text-brick" />
+              <label className="text-sm font-bold text-forest-dark flex items-center gap-1">
+                <MapPinIcon className="w-4 h-4 text-forest" />
                 <span>Alamat Tujuan</span>
                 <span className="text-rust-red">*</span>
               </label>
               <button
                 type="button"
                 onClick={() => onNavigate && onNavigate('/alamat')}
-                className="text-xs text-brick hover:underline font-semibold"
+                className="text-xs text-forest hover:underline font-semibold"
               >
                 + Kelola Buku Alamat
               </button>
@@ -243,7 +239,7 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
                 <select
                   value={selectedAddressId}
                   onChange={(e) => setSelectedAddressId(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-ink bg-paper/60 border border-border rounded-md focus:border-brick"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-forest-dark bg-cream/60 border border-sage-bar rounded-md focus:border-forest"
                 >
                   {addresses.map((addr) => (
                     <option key={addr.id} value={addr.id}>
@@ -252,7 +248,7 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
                   ))}
                 </select>
 
-                <div className="p-3 bg-paper rounded border border-hairline text-xs text-ink-soft flex items-start gap-2">
+                <div className="p-3 bg-cream rounded border border-sage-pastel text-xs text-sage-muted flex items-start gap-2">
                   <ShieldCheckIcon className="w-4 h-4 text-leaf shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
                     Sebelum Anda menyetujui penawaran, mitra hanya melihat kecamatan dan titik perkiraan. Alamat lengkap dan nomor HP baru dibuka setelah pesanan terbit.
@@ -260,7 +256,7 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
                 </div>
               </div>
             ) : (
-              <div className="p-4 bg-paper rounded border border-hairline text-xs text-ink-soft flex flex-col gap-2">
+              <div className="p-4 bg-cream rounded border border-sage-pastel text-xs text-sage-muted flex flex-col gap-2">
                 <p>Anda belum menyimpan alamat. Layanan panggilan memerlukan alamat tujuan.</p>
                 <Button variant="secondary" size="sm" onClick={() => onNavigate && onNavigate('/alamat')}>
                   Tambah Alamat Sekarang
@@ -271,19 +267,19 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
         )}
 
         {isWorkshop && (
-          <div className="p-4 bg-paper rounded-md border border-hairline text-xs text-ink flex flex-col gap-1.5">
-            <div className="flex items-center gap-2 font-bold text-ink">
-              <MapPinIcon className="w-4 h-4 text-brick" />
+          <div className="p-4 bg-cream rounded-md border border-sage-pastel text-xs text-forest-dark flex flex-col gap-1.5">
+            <div className="flex items-center gap-2 font-bold text-forest-dark">
+              <MapPinIcon className="w-4 h-4 text-forest" />
               <span>Layanan di Kios Usaha (Workshop)</span>
             </div>
-            <p className="text-ink-soft leading-relaxed">
-              Anda membawa barang ke kios mitra di: <b className="text-ink">{service.workshop_address}</b>. Alamat rumah tidak diperlukan.
+            <p className="text-sage-muted leading-relaxed">
+              Anda membawa barang ke kios mitra di: <b className="text-forest-dark">{service.workshop_address}</b>. Alamat rumah tidak diperlukan.
             </p>
           </div>
         )}
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-bold text-ink flex items-center gap-1">
+          <label className="text-sm font-bold text-forest-dark flex items-center gap-1">
             <span>Uraian Kerusakan / Permintaan Spesifik</span>
             <span className="text-rust-red">*</span>
           </label>
@@ -294,22 +290,22 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
             required
             maxLength={2000}
             placeholder="Jelaskan kondisi barang, gejala kerusakan, merek, atau model yang ingin diperbaiki."
-            className="w-full px-3.5 py-2.5 text-sm text-ink bg-paper/60 border border-border focus:border-brick rounded-md transition-colors placeholder:text-ink-soft/70 focus-visible:outline-2 focus-visible:outline-brick"
+            className="w-full px-3.5 py-2.5 text-sm text-forest-dark bg-cream/60 border border-sage-bar focus:border-forest rounded-md transition-colors placeholder:text-sage-muted/70 focus-visible:outline-2 focus-visible:outline-forest"
           />
-          <span className="text-xs text-ink-soft">
+          <span className="text-xs text-sage-muted">
             Makin jelas kronologi yang Anda tuliskan, makin akurat rincian penawaran biaya yang disiapkan mitra.
           </span>
         </div>
 
         <div className="flex flex-col gap-3">
-          <div className="p-3 bg-paper rounded border border-hairline text-xs text-ink-soft flex items-start gap-2">
-            <ClockIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
+          <div className="p-3 bg-cream rounded border border-sage-pastel text-xs text-sage-muted flex items-start gap-2">
+            <ClockIcon className="w-4 h-4 text-forest shrink-0 mt-0.5" />
             <div className="flex flex-col gap-1 leading-relaxed">
               {availability.flexible ? (
                 <span>Mitra belum menetapkan jam buka tetap. Waktu final akan disepakati lewat penawaran.</span>
               ) : (
                 <span>
-                  Mitra buka pada hari <b className="text-ink">{openDays.map((d) => DAY_NAMES[d]).join(', ') || '-'}</b>.
+                  Mitra buka pada hari <b className="text-forest-dark">{openDays.map((d) => DAY_NAMES[d]).join(', ') || '-'}</b>.
                 </span>
               )}
               {upcomingLeave.length > 0 && (
@@ -330,7 +326,7 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-bold text-ink" htmlFor="desired-date">
+              <label className="text-sm font-bold text-forest-dark" htmlFor="desired-date">
                 Tanggal yang Diinginkan
               </label>
               <input
@@ -341,19 +337,19 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
                 max={wibDate(90)}
                 required
                 onChange={(e) => setDesiredDate(e.target.value || wibDate(1))}
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-forest-dark bg-cream/60 border border-sage-bar rounded-md"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-bold text-ink" htmlFor="desired-slot">
+              <label className="text-sm font-bold text-forest-dark" htmlFor="desired-slot">
                 Perkiraan Waktu
               </label>
               <select
                 id="desired-slot"
                 value={desiredTimeSlot}
                 onChange={(e) => setDesiredTimeSlot(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
+                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-forest-dark bg-cream/60 border border-sage-bar rounded-md"
               >
                 {availability.slots.map((slot) => (
                   <option key={slot.label} value={slot.label} disabled={!slot.available}>
@@ -376,14 +372,14 @@ export const DirectInquiryPage = ({ serviceId, onNavigate }) => {
           )}
         </div>
 
-        <div className="p-3 bg-paper rounded border border-hairline text-xs text-ink-soft flex items-start gap-2">
-          <InfoIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
+        <div className="p-3 bg-cream rounded border border-sage-pastel text-xs text-sage-muted flex items-start gap-2">
+          <InfoIcon className="w-4 h-4 text-forest shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             {messages.disclaimer.payment} Permintaan ini belum mengikat: pesanan baru terbit setelah Anda menyetujui penawaran dari mitra.
           </p>
         </div>
 
-        <div className="pt-2 border-t border-hairline flex justify-end">
+        <div className="pt-2 border-t border-sage-pastel flex justify-end">
           <Button
             type="submit"
             variant="primary"

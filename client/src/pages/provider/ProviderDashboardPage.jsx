@@ -118,10 +118,10 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
                             ? <AlertCircleIcon className="w-5 h-5 text-rust-red shrink-0 mt-0.5" />
                             : <InfoIcon className="w-5 h-5 text-turmeric shrink-0 mt-0.5" />}
                         <div className="space-y-0.5 min-w-0">
-                            <p className="text-sm font-bold text-ink">
+                            <p className="text-sm font-bold text-forest-dark">
                                 {onboardingStatus === 'rejected' ? 'Pengajuan verifikasi Anda ditolak admin' : 'Layanan Anda belum tampil di katalog'}
                             </p>
-                            <p className="text-xs text-ink-soft leading-relaxed break-words">
+                            <p className="text-xs text-sage-muted leading-relaxed break-words">
                                 {onboardingStatus === 'rejected'
                                     ? `${rejectionReason ? `Alasan: ${rejectionReason.replace(/[.\s]+$/, '')}. ` : ''}Perbaiki profil atau dokumen, lalu ajukan ulang.`
                                     : 'Profil masih draf. Lengkapi profil kios dan ajukan verifikasi agar admin bisa menyetujuinya.'}
@@ -134,37 +134,37 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
                 </div>
             )}
             {onboardingStatus === 'pending' && (
-                <div className="p-4 bg-paper border border-border flex items-start gap-3">
-                    <ClockIcon className="w-5 h-5 text-brick shrink-0 mt-0.5" />
+                <div className="p-4 bg-cream border border-sage-bar flex items-start gap-3 rounded-2xl">
+                    <ClockIcon className="w-5 h-5 text-forest shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                        <p className="text-sm font-bold text-ink">Profil Anda sedang ditinjau admin</p>
-                        <p className="text-xs text-ink-soft leading-relaxed">
+                        <p className="text-sm font-bold text-forest-dark">Profil Anda sedang ditinjau admin</p>
+                        <p className="text-xs text-sage-muted leading-relaxed">
                             Layanan tampil di katalog setelah profil disetujui. Anda akan menerima notifikasi begitu ada keputusan.
                         </p>
                     </div>
                 </div>
             )}
 
-            <div className="bg-surface border border-hairline p-6 space-y-4">
+            <div className="card-surface p-5 sm:p-6 space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight text-ink">{profile.name}</h1>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-leaf bg-leaf/10 border border-leaf/20">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-forest-dark">{profile.name}</h1>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium text-leaf bg-leaf/10 border border-leaf/25 rounded-full">
                                 <CheckCircleIcon className="w-3.5 h-3.5" />
                                 Mitra Terverifikasi
                             </span>
                         </div>
-                        <p className="text-sm text-ink-soft mt-1 flex items-center gap-1.5">
-                            <MapPinIcon className="w-4 h-4 text-ink-soft shrink-0" />
+                        <p className="text-sm text-sage-muted mt-1 flex items-center gap-1.5">
+                            <MapPinIcon className="w-4 h-4 text-sage-muted shrink-0" />
                             {profile.district} • {profile.category}
                         </p>
                     </div>
 
                     <div className="flex items-center gap-3">
                         <div className="text-right">
-                            <p className="text-xs text-ink-soft">Status Penerimaan Pesanan</p>
-                            <p className={`text-sm font-bold ${profile.isAvailable ? 'text-leaf' : 'text-rust-red'}`}>
+                            <p className="text-xs text-sage-muted">Status Penerimaan Pesanan</p>
+                            <p className={`text-sm font-semibold ${profile.isAvailable ? 'text-leaf' : 'text-rust-red'}`}>
                                 {profile.isAvailable ? 'Menerima Pesanan' : 'Sedang Istirahat'}
                             </p>
                         </div>
@@ -180,7 +180,7 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
 
                 <div className="border-t border-hairline pt-4 flex flex-wrap gap-2 text-xs">
                     {profile.badges.map((badge, idx) => (
-                        <span key={idx} className="bg-paper px-2.5 py-1 border border-hairline text-ink-soft font-medium">
+                        <span key={idx} className="bg-cream px-2.5 py-1 border border-hairline text-sage-muted font-medium rounded-full">
                             ✓ {badge}
                         </span>
                     ))}
@@ -188,25 +188,25 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-surface border border-hairline p-4 space-y-1">
-                    <p className="text-xs text-ink-soft font-medium uppercase tracking-wider">Tanya Layanan Baru</p>
-                    <p className="text-3xl font-bold text-brick tabular-nums">{metrics.openInquiries}</p>
-                    <p className="text-xs text-ink-soft">Menunggu penawaran</p>
+                <div className="card-surface p-4 sm:p-5 flex flex-col justify-between gap-1.5">
+                    <p className="text-xs text-sage-muted font-medium">Tanya Layanan Baru</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-forest tabular-nums tracking-[-0.02em]">{metrics.openInquiries}</p>
+                    <p className="text-xs text-sage-muted">Menunggu penawaran</p>
                 </div>
-                <div className="bg-surface border border-hairline p-4 space-y-1">
-                    <p className="text-xs text-ink-soft font-medium uppercase tracking-wider">Pesanan Aktif</p>
-                    <p className="text-3xl font-bold text-ink tabular-nums">{metrics.activeBookings}</p>
-                    <p className="text-xs text-ink-soft">Dalam pengerjaan/terjadwal</p>
+                <div className="card-surface p-4 sm:p-5 flex flex-col justify-between gap-1.5">
+                    <p className="text-xs text-sage-muted font-medium">Pesanan Aktif</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-forest-dark tabular-nums tracking-[-0.02em]">{metrics.activeBookings}</p>
+                    <p className="text-xs text-sage-muted">Dalam pengerjaan/terjadwal</p>
                 </div>
-                <div className="bg-surface border border-hairline p-4 space-y-1">
-                    <p className="text-xs text-ink-soft font-medium uppercase tracking-wider">Pesanan Selesai</p>
-                    <p className="text-3xl font-bold text-leaf tabular-nums">{metrics.completedBookings}</p>
-                    <p className="text-xs text-ink-soft">Buku transaksi selesai</p>
+                <div className="card-surface p-4 sm:p-5 flex flex-col justify-between gap-1.5">
+                    <p className="text-xs text-sage-muted font-medium">Pesanan Selesai</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-leaf tabular-nums tracking-[-0.02em]">{metrics.completedBookings}</p>
+                    <p className="text-xs text-sage-muted">Buku transaksi selesai</p>
                 </div>
-                <div className="bg-surface border border-hairline p-4 space-y-1">
-                    <p className="text-xs text-ink-soft font-medium uppercase tracking-wider">Estimasi Omset</p>
-                    <p className="text-2xl font-bold text-ink tabular-nums">{formatRupiah(metrics.totalEarnings)}</p>
-                    <p className="text-xs text-ink-soft">Dari pesanan tuntas</p>
+                <div className="card-surface p-4 sm:p-5 flex flex-col justify-between gap-1.5">
+                    <p className="text-xs text-sage-muted font-medium">Estimasi Omset</p>
+                    <p className="text-xl sm:text-2xl font-bold text-forest-dark tabular-nums tracking-[-0.02em]">{formatRupiah(metrics.totalEarnings)}</p>
+                    <p className="text-xs text-sage-muted">Dari pesanan tuntas</p>
                 </div>
             </div>
 
@@ -214,63 +214,63 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra/layanan')} 
-                    className="bg-surface hover:bg-paper border border-hairline p-3 text-center transition-colors"
+                    className="card-interactive p-3.5 text-center"
                 >
-                    <p className="text-xs text-ink-soft">Katalog Kios</p>
-                    <p className="text-sm font-bold text-ink mt-0.5">Kelola Jasa</p>
+                    <p className="text-xs text-sage-muted">Katalog Kios</p>
+                    <p className="text-sm font-semibold text-forest-dark mt-0.5">Kelola Jasa</p>
                 </button>
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra/portofolio')} 
-                    className="bg-surface hover:bg-paper border border-hairline p-3 text-center transition-colors"
+                    className="card-interactive p-3.5 text-center"
                 >
-                    <p className="text-xs text-ink-soft">Bukti Karya</p>
-                    <p className="text-sm font-bold text-ink mt-0.5">Portofolio</p>
+                    <p className="text-xs text-sage-muted">Bukti Karya</p>
+                    <p className="text-sm font-semibold text-forest-dark mt-0.5">Portofolio</p>
                 </button>
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra/permintaan-langsung')} 
-                    className="bg-surface hover:bg-paper border border-hairline p-3 text-center transition-colors"
+                    className="card-interactive p-3.5 text-center"
                 >
-                    <p className="text-xs text-ink-soft">Antrean</p>
-                    <p className="text-sm font-bold text-ink mt-0.5">Tanya Layanan</p>
+                    <p className="text-xs text-sage-muted">Antrean</p>
+                    <p className="text-sm font-semibold text-forest-dark mt-0.5">Tanya Layanan</p>
                 </button>
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra/pesanan')} 
-                    className="bg-surface hover:bg-paper border border-hairline p-3 text-center transition-colors"
+                    className="card-interactive p-3.5 text-center"
                 >
-                    <p className="text-xs text-ink-soft">Operasional</p>
-                    <p className="text-sm font-bold text-ink mt-0.5">Daftar Pesanan</p>
+                    <p className="text-xs text-sage-muted">Operasional</p>
+                    <p className="text-sm font-semibold text-forest-dark mt-0.5">Daftar Pesanan</p>
                 </button>
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra/jadwal')} 
-                    className="bg-surface hover:bg-paper border border-hairline p-3 text-center transition-colors"
+                    className="card-interactive p-3.5 text-center"
                 >
-                    <p className="text-xs text-ink-soft">Ketersediaan</p>
-                    <p className="text-sm font-bold text-ink mt-0.5">Jadwal & Cuti</p>
+                    <p className="text-xs text-sage-muted">Ketersediaan</p>
+                    <p className="text-sm font-semibold text-forest-dark mt-0.5">Jadwal & Cuti</p>
                 </button>
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra/wilayah-layanan')} 
-                    className="bg-surface hover:bg-paper border border-hairline p-3 text-center transition-colors"
+                    className="card-interactive p-3.5 text-center"
                 >
-                    <p className="text-xs text-ink-soft">Jangkauan</p>
-                    <p className="text-sm font-bold text-ink mt-0.5">Wilayah Layanan</p>
+                    <p className="text-xs text-sage-muted">Jangkauan</p>
+                    <p className="text-sm font-semibold text-forest-dark mt-0.5">Wilayah Layanan</p>
                 </button>
             </div>
 
             <div className="space-y-4">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-lg font-bold text-ink tracking-tight">Permintaan Layanan Menunggu Respon</h2>
-                        <p className="text-xs text-ink-soft">Pelanggan yang membutuhkan nota penawaran harga formal Anda</p>
+                        <h2 className="text-lg font-bold text-forest-dark tracking-tight">Permintaan Layanan Menunggu Respon</h2>
+                        <p className="text-xs text-sage-muted">Pelanggan yang membutuhkan nota penawaran harga formal Anda</p>
                     </div>
                     <button 
                         type="button"
                         onClick={() => handleNav('/mitra/permintaan-langsung')} 
-                        className="text-xs font-bold text-brick hover:underline flex items-center gap-1"
+                        className="text-xs font-bold text-forest hover:underline flex items-center gap-1"
                     >
                         Lihat Semua ({inquiries.length})
                         <ArrowRightIcon className="w-3.5 h-3.5" />
@@ -285,22 +285,22 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
                 ) : (
                     <div className="space-y-3">
                         {urgentInquiries.slice(0, 2).map((inq) => (
-                            <div key={inq.id} className="bg-surface border border-hairline p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div key={inq.id} className="card-surface p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div className="space-y-2 max-w-2xl">
                                     <div className="flex items-center gap-2">
-                                        <span className="text-xs font-bold px-2 py-0.5 bg-brick/10 text-brick uppercase tracking-wider">
+                                        <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-forest/10 text-forest">
                                             {inq.mode === 'onsite' ? 'Panggilan Datang' : 'Di Kios Bengkel'}
                                         </span>
-                                        <span className="text-xs text-ink-soft">
+                                        <span className="text-xs text-sage-muted tabular-nums">
                                             {inq.district} ({inq.distanceEstimate})
                                         </span>
                                     </div>
-                                    <h3 className="font-bold text-base text-ink">{inq.serviceTitle}</h3>
-                                    <p className="text-sm text-ink-soft line-clamp-2">{inq.problemDescription}</p>
-                                    <div className="text-xs text-ink-soft flex items-center gap-3 pt-1">
-                                        <span>Dari: <strong className="text-ink">{inq.buyerName}</strong></span>
+                                    <h3 className="font-semibold text-base text-forest-dark">{inq.serviceTitle}</h3>
+                                    <p className="text-sm text-sage-muted line-clamp-2">{inq.problemDescription}</p>
+                                    <div className="text-xs text-sage-muted flex flex-wrap items-center gap-3 pt-1">
+                                        <span>Dari: <strong className="font-medium text-forest-dark">{inq.buyerName}</strong></span>
                                         <span>•</span>
-                                        <span>Jadwal yang Diminta: <strong className="text-ink">{inq.preferredDate} ({inq.preferredTime})</strong></span>
+                                        <span>Jadwal yang Diminta: <strong className="font-medium text-forest-dark tabular-nums">{inq.preferredDate} ({inq.preferredTime})</strong></span>
                                     </div>
                                 </div>
                                 <div className="shrink-0 flex sm:flex-col gap-2">
@@ -321,13 +321,13 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
             <div className="space-y-4">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-lg font-bold text-ink tracking-tight">Pesanan Aktif & Pengerjaan</h2>
-                        <p className="text-xs text-ink-soft">Pesanan yang telah disetujui pelanggan dan siap dikerjakan</p>
+                        <h2 className="text-lg font-bold text-forest-dark tracking-tight">Pesanan Aktif & Pengerjaan</h2>
+                        <p className="text-xs text-sage-muted">Pesanan yang telah disetujui pelanggan dan siap dikerjakan</p>
                     </div>
                     <button 
                         type="button"
                         onClick={() => handleNav('/mitra/pesanan')} 
-                        className="text-xs font-bold text-brick hover:underline flex items-center gap-1"
+                        className="text-xs font-bold text-forest hover:underline flex items-center gap-1"
                     >
                         Lihat Semua ({bookings.length})
                         <ArrowRightIcon className="w-3.5 h-3.5" />
@@ -342,27 +342,27 @@ export const ProviderDashboardPage = ({ onNavigate }) => {
                 ) : (
                     <div className="space-y-3">
                         {activeBookings.map((bk) => (
-                            <div key={bk.id} className="bg-surface border border-hairline p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div key={bk.id} className="card-surface p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div className="space-y-2">
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <StatusPill status={bk.status} />
-                                        <span className="text-xs text-ink-soft uppercase font-bold tracking-wider">
+                                        <span className="text-xs text-sage-muted font-medium tabular-nums">
                                             #{bk.id} • {bk.mode === 'onsite' ? 'Panggilan ke Lokasi' : 'Kios Bengkel'}
                                         </span>
                                     </div>
-                                    <h3 className="font-bold text-base text-ink">{bk.serviceTitle}</h3>
-                                    <p className="text-xs text-ink-soft flex items-center gap-1.5">
-                                        <ClockIcon className="w-4 h-4 text-ink-soft" />
-                                        Jadwal: <span className="font-semibold text-ink">{bk.scheduledStart}</span>
+                                    <h3 className="font-semibold text-base text-forest-dark">{bk.serviceTitle}</h3>
+                                    <p className="text-xs text-sage-muted flex items-center gap-1.5">
+                                        <ClockIcon className="w-4 h-4 text-sage-muted" />
+                                        Jadwal: <span className="font-medium text-forest-dark tabular-nums">{bk.scheduledStart}</span>
                                     </p>
-                                    <p className="text-xs text-ink-soft">
-                                        Pelanggan: <strong className="text-ink">{bk.buyerName}</strong> ({bk.buyerPhone})
+                                    <p className="text-xs text-sage-muted">
+                                        Pelanggan: <strong className="font-medium text-forest-dark">{bk.buyerName}</strong> <span className="tabular-nums">({bk.buyerPhone})</span>
                                     </p>
                                 </div>
                                 <div className="shrink-0 flex items-center gap-3">
                                     <div className="text-right hidden sm:block">
-                                        <p className="text-xs text-ink-soft">Nilai Nota</p>
-                                        <p className="text-base font-bold text-ink tabular-nums">{formatRupiah(bk.subtotal)}</p>
+                                        <p className="text-xs text-sage-muted">Nilai Nota</p>
+                                        <p className="text-base font-bold text-forest-dark tabular-nums">{formatRupiah(bk.subtotal)}</p>
                                     </div>
                                     <Button 
                                         variant="secondary"

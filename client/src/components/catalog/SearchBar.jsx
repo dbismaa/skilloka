@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { SearchIcon } from '../common/Icons';
-import { Button } from '../common/Button';
+import { SearchIcon, MapPinIcon } from '../common/Icons';
 import { AreaOptions } from './AreaOptions';
-import { serviceModeLabels } from '../../messages';
 
+/**
+ * Bilah pencarian mengambang (dipakai di beranda, menimpa batas bawah hero).
+ * Di ponsel isian tersusun ke bawah; di layar lebar menjadi satu baris berbentuk pil.
+ */
 export const SearchBar = ({
   initialKeyword = '',
   initialCategory = '',
   initialArea = '',
-  initialMode = '',
   categories = [],
   areas = [],
   cities = [],
@@ -18,82 +19,56 @@ export const SearchBar = ({
   const [keyword, setKeyword] = useState(initialKeyword);
   const [category, setCategory] = useState(initialCategory);
   const [area, setArea] = useState(initialArea);
-  const [mode, setMode] = useState(initialMode);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (onSearch) {
-      onSearch({
-        keyword,
-        category_id: category,
-        area_id: area,
-        service_mode: mode,
-      });
-    }
+    if (onSearch) onSearch({ keyword, category_id: category, area_id: area, service_mode: '' });
   };
+
+  const field = 'w-full min-h-[46px] bg-white text-sm text-forest-dark rounded-full border border-transparent focus:border-forest transition-colors';
 
   return (
     <form
       onSubmit={handleSubmit}
-      className={`w-full bg-surface border border-hairline rounded-md p-3 sm:p-4 flex flex-col gap-3 ${className}`}
+      role="search"
+      className={`bg-sage-bar p-2.5 rounded-2xl lg:rounded-full shadow-floating grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_auto] gap-2 ${className}`}
     >
-      <div className="relative w-full">
+      <div className="relative sm:col-span-2 lg:col-span-1">
+        <SearchIcon className="w-5 h-5 text-sage-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
-          type="text"
+          type="search"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          placeholder="Cari jasa (misal: servis mesin cuci, permak jeans)..."
-          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 text-base text-ink bg-paper/60 border border-border focus:border-brick rounded-md transition-colors placeholder:text-ink-soft/70 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2"
+          placeholder="Cari jasa, mis. servis AC"
+          aria-label="Kata kunci jasa"
+          className={`${field} pl-12 pr-4 placeholder:text-sage-muted/70`}
         />
-        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-soft">
-          <SearchIcon className="w-5 h-5 text-ink-soft" />
-        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <select
-          value={area}
-          aria-label="Kecamatan"
-          onChange={(e) => setArea(e.target.value)}
-          className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border focus:border-brick rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2"
-        >
-          <option value="">Semua Kecamatan</option>
+      <div className="relative">
+        <MapPinIcon className="w-4 h-4 text-sage-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Kecamatan" className={`${field} pl-10 pr-4`}>
+          <option value="">Semua kecamatan</option>
           <AreaOptions areas={areas} cities={cities} />
         </select>
-
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border focus:border-brick rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2"
-        >
-          <option value="">Semua Kategori Jasa</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={mode}
-          onChange={(e) => setMode(e.target.value)}
-          className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border focus:border-brick rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2"
-        >
-          <option value="">Semua Mode Layanan</option>
-          {Object.entries(serviceModeLabels).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
       </div>
 
-      <div className="flex justify-end pt-1">
-        <Button type="submit" variant="primary" size="md" className="w-full sm:w-auto px-6">
-          <SearchIcon className="w-4 h-4 text-white" />
-          <span>Cari Jasa</span>
-        </Button>
-      </div>
+      <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Kategori jasa" className={`${field} px-4`}>
+        <option value="">Semua kategori</option>
+        {categories.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+
+      <button
+        type="submit"
+        className="sm:col-span-2 lg:col-span-1 min-h-[48px] px-7 rounded-full bg-forest hover:bg-forest-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+      >
+        <SearchIcon className="w-4 h-4" />
+        Cari Jasa
+      </button>
     </form>
   );
 };

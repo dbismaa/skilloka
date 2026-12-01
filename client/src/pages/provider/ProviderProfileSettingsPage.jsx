@@ -91,10 +91,10 @@ const payloadFromForm = (f) => ({
 });
 
 const Section = ({ title, description, children }) => (
-  <section className="bg-surface border border-hairline p-5 sm:p-6 space-y-5">
+  <section className="card-surface p-5 space-y-5">
     <div className="border-b border-hairline pb-3 space-y-0.5">
-      <h2 className="text-base font-bold text-ink">{title}</h2>
-      {description && <p className="text-xs text-ink-soft leading-relaxed">{description}</p>}
+      <h2 className="text-base font-semibold text-forest-dark">{title}</h2>
+      {description && <p className="text-xs text-sage-muted leading-relaxed">{description}</p>}
     </div>
     {children}
   </section>
@@ -106,11 +106,11 @@ const StatusBanner = ({ profile }) => {
 
   if (status === 'approved') {
     return (
-      <div className="p-4 bg-leaf/10 border border-leaf/30 flex items-start gap-3">
+      <div className="p-4 bg-leaf/10 border border-leaf/30 flex items-start gap-3 rounded-2xl">
         <CheckCircleIcon className="w-5 h-5 text-leaf shrink-0 mt-0.5" />
         <div className="space-y-0.5">
-          <p className="text-sm font-bold text-ink">Profil mitra Anda sudah disetujui admin</p>
-          <p className="text-xs text-ink-soft leading-relaxed">
+          <p className="text-sm font-bold text-forest-dark">Profil mitra Anda sudah disetujui admin</p>
+          <p className="text-xs text-sage-muted leading-relaxed">
             Layanan Anda tampil di katalog. Perubahan profil di halaman ini langsung berlaku.
           </p>
         </div>
@@ -120,11 +120,11 @@ const StatusBanner = ({ profile }) => {
 
   if (status === 'pending') {
     return (
-      <div className="p-4 bg-paper border border-border flex items-start gap-3">
-        <ClockIcon className="w-5 h-5 text-brick shrink-0 mt-0.5" />
+      <div className="p-4 bg-cream border border-sage-bar flex items-start gap-3 rounded-2xl">
+        <ClockIcon className="w-5 h-5 text-forest shrink-0 mt-0.5" />
         <div className="space-y-0.5">
-          <p className="text-sm font-bold text-ink">Pengajuan Anda sedang ditinjau admin</p>
-          <p className="text-xs text-ink-soft leading-relaxed">
+          <p className="text-sm font-bold text-forest-dark">Pengajuan Anda sedang ditinjau admin</p>
+          <p className="text-xs text-sage-muted leading-relaxed">
             {submittedAt ? `Diajukan ${submittedAt}. ` : ''}
             Anda akan menerima notifikasi begitu admin memutuskan. Layanan belum tampil di katalog sampai profil disetujui.
           </p>
@@ -135,15 +135,15 @@ const StatusBanner = ({ profile }) => {
 
   if (status === 'rejected') {
     return (
-      <div className="p-4 bg-rust-red/10 border border-rust-red/30 flex items-start gap-3">
+      <div className="p-4 bg-rust-red/10 border border-rust-red/30 flex items-start gap-3 rounded-2xl">
         <AlertCircleIcon className="w-5 h-5 text-rust-red shrink-0 mt-0.5" />
         <div className="space-y-1 min-w-0">
-          <p className="text-sm font-bold text-ink">Pengajuan Anda ditolak admin</p>
-          <p className="text-xs text-ink leading-relaxed break-words">
+          <p className="text-sm font-bold text-forest-dark">Pengajuan Anda ditolak admin</p>
+          <p className="text-xs text-forest-dark leading-relaxed break-words">
             <span className="font-semibold">Alasan: </span>
             {profile.rejection_reason || 'Admin tidak menuliskan alasan.'}
           </p>
-          <p className="text-xs text-ink-soft leading-relaxed">
+          <p className="text-xs text-sage-muted leading-relaxed">
             Perbaiki profil atau dokumen sesuai alasan di atas, lalu ajukan ulang di bagian bawah halaman ini.
           </p>
         </div>
@@ -152,11 +152,11 @@ const StatusBanner = ({ profile }) => {
   }
 
   return (
-    <div className="p-4 bg-turmeric/10 border border-turmeric/40 flex items-start gap-3">
+    <div className="p-4 bg-turmeric/10 border border-turmeric/40 flex items-start gap-3 rounded-2xl">
       <InfoIcon className="w-5 h-5 text-turmeric shrink-0 mt-0.5" />
       <div className="space-y-0.5">
-        <p className="text-sm font-bold text-ink">Profil Anda masih draf</p>
-        <p className="text-xs text-ink-soft leading-relaxed">
+        <p className="text-sm font-bold text-forest-dark">Profil Anda masih draf</p>
+        <p className="text-xs text-sage-muted leading-relaxed">
           Lengkapi profil lalu ajukan verifikasi agar layanan Anda tampil di katalog.
         </p>
       </div>
@@ -175,35 +175,35 @@ const DocumentSlot = ({ slot, doc, busy, anyBusy, onUpload, onDelete, onPreview 
         <button
           type="button"
           onClick={() => onPreview(slot, doc)}
-          className="w-full sm:w-28 h-40 sm:h-20 shrink-0 bg-paper border border-hairline overflow-hidden focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2"
+          className="w-full sm:w-28 h-40 sm:h-20 shrink-0 bg-cream border border-sage-pastel overflow-hidden focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-2"
           aria-label={`Lihat ${slot.title}`}
         >
           <img src={doc.file_url} alt={slot.title} className="w-full h-full object-cover" />
         </button>
       ) : (
-        <div className="w-full sm:w-28 h-20 shrink-0 bg-paper border border-dashed border-border flex items-center justify-center text-ink-soft">
+        <div className="w-full sm:w-28 h-20 shrink-0 bg-cream border border-dashed border-sage-bar flex items-center justify-center text-sage-muted">
           <PhotoIcon className="w-6 h-6" />
         </div>
       )}
 
       <div className="flex-1 min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-bold text-ink">{slot.title}</h3>
-          <span className="text-xs text-ink-soft">{slot.required ? 'Wajib' : 'Opsional'}</span>
+          <h3 className="text-sm font-bold text-forest-dark">{slot.title}</h3>
+          <span className="text-xs text-sage-muted">{slot.required ? 'Wajib' : 'Opsional'}</span>
           {status && (
             <span className={`px-2 py-0.5 text-xs font-medium border ${status.className}`}>{status.label}</span>
           )}
         </div>
-        <p className="text-xs text-ink-soft leading-relaxed">{slot.description}</p>
+        <p className="text-xs text-sage-muted leading-relaxed">{slot.description}</p>
         {doc && doc.reviewer_notes && (
-          <p className="text-xs text-ink leading-relaxed break-words">
+          <p className="text-xs text-forest-dark leading-relaxed break-words">
             <span className="font-semibold">Catatan admin: </span>
             {doc.reviewer_notes}
           </p>
         )}
 
         {approved ? (
-          <p className="text-xs text-ink-soft">Dokumen yang sudah disetujui tidak bisa diganti atau dihapus.</p>
+          <p className="text-xs text-sage-muted">Dokumen yang sudah disetujui tidak bisa diganti atau dihapus.</p>
         ) : (
           <div className="flex flex-wrap gap-2 pt-1">
             <Button
@@ -474,17 +474,17 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
 
   return (
     <div className="w-full space-y-8">
-      <div className="space-y-1 border-b border-hairline pb-4">
+      <div className="space-y-1 border-b border-sage-pastel pb-4">
         <button
           type="button"
           onClick={() => handleNav('/mitra')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-brick mb-1"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest mb-1"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           Kembali ke Ringkasan Kios
         </button>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Profil Kios dan Verifikasi</h1>
-        <p className="text-xs text-ink-soft">
+        <h1 className="text-2xl font-bold tracking-tight text-forest-dark">Profil Kios dan Verifikasi</h1>
+        <p className="text-xs text-sage-muted">
           Data usaha yang dilihat calon pelanggan, serta dokumen yang diperiksa admin sebelum layanan Anda tampil.
         </p>
       </div>
@@ -552,10 +552,10 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
             />
           </div>
 
-          <div className="space-y-3 border-t border-hairline pt-5">
+          <div className="space-y-3 border-t border-sage-pastel pt-5">
             <div className="space-y-1">
-              <h3 className="text-sm font-bold text-ink">Titik perkiraan wilayah layanan</h3>
-              <p className="text-xs text-ink-soft leading-relaxed">
+              <h3 className="text-sm font-bold text-forest-dark">Titik perkiraan wilayah layanan</h3>
+              <p className="text-xs text-sage-muted leading-relaxed">
                 Titik ini tampil ke publik hanya sebagai perkiraan pusat jangkauan Anda dan dipakai untuk menghitung
                 perkiraan jarak ke pelanggan. Alamat rumah Anda tidak pernah ditampilkan. Jangan letakkan pin tepat di
                 rumah: pilih patokan umum terdekat, misalnya persimpangan atau pasar.
@@ -575,18 +575,18 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
             )}
           </div>
 
-          <div className="space-y-3 border-t border-hairline pt-5">
+          <div className="space-y-3 border-t border-sage-pastel pt-5">
             <label htmlFor="provider-has-workshop" className="flex items-start gap-3 cursor-pointer">
               <input
                 id="provider-has-workshop"
                 type="checkbox"
                 checked={form.hasWorkshop}
                 onChange={(e) => setField('hasWorkshop', e.target.checked)}
-                className="w-4 h-4 mt-0.5 accent-brick"
+                className="w-4 h-4 mt-0.5 accent-forest"
               />
               <span className="space-y-0.5">
-                <span className="block text-sm font-bold text-ink">Saya punya kios atau bengkel yang bisa didatangi pelanggan</span>
-                <span className="block text-xs text-ink-soft leading-relaxed">
+                <span className="block text-sm font-bold text-forest-dark">Saya punya kios atau bengkel yang bisa didatangi pelanggan</span>
+                <span className="block text-xs text-sage-muted leading-relaxed">
                   Opsional. Alamat dan lokasi kios ditampilkan kepada pelanggan yang memilih datang ke tempat Anda.
                 </span>
               </span>
@@ -604,7 +604,7 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
                   required
                 />
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-ink">Lokasi kios / bengkel di peta</p>
+                  <p className="text-sm font-semibold text-forest-dark">Lokasi kios / bengkel di peta</p>
                   <OsmMapPicker
                     initialLat={mapSeed.workshopLat}
                     initialLon={mapSeed.workshopLon}
@@ -628,7 +628,7 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-hairline pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-sage-pastel pt-4">
             {dirty && <span className="text-xs text-turmeric font-medium">Ada perubahan yang belum disimpan.</span>}
             <Button type="submit" size="md" loading={saving} disabled={!dirty}>
               Simpan Profil Kios
@@ -638,14 +638,14 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
       </form>
 
       <Section title="Dokumen verifikasi" description="Admin memeriksa dokumen ini untuk memastikan usaha Anda nyata.">
-        <div className="p-3 bg-paper border border-hairline flex items-start gap-2 text-xs text-ink leading-relaxed">
-          <LockIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
+        <div className="p-3 bg-cream border border-sage-pastel flex items-start gap-2 text-xs text-forest-dark leading-relaxed rounded-2xl">
+          <LockIcon className="w-4 h-4 text-forest shrink-0 mt-0.5" />
           <p>
             Dokumen bersifat privat. Hanya Anda dan admin SKILLOKA yang bisa melihatnya; dokumen tidak pernah tampil di
             katalog atau dibagikan ke pelanggan. Format JPEG, PNG, atau WEBP, maksimal 5 MB per berkas.
           </p>
         </div>
-        <ul className="divide-y divide-hairline">
+        <ul className="divide-y divide-sage-pastel">
           {DOCUMENT_SLOTS.map((slot) => (
             <DocumentSlot
               key={slot.type}
@@ -674,16 +674,16 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
                 <AlertCircleIcon className="w-5 h-5 text-rust-red shrink-0 mt-0.5" />
               )}
               <div className="min-w-0 space-y-0.5">
-                <p className="text-sm font-semibold text-ink">
+                <p className="text-sm font-semibold text-forest-dark">
                   {item.label}
-                  <span className="font-normal text-ink-soft"> ({item.done ? 'terpenuhi' : 'belum terpenuhi'})</span>
+                  <span className="font-normal text-sage-muted"> ({item.done ? 'terpenuhi' : 'belum terpenuhi'})</span>
                 </p>
-                {!item.done && item.hint && <p className="text-xs text-ink-soft">{item.hint}</p>}
+                {!item.done && item.hint && <p className="text-xs text-sage-muted">{item.hint}</p>}
                 {item.link && (
                   <button
                     type="button"
                     onClick={() => handleNav(item.link.path)}
-                    className="text-xs font-bold text-brick hover:underline"
+                    className="text-xs font-bold text-forest hover:underline"
                   >
                     {item.link.label}
                   </button>
@@ -691,26 +691,26 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
               </div>
             </li>
           ))}
-          <li className="flex items-start gap-2.5 border-t border-hairline pt-3">
+          <li className="flex items-start gap-2.5 border-t border-sage-pastel pt-3">
             {hasServices ? (
               <CheckCircleIcon className="w-5 h-5 text-leaf shrink-0 mt-0.5" />
             ) : (
               <InfoIcon className="w-5 h-5 text-turmeric shrink-0 mt-0.5" />
             )}
             <div className="min-w-0 space-y-0.5">
-              <p className="text-sm font-semibold text-ink">
+              <p className="text-sm font-semibold text-forest-dark">
                 Minimal satu layanan di katalog
-                <span className="font-normal text-ink-soft"> (disarankan, {hasServices ? `${profile.services_count} layanan` : 'belum ada'})</span>
+                <span className="font-normal text-sage-muted"> (disarankan, {hasServices ? `${profile.services_count} layanan` : 'belum ada'})</span>
               </p>
               {!hasServices && (
                 <>
-                  <p className="text-xs text-ink-soft">
+                  <p className="text-xs text-sage-muted">
                     Tidak menghalangi pengajuan, tetapi tanpa layanan tidak ada yang bisa dipesan pelanggan setelah profil disetujui.
                   </p>
                   <button
                     type="button"
                     onClick={() => handleNav('/mitra/layanan')}
-                    className="text-xs font-bold text-brick hover:underline"
+                    className="text-xs font-bold text-forest hover:underline"
                   >
                     Tambah layanan
                   </button>
@@ -721,7 +721,7 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
         </ul>
 
         {serverMissing.length > 0 && (
-          <div className="p-3 bg-rust-red/10 border border-rust-red/30 text-xs text-ink space-y-1" role="alert">
+          <div className="p-3 bg-rust-red/10 border border-rust-red/30 text-xs text-forest-dark space-y-1 rounded-2xl" role="alert">
             <p className="font-bold">Server menolak pengajuan karena masih kurang:</p>
             <ul className="list-disc pl-5 space-y-0.5">
               {serverMissing.map((item) => (
@@ -732,11 +732,11 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
         )}
 
         {canSubmit ? (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-hairline pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-sage-pastel pt-4">
             {dirty ? (
               <span className="text-xs text-turmeric font-medium">Simpan dulu perubahan profil kios sebelum mengajukan.</span>
             ) : !requiredDone ? (
-              <span className="text-xs text-ink-soft">Penuhi syarat yang belum terpenuhi untuk bisa mengajukan.</span>
+              <span className="text-xs text-sage-muted">Penuhi syarat yang belum terpenuhi untuk bisa mengajukan.</span>
             ) : null}
             <Button
               size="md"
@@ -748,7 +748,7 @@ export const ProviderProfileSettingsPage = ({ onNavigate }) => {
             </Button>
           </div>
         ) : (
-          <p className="text-xs text-ink-soft border-t border-hairline pt-4">
+          <p className="text-xs text-sage-muted border-t border-sage-pastel pt-4">
             {status === 'pending'
               ? 'Pengajuan sudah terkirim dan sedang ditinjau admin. Tidak ada yang perlu Anda lakukan saat ini.'
               : 'Profil sudah disetujui, tidak perlu mengajukan lagi.'}

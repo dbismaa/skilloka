@@ -85,12 +85,12 @@ const NOTE_MAX = 2000;
 const isUndecided = (d) => ['open', 'in_review'].includes(d.dispute_status);
 
 const MediaGroup = ({ title, emptyText, items, onOpen }) => (
-  <div className="p-3 bg-paper rounded border border-hairline flex flex-col gap-2">
-    <span className="font-bold text-xs text-ink">
+  <div className="p-3 bg-cream rounded border border-sage-pastel flex flex-col gap-2">
+    <span className="font-bold text-xs text-forest-dark">
       {title} ({items.length} foto)
     </span>
     {items.length === 0 ? (
-      <p className="text-xs text-ink-soft">{emptyText}</p>
+      <p className="text-xs text-sage-muted">{emptyText}</p>
     ) : (
       <ul className="grid grid-cols-3 sm:grid-cols-4 gap-2">
         {items.map((m) => (
@@ -102,11 +102,11 @@ const MediaGroup = ({ title, emptyText, items, onOpen }) => (
               onOpen={() => onOpen(m)}
             />
             {m.media_role && (
-              <span className="text-[10px] font-bold uppercase text-brick">
+              <span className="text-[10px] font-bold uppercase text-forest">
                 {mediaRoles[m.media_role] || m.media_role}
               </span>
             )}
-            {m.caption && <span className="text-[10px] text-ink-soft truncate">{m.caption}</span>}
+            {m.caption && <span className="text-[10px] text-sage-muted truncate">{m.caption}</span>}
           </li>
         ))}
       </ul>
@@ -192,10 +192,10 @@ export const DisputesPanel = ({ onNavigate, onChanged }) => {
           />
         }
       >
-        <div className="bg-surface border border-hairline rounded-lg overflow-hidden shadow-sm">
+        <div className="card-surface overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-ink">
-              <thead className="bg-paper text-xs uppercase font-bold text-ink-soft border-b border-hairline">
+            <table className="w-full text-left text-sm text-forest-dark">
+              <thead className="bg-cream text-xs font-semibold text-sage-muted border-b border-hairline">
                 <tr>
                   <th className="px-4 py-3">ID</th>
                   <th className="px-4 py-3">Pesanan</th>
@@ -207,21 +207,21 @@ export const DisputesPanel = ({ onNavigate, onChanged }) => {
                   <th className="px-4 py-3 text-center">Aksi Mediasi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-hairline">
+              <tbody className="divide-y divide-sage-pastel">
                 {list.rows.map((d) => (
-                  <tr key={d.id} className="hover:bg-paper/40 transition-colors">
-                    <td className="px-4 py-3 font-mono font-bold text-xs tabular-nums text-ink">#{d.id}</td>
-                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-ink font-semibold whitespace-nowrap">
+                  <tr key={d.id} className="hover:bg-cream/40 transition-colors">
+                    <td className="px-4 py-3 font-mono font-bold text-xs tabular-nums text-forest-dark">#{d.id}</td>
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-forest-dark font-semibold whitespace-nowrap">
                       {bookingLabel(d)}
                     </td>
                     <td className="px-4 py-3 text-xs min-w-[130px]">
                       <span className="font-semibold block">{d.opener?.full_name}</span>
-                      <span className="text-ink-soft">{d.opener?.phone}</span>
+                      <span className="text-sage-muted">{d.opener?.phone}</span>
                     </td>
-                    <td className="px-4 py-3 text-xs font-semibold text-brick min-w-[150px]">
+                    <td className="px-4 py-3 text-xs font-semibold text-forest min-w-[150px]">
                       {disputeCategories[d.dispute_category] || d.dispute_category}
                     </td>
-                    <td className="px-4 py-3 text-xs text-ink-soft min-w-[180px] max-w-xs">
+                    <td className="px-4 py-3 text-xs text-sage-muted min-w-[180px] max-w-xs">
                       <span className="line-clamp-2">{d.description}</span>
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">{formatDateTimeWib(d.opened_at)}</td>
@@ -234,8 +234,8 @@ export const DisputesPanel = ({ onNavigate, onChanged }) => {
                         onClick={() => openDialog(d)}
                         className={
                           isUndecided(d)
-                            ? 'px-2.5 py-1 text-xs font-semibold bg-brick text-white hover:bg-brick/90 rounded transition-colors whitespace-nowrap'
-                            : 'px-2.5 py-1 text-xs font-semibold bg-paper hover:bg-hairline rounded border border-hairline transition-colors text-ink whitespace-nowrap'
+                            ? 'px-2.5 py-1 text-xs font-semibold bg-forest text-white hover:bg-forest/90 rounded transition-colors whitespace-nowrap'
+                            : 'px-2.5 py-1 text-xs font-semibold bg-cream hover:bg-sage-pastel rounded border border-sage-pastel transition-colors text-forest-dark whitespace-nowrap'
                         }
                       >
                         {isUndecided(d) ? 'Beri Putusan' : 'Lihat Putusan'}
@@ -259,28 +259,28 @@ export const DisputesPanel = ({ onNavigate, onChanged }) => {
         >
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <StatusBadge map={disputeStatuses} value={selected.dispute_status} />
-            <span className="font-semibold text-brick">
+            <span className="font-semibold text-forest">
               {disputeCategories[selected.dispute_category] || selected.dispute_category}
             </span>
           </div>
 
           {selected.booking && (
-            <dl className="text-xs text-ink-soft grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+            <dl className="text-xs text-sage-muted grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
               <div>
                 <dt className="inline">Layanan: </dt>
-                <dd className="inline font-semibold text-ink">
+                <dd className="inline font-semibold text-forest-dark">
                   {selected.booking.service_title_snapshot || selected.booking.service?.title || '-'}
                 </dd>
               </div>
               <div>
                 <dt className="inline">Mitra: </dt>
-                <dd className="inline font-semibold text-ink">
+                <dd className="inline font-semibold text-forest-dark">
                   {selected.booking.provider_name_snapshot || selected.booking.provider?.display_name || '-'}
                 </dd>
               </div>
               <div>
                 <dt className="inline">Nilai pesanan: </dt>
-                <dd className="inline font-semibold text-ink tabular-nums">
+                <dd className="inline font-semibold text-forest-dark tabular-nums">
                   {formatRupiah(selected.booking.current_amount ?? selected.booking.agreed_amount)}
                 </dd>
               </div>
@@ -294,7 +294,7 @@ export const DisputesPanel = ({ onNavigate, onChanged }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate && onNavigate(`/pesanan/${selected.booking_id}`)}
-                  className="font-semibold text-brick underline underline-offset-2"
+                  className="font-semibold text-forest underline underline-offset-2"
                 >
                   Buka halaman SPK
                 </button>
@@ -302,9 +302,9 @@ export const DisputesPanel = ({ onNavigate, onChanged }) => {
             </dl>
           )}
 
-          <div className="p-3 bg-paper rounded border border-hairline text-xs">
-            <span className="font-bold text-ink block mb-1">Kronologi dari pelanggan</span>
-            <p className="text-ink-soft leading-relaxed whitespace-pre-line break-words">
+          <div className="p-3 bg-cream rounded border border-sage-pastel text-xs">
+            <span className="font-bold text-forest-dark block mb-1">Kronologi dari pelanggan</span>
+            <p className="text-sage-muted leading-relaxed whitespace-pre-line break-words">
               {selected.description || '-'}
             </p>
           </div>
@@ -373,17 +373,17 @@ export const DisputesPanel = ({ onNavigate, onChanged }) => {
             </form>
           ) : (
             <>
-              <div className="p-3 rounded border border-hairline text-xs">
-                <span className="font-bold text-ink block mb-1">Catatan putusan</span>
-                <p className="text-ink-soft leading-relaxed whitespace-pre-line break-words">
+              <div className="p-3 rounded border border-sage-pastel text-xs">
+                <span className="font-bold text-forest-dark block mb-1">Catatan putusan</span>
+                <p className="text-sage-muted leading-relaxed whitespace-pre-line break-words">
                   {selected.resolution_note || '-'}
                 </p>
-                <span className="block text-ink-soft mt-1.5">
+                <span className="block text-sage-muted mt-1.5">
                   {selected.admin?.full_name ? `Diputus oleh ${selected.admin.full_name}, ` : 'Diputus '}
                   {formatDateTimeWib(selected.resolved_at)}
                 </span>
               </div>
-              <div className="flex justify-end pt-3 border-t border-hairline">
+              <div className="flex justify-end pt-3 border-t border-sage-pastel">
                 <Button variant="secondary" size="sm" onClick={() => setSelected(null)}>
                   Tutup
                 </Button>

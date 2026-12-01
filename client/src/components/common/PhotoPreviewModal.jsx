@@ -5,25 +5,25 @@ export const PhotoPreviewModal = ({ isOpen, onClose, photoUrl, title, caption, r
     if (!isOpen || !photoUrl) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60">
-            <div className="bg-surface border-2 border-border max-w-2xl w-full p-4 sm:p-6 space-y-4 shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-dark/60 backdrop-blur-[2px] animate-backdrop-in">
+            <div className="bg-white border border-hairline max-w-2xl w-full p-4 sm:p-5 space-y-4 shadow-floating rounded-2xl animate-modal-in">
                 <div className="flex items-center justify-between border-b border-hairline pb-3">
                     <div className="space-y-0.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-brick">
+                        <span className="text-xs font-medium text-forest">
                             {roleText || 'Pratinjau Bukti Pengerjaan'}
                         </span>
-                        <h3 className="text-base font-bold text-ink">{title || 'Dokumentasi Visual Lapangan'}</h3>
+                        <h3 className="text-base font-semibold text-forest-dark">{title || 'Dokumentasi Visual Lapangan'}</h3>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="text-ink-soft hover:text-ink p-1 rounded hover:bg-paper"
+                        className="text-sage-muted hover:text-forest-dark p-1.5 rounded-lg hover:bg-cream transition-colors"
                     >
                         <XIcon className="w-5 h-5" />
                     </button>
                 </div>
 
-                <div className="w-full max-h-[70vh] overflow-hidden flex items-center justify-center bg-paper border border-hairline">
+                <div className="w-full max-h-[70vh] overflow-hidden flex items-center justify-center bg-cream border border-hairline rounded-lg">
                     <img
                         src={photoUrl}
                         alt={title || 'Pratinjau Foto'}
@@ -32,17 +32,17 @@ export const PhotoPreviewModal = ({ isOpen, onClose, photoUrl, title, caption, r
                 </div>
 
                 {caption && (
-                    <div className="p-3 bg-paper border border-hairline text-xs text-ink space-y-1">
-                        <span className="text-[10px] font-bold uppercase text-ink-soft block">Keterangan Teknis:</span>
-                        <p className="italic">{caption}</p>
+                    <div className="p-3 bg-cream border border-hairline text-xs text-forest-dark space-y-1 rounded-lg">
+                        <span className="text-xs font-medium text-sage-muted block">Keterangan Teknis</span>
+                        <p className="text-sm text-forest-dark leading-relaxed">{caption}</p>
                     </div>
                 )}
 
-                <div className="flex justify-end pt-2">
+                <div className="flex justify-end pt-1">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 border border-hairline text-xs font-bold text-ink hover:bg-paper"
+                        className="btn-tactile px-4 py-2 rounded-full border border-hairline-strong text-xs font-medium text-forest-dark hover:bg-cream"
                     >
                         Tutup Pratinjau
                     </button>

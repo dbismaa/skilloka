@@ -230,14 +230,14 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
   const activeFiltersCount = [filters.q, filters.category, filters.city, filters.area, filters.mode, filters.min, filters.max, filters.available].filter(Boolean).length;
   const openService = (id) => onNavigate && onNavigate(`/jasa/${id}`);
 
-  const selectClass = 'w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md focus:border-brick';
-  const labelClass = 'text-xs font-bold text-ink flex items-center gap-1.5';
+  const selectClass = 'w-full min-h-[42px] px-3 py-2 text-sm text-forest-dark bg-cream/60 border border-hairline-strong rounded-lg focus:border-forest transition-colors';
+  const labelClass = 'text-xs font-medium text-forest-dark flex items-center gap-1.5';
 
   const renderFilters = (idPrefix) => (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <label className={labelClass} htmlFor={`${idPrefix}-kota`}>
-          <MapPinIcon className="w-3.5 h-3.5 text-brick" />
+          <MapPinIcon className="w-3.5 h-3.5 text-forest" />
           <span>Kota</span>
         </label>
         <select id={`${idPrefix}-kota`} value={filters.city} onChange={(e) => changeFilter({ city: e.target.value, area: '' })} className={selectClass}>
@@ -262,7 +262,7 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
 
       <div className="flex flex-col gap-1.5">
         <label className={labelClass} htmlFor={`${idPrefix}-kategori`}>
-          <WrenchIcon className="w-3.5 h-3.5 text-brick" />
+          <WrenchIcon className="w-3.5 h-3.5 text-forest" />
           <span>Kategori</span>
         </label>
         <select id={`${idPrefix}-kategori`} value={filters.category} onChange={(e) => changeFilter({ category: e.target.value })} className={selectClass}>
@@ -276,7 +276,7 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
       </div>
 
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-xs font-bold text-ink mb-1.5">Cara Layanan</legend>
+        <legend className="text-xs font-medium text-forest-dark mb-1.5">Cara Layanan</legend>
         {[['', 'Semua cara layanan', ''], ...Object.entries(serviceModeLabels).map(([k, l]) => [k, l, MODE_HINTS[k]])].map(([value, label, hint]) => {
           const active = filters.mode === value;
           return (
@@ -285,15 +285,15 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
               type="button"
               aria-pressed={active}
               onClick={() => changeFilter({ mode: value })}
-              className={`w-full text-left p-2.5 rounded-md border text-xs transition-colors flex items-center justify-between gap-2 ${
-                active ? 'bg-paper border-brick text-ink font-bold' : 'bg-surface border-hairline text-ink-soft hover:bg-paper/50'
+              className={`w-full text-left p-2.5 rounded-lg border text-xs transition-colors flex items-center justify-between gap-2 ${
+                active ? 'bg-sage-pastel/60 border-forest text-forest-dark font-semibold' : 'bg-white border-hairline text-sage-muted hover:bg-cream/60'
               }`}
             >
               <span className="flex flex-col">
-                <span className="text-ink font-semibold">{label}</span>
-                {hint && <span className="text-[11px] text-ink-soft font-normal">{hint}</span>}
+                <span className="text-forest-dark font-medium">{label}</span>
+                {hint && <span className="text-[11px] text-sage-muted font-normal">{hint}</span>}
               </span>
-              {active && <CheckIcon className="w-4 h-4 text-brick shrink-0" />}
+              {active && <CheckIcon className="w-4 h-4 text-forest shrink-0" />}
             </button>
           );
         })}
@@ -306,7 +306,7 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
           applyTextFilters();
         }}
       >
-        <span className="text-xs font-bold text-ink">Rentang Harga Mulai (Rp)</span>
+        <span className="text-xs font-medium text-forest-dark">Rentang Harga Mulai (Rp)</span>
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -315,9 +315,9 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
             onChange={(e) => setMinDraft(digitsOnly(e.target.value))}
             placeholder="Minimum"
             aria-label="Harga minimum"
-            className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md focus:border-brick tabular-nums"
+            className="w-full min-h-[40px] px-3 py-2 text-sm text-forest-dark bg-cream/60 border border-hairline-strong rounded-lg focus:border-forest tabular-nums"
           />
-          <span className="text-ink-soft">–</span>
+          <span className="text-sage-muted">–</span>
           <input
             type="text"
             inputMode="numeric"
@@ -325,7 +325,7 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
             onChange={(e) => setMaxDraft(digitsOnly(e.target.value))}
             placeholder="Maksimum"
             aria-label="Harga maksimum"
-            className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md focus:border-brick tabular-nums"
+            className="w-full min-h-[40px] px-3 py-2 text-sm text-forest-dark bg-cream/60 border border-hairline-strong rounded-lg focus:border-forest tabular-nums"
           />
         </div>
         <Button type="submit" variant="secondary" size="sm" className="w-full">
@@ -337,12 +337,12 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
         type="button"
         aria-pressed={filters.available}
         onClick={() => changeFilter({ available: !filters.available })}
-        className={`w-full p-2.5 rounded-md border text-xs flex items-center justify-between transition-colors ${
-          filters.available ? 'bg-leaf/10 border-leaf text-leaf font-semibold' : 'bg-paper border-hairline text-ink-soft hover:text-ink'
+        className={`w-full p-2.5 rounded-lg border text-xs flex items-center justify-between transition-colors ${
+          filters.available ? 'bg-leaf/10 border-leaf text-leaf font-medium' : 'bg-cream border-hairline text-sage-muted hover:text-forest-dark'
         }`}
       >
         <span className="flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full ${filters.available ? 'bg-leaf' : 'bg-border'}`} />
+          <span className={`w-2 h-2 rounded-full ${filters.available ? 'bg-leaf' : 'bg-sage-bar'}`} />
           <span>Hanya mitra yang sedang menerima pesanan</span>
         </span>
         {filters.available && <CheckIcon className="w-3.5 h-3.5 text-leaf" />}
@@ -388,16 +388,16 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 animate-fade-in-up">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">Cari Jasa di Sekitar Anda</h1>
-        <p className="text-sm text-ink-soft">
+        <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em]">Cari Jasa di Sekitar Anda</h1>
+        <p className="text-sm text-sage-muted">
           Saring berdasarkan wilayah, kategori, dan harga, atau lihat sebaran penyedia jasa langsung di peta.
         </p>
       </div>
 
       <form
-        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 bg-surface border border-hairline rounded-md"
+        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 card-surface"
         onSubmit={(e) => {
           e.preventDefault();
           applyTextFilters();
@@ -410,9 +410,9 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
             onChange={(e) => setKeywordDraft(e.target.value)}
             placeholder="Cari jasa atau nama penyedia, mis. servis AC"
             aria-label="Kata kunci pencarian"
-            className="w-full min-h-[44px] pl-10 pr-3 py-2 text-sm text-ink bg-paper/60 border border-border focus:border-brick rounded-md transition-colors placeholder:text-ink-soft/70"
+            className="w-full min-h-[42px] pl-10 pr-3 py-2 text-sm text-forest-dark bg-cream/60 border border-hairline-strong focus:border-forest rounded-lg transition-colors placeholder:text-sage-muted/70"
           />
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-soft">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sage-muted">
             <SearchIcon className="w-4 h-4" />
           </div>
         </div>
@@ -421,7 +421,7 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
             <FilterIcon className="w-4 h-4" />
             <span>Filter</span>
             {activeFiltersCount > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-brick text-white text-[11px] font-bold flex items-center justify-center">{activeFiltersCount}</span>
+              <span className="ml-1 w-5 h-5 rounded-full bg-forest text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">{activeFiltersCount}</span>
             )}
           </Button>
           <Button type="submit" variant="primary" size="md" className="flex-1 sm:flex-initial">
@@ -431,11 +431,11 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
       </form>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
-        <aside className="hidden md:flex flex-col gap-4 p-4 bg-surface border border-hairline rounded-md sticky top-20">
+        <aside className="hidden md:flex flex-col gap-4 p-4 card-surface sticky top-20">
           <div className="flex items-center justify-between pb-3 border-b border-hairline">
-            <span className="text-xs font-bold text-ink tracking-wider uppercase">Filter</span>
+            <span className="text-sm font-semibold text-forest-dark">Filter</span>
             {activeFiltersCount > 0 && (
-              <button type="button" onClick={handleReset} className="text-xs text-brick hover:underline font-semibold">
+              <button type="button" onClick={handleReset} className="text-xs text-forest hover:underline font-medium">
                 Hapus semua
               </button>
             )}
@@ -446,19 +446,19 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
         <section className="md:col-span-3 flex flex-col gap-4 min-w-0">
           <div className="flex flex-col gap-3 pb-3 border-b border-hairline">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-ink-soft" aria-live="polite">
+              <span className="text-xs text-sage-muted" aria-live="polite">
                 {loading ? (
                   'Memuat layanan…'
                 ) : (
                   <>
-                    <b className="text-ink font-semibold tabular-nums">{result.total}</b> layanan ditemukan
+                    <b className="text-forest-dark font-semibold tabular-nums">{result.total}</b> layanan ditemukan
                     {bounds && showsMap ? ' di area peta ini' : ''}
                     {showsMap && result.total > result.items.length ? `, menampilkan ${result.items.length} teratas` : ''}
                   </>
                 )}
               </span>
 
-              <div className="inline-flex rounded-md border border-border overflow-hidden" role="group" aria-label="Tampilan hasil">
+              <div className="inline-flex rounded-lg border border-hairline-strong overflow-hidden" role="group" aria-label="Tampilan hasil">
                 {VIEWS.map(({ value, label, icon: Icon, desktopOnly }) => (
                   <button
                     key={value}
@@ -468,9 +468,9 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
                       if (value === 'list') setBounds(null);
                       setFilters((f) => ({ ...f, view: value, page: 1 }));
                     }}
-                    className={`min-h-[38px] px-3 text-xs font-semibold items-center gap-1.5 transition-colors border-r border-border last:border-r-0 ${
+                    className={`min-h-[36px] px-3 text-xs font-medium items-center gap-1.5 transition-colors border-r border-hairline-strong last:border-r-0 ${
                       desktopOnly ? 'hidden lg:inline-flex' : 'inline-flex'
-                    } ${filters.view === value ? 'bg-ink text-white' : 'bg-surface text-ink hover:bg-paper'}`}
+                    } ${filters.view === value ? 'bg-forest-dark text-white' : 'bg-white text-forest-dark hover:bg-cream'}`}
                   >
                     <Icon className="w-3.5 h-3.5" />
                     <span>{label}</span>
@@ -485,20 +485,20 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
                 onClick={handleToggleNearest}
                 disabled={locating}
                 aria-pressed={Boolean(geo)}
-                className={`min-h-[38px] px-3 py-1.5 rounded-md border text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-60 ${
-                  geo ? 'bg-brick border-brick text-white' : 'bg-surface border-border text-ink hover:border-brick hover:text-brick'
+                className={`btn-tactile min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 disabled:opacity-60 ${
+                  geo ? 'bg-forest border-forest text-white' : 'bg-white border-hairline-strong text-forest-dark hover:border-forest hover:text-forest'
                 }`}
               >
                 <MapPinIcon className="w-3.5 h-3.5" />
                 <span>{locating ? 'Mencari lokasi…' : geo ? 'Memakai lokasi saya' : 'Pakai lokasi saya'}</span>
               </button>
 
-              <label className="flex items-center gap-2 text-xs text-ink-soft ml-auto">
+              <label className="flex items-center gap-2 text-xs text-sage-muted ml-auto">
                 <span>Urutkan</span>
                 <select
                   value={filters.sort}
                   onChange={(e) => handleSortChange(e.target.value)}
-                  className="min-h-[38px] px-2 py-1.5 text-xs font-semibold text-ink bg-surface border border-border rounded-md focus:border-brick"
+                  className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-forest-dark bg-white border border-hairline-strong rounded-lg focus:border-forest"
                 >
                   {SORT_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -544,16 +544,16 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
 
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label="Filter pencarian">
-          <div className="fixed inset-0 bg-ink/40" onClick={() => setMobileDrawerOpen(false)} />
-          <div className="relative ml-auto w-full max-w-xs bg-surface h-full p-5 overflow-y-auto flex flex-col gap-4 shadow-xl">
+          <div className="fixed inset-0 bg-forest-dark/55 backdrop-blur-[2px] animate-backdrop-in" onClick={() => setMobileDrawerOpen(false)} />
+          <div className="relative ml-auto w-full max-w-xs bg-white h-full p-5 overflow-y-auto flex flex-col gap-4 shadow-floating animate-drawer-in">
             <div className="flex items-center justify-between pb-3 border-b border-hairline">
-              <span className="text-xs font-bold text-ink tracking-wider uppercase">Filter</span>
-              <button type="button" onClick={() => setMobileDrawerOpen(false)} className="p-2 -m-2 rounded text-ink-soft hover:text-ink" aria-label="Tutup filter">
+              <span className="text-sm font-semibold text-forest-dark">Filter</span>
+              <button type="button" onClick={() => setMobileDrawerOpen(false)} className="p-2 -m-2 rounded text-sage-muted hover:text-forest-dark" aria-label="Tutup filter">
                 <XIcon className="w-5 h-5" />
               </button>
             </div>
             {renderFilters('drawer')}
-            <div className="pt-4 border-t border-hairline flex flex-col gap-2 mt-auto">
+            <div className="pt-4 border-t border-sage-pastel flex flex-col gap-2 mt-auto">
               <Button variant="primary" size="md" onClick={applyTextFilters} className="w-full">
                 Lihat {loading ? '' : result.total} Layanan
               </Button>

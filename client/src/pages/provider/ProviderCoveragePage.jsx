@@ -85,40 +85,40 @@ export const ProviderCoveragePage = ({ onNavigate }) => {
 
     return (
         <div className="w-full space-y-8">
-            <div className="space-y-1 border-b border-hairline pb-4">
+            <div className="space-y-1 border-b border-sage-pastel pb-4">
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra')} 
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-brick mb-1"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest mb-1"
                 >
                     <ArrowLeftIcon className="w-4 h-4" />
                     Kembali ke Ringkasan Kios
                 </button>
-                <h1 className="text-2xl font-bold tracking-tight text-ink">Cakupan Wilayah Layanan Panggilan</h1>
-                <p className="text-xs text-ink-soft">Tentukan kecamatan dan radius jarak maksimal panggilan teknisi untuk layanan onsite</p>
+                <h1 className="text-2xl font-bold tracking-tight text-forest-dark">Cakupan Wilayah Layanan Panggilan</h1>
+                <p className="text-xs text-sage-muted">Tentukan kecamatan dan radius jarak maksimal panggilan teknisi untuk layanan onsite</p>
             </div>
 
-            <div className="bg-surface border border-hairline p-5 space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-brick">Titik Pusat Pangkalan / Kios:</span>
-                <p className="text-base font-bold text-ink flex items-center gap-1.5">
-                    <MapPinIcon className="w-4 h-4 text-brick" />
+            <div className="card-surface p-5 space-y-2">
+                <span className="text-xs font-medium text-forest">Titik Pusat Pangkalan / Kios</span>
+                <p className="text-base font-semibold text-forest-dark flex items-center gap-1.5">
+                    <MapPinIcon className="w-4 h-4 text-forest" />
                     {baseAddress}
                 </p>
-                <p className="text-xs text-ink-soft">
+                <p className="text-xs text-sage-muted">
                     *Alamat pangkalan fisik digunakan sebagai acuan perhitungan perkiraan jarak panggilan teknisi menuju alamat pelanggan.
                 </p>
             </div>
 
-            <div className="bg-surface border border-hairline p-6 space-y-5">
+            <div className="card-surface p-5 sm:p-6 space-y-5">
                 <div className="border-b border-hairline pb-3">
-                    <h2 className="text-base font-bold text-ink">1. Radius Maksimal Panggilan (Kilometer)</h2>
-                    <p className="text-xs text-ink-soft">Jarak perkiraan terjauh dari titik pangkalan yang bersedia Anda layani dengan biaya transport wajar.</p>
+                    <h2 className="text-base font-semibold text-forest-dark">1. Radius Maksimal Panggilan (Kilometer)</h2>
+                    <p className="text-xs text-sage-muted">Jarak perkiraan terjauh dari titik pangkalan yang bersedia Anda layani dengan biaya transport wajar.</p>
                 </div>
 
                 <div className="space-y-3 max-w-md">
                     <div className="flex items-center justify-between text-sm">
-                        <span className="text-ink-soft">Radius Panggilan:</span>
-                        <span className="font-bold text-brick text-lg tabular-nums">{radiusKm} km</span>
+                        <span className="text-sage-muted">Radius Panggilan:</span>
+                        <span className="font-bold text-forest text-lg tabular-nums">{radiusKm} km</span>
                     </div>
                     <input 
                         type="range"
@@ -127,9 +127,9 @@ export const ProviderCoveragePage = ({ onNavigate }) => {
                         step="1"
                         value={radiusKm}
                         onChange={(e) => setRadiusKm(Number(e.target.value))}
-                        className="w-full accent-brick cursor-pointer"
+                        className="w-full accent-forest cursor-pointer"
                     />
-                    <div className="flex justify-between text-[11px] text-ink-soft">
+                    <div className="flex justify-between text-[11px] text-sage-muted">
                         <span>3 km (Sekitar Pangkalan)</span>
                         <span>15 km</span>
                         <span>25 km (Antar Kecamatan)</span>
@@ -137,10 +137,10 @@ export const ProviderCoveragePage = ({ onNavigate }) => {
                 </div>
             </div>
 
-            <div className="bg-surface border border-hairline p-6 space-y-5">
+            <div className="card-surface p-5 sm:p-6 space-y-5">
                 <div className="border-b border-hairline pb-3">
-                    <h2 className="text-base font-bold text-ink">2. Saringan Kecamatan yang Dilayani (Area Pilot)</h2>
-                    <p className="text-xs text-ink-soft">Centang kecamatan yang masuk dalam cakupan kerja harian Anda.</p>
+                    <h2 className="text-base font-semibold text-forest-dark">2. Saringan Kecamatan yang Dilayani (Area Pilot)</h2>
+                    <p className="text-xs text-sage-muted">Centang kecamatan yang masuk dalam cakupan kerja harian Anda.</p>
                 </div>
 
                 <div className="divide-y divide-hairline">
@@ -152,17 +152,17 @@ export const ProviderCoveragePage = ({ onNavigate }) => {
                                     id={item.id}
                                     checked={item.active}
                                     onChange={() => handleToggleDistrict(idx)}
-                                    className="w-4 h-4 mt-0.5 accent-brick"
+                                    className="w-4 h-4 mt-0.5 accent-forest"
                                 />
                                 <div>
-                                    <label htmlFor={item.id} className="text-sm font-bold text-ink cursor-pointer">
+                                    <label htmlFor={item.id} className="text-sm font-semibold text-forest-dark cursor-pointer">
                                         Kecamatan {item.name}
                                     </label>
-                                    <p className="text-xs text-ink-soft mt-0.5">{item.notes}</p>
+                                    <p className="text-xs text-sage-muted mt-0.5">{item.notes}</p>
                                 </div>
                             </div>
 
-                            <span className={`text-xs font-semibold px-2.5 py-0.5 ${item.active ? 'text-leaf bg-leaf/10 border border-leaf/20' : 'text-ink-soft bg-paper border border-hairline'}`}>
+                            <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full shrink-0 ${item.active ? 'text-leaf bg-leaf/10 border border-leaf/25' : 'text-sage-muted bg-cream border border-hairline'}`}>
                                 {item.active ? 'Aktif Dilayani' : 'Di Luar Jangkauan'}
                             </span>
                         </div>
@@ -170,13 +170,13 @@ export const ProviderCoveragePage = ({ onNavigate }) => {
                 </div>
             </div>
 
-            <div className="bg-paper border border-hairline p-4 text-xs text-ink-soft space-y-1">
-                <p className="font-bold text-ink flex items-center gap-1.5">
+            <div className="bg-cream border border-hairline p-4 text-xs text-sage-muted space-y-1 rounded-xl">
+                <p className="font-semibold text-forest-dark flex items-center gap-1.5">
                     <CheckCircleIcon className="w-4 h-4 text-leaf" />
                     Transparansi Peta OpenStreetMap untuk Calon Pelanggan
                 </p>
                 <p className="leading-relaxed">
-                    Halaman profil jasa Anda di katalog publik menampilkan lingkaran perkiraan jangkauan ({radiusKm} km) berpusat di kecamatan pangkalan tanpa mempublikasikan koordinat privat rumah Anda.
+                    Halaman profil jasa Anda di katalog publik menampilkan lingkaran perkiraan jangkauan (<span className="tabular-nums">{radiusKm} km</span>) berpusat di kecamatan pangkalan tanpa mempublikasikan koordinat privat rumah Anda.
                 </p>
             </div>
 

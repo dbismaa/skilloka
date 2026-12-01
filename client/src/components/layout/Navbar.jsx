@@ -18,6 +18,10 @@ import {
   ClipboardIcon, 
   CalendarIcon,
   BellIcon,
+  LeafIcon,
+  MenuIcon,
+  XIcon,
+  LogOutIcon,
 } from '../common/Icons';
 
 const formatNotifTime = (iso) => {
@@ -47,6 +51,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const accountRef = useRef(null);
 
   const buyerNavItems = [
@@ -117,6 +122,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
   }, []);
 
   const handleNav = (path) => {
+    setDrawerOpen(false);
     if (onNavigate) {
       onNavigate(path);
     } else {
@@ -182,12 +188,6 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
   };
 
-  const getInitial = () => {
-    if (isAdminArea) return 'A';
-    if (isMitraArea) return 'M';
-    return 'S';
-  };
-
   const getBadgeText = () => {
     if (isAdminArea) return 'ADMIN';
     if (isMitraArea) return 'KIOS MITRA';
@@ -204,33 +204,33 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-surface border-b border-hairline">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-hairline sm:rounded-t-2xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <button
+            type="button"
             onClick={() => handleNav(isAdminArea ? '/admin' : isMitraArea ? '/mitra' : '/')}
-            className="flex items-center gap-3 cursor-pointer select-none"
+            className="flex items-center gap-2.5 select-none text-left rounded-full"
+            aria-label="SKILLOKA, ke halaman utama"
           >
-            <div className="w-10 h-10 rounded-lg bg-brick flex items-center justify-center text-white font-black text-lg tracking-wider shadow-sm">
-              {getInitial()}
-            </div>
+            <span className="w-9 h-9 rounded-full bg-forest flex items-center justify-center text-white shrink-0">
+              <LeafIcon className="w-5 h-5" />
+            </span>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-lg tracking-tight text-ink font-serif">
-                  SKILLOKA
-                </span>
+                <span className="font-bold text-lg tracking-[-0.02em] text-forest-dark">SKILLOKA</span>
                 {getBadgeText() && (
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-hairline text-ink-soft border border-hairline">
+                  <span className="text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-sage-pastel text-forest">
                     {getBadgeText()}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-ink-soft hidden sm:block leading-none mt-0.5">
+              <p className="text-[11px] text-sage-muted hidden sm:block leading-none mt-0.5">
                 {getSubtitle()}
               </p>
             </div>
-          </div>
+          </button>
 
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi utama">
             {navItems.map((item) => {
               const active = isItemActive(item.path);
               return (
@@ -238,10 +238,9 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                   key={item.path}
                   type="button"
                   onClick={() => handleNav(item.path)}
-                  className={`px-3 py-2 text-sm font-medium rounded-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 ${
-                    active
-                      ? 'text-brick font-bold bg-paper'
-                      : 'text-ink-soft hover:text-ink hover:bg-paper'
+                  aria-current={active ? 'page' : undefined}
+                  className={`px-3.5 py-2 text-sm rounded-full transition-colors duration-150 ${
+                    active ? 'text-forest font-semibold bg-sage-pastel' : 'text-sage-muted font-medium hover:text-forest-dark hover:bg-sage-pastel/60'
                   }`}
                 >
                   {item.label}
@@ -256,27 +255,27 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               <button
                 type="button"
                 onClick={() => setNotifOpen(!notifOpen)}
-                className="relative w-10 h-10 flex items-center justify-center text-ink-soft hover:text-ink hover:bg-paper rounded-md border border-hairline transition-colors"
+                className="relative w-10 h-10 flex items-center justify-center text-sage-muted hover:text-forest-dark hover:bg-sage-pastel rounded-full border border-sage-pastel transition-colors"
                 aria-label={unreadNotifCount > 0 ? `Pemberitahuan, ${unreadNotifCount} belum dibaca` : 'Pemberitahuan'}
                 aria-expanded={notifOpen}
               >
                 <BellIcon className="w-4 h-4" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-brick text-white text-[9px] font-bold rounded-full flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-forest text-white text-[9px] font-bold rounded-full flex items-center justify-center tabular-nums">
                     {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute -right-12 sm:right-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] bg-surface border border-hairline rounded-lg shadow-xl overflow-hidden z-50">
-                  <div className="p-3 border-b border-hairline bg-paper/60 flex items-center justify-between">
-                    <span className="text-xs font-bold text-ink">Pemberitahuan</span>
+                <div className="absolute -right-24 sm:right-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] bg-white border border-hairline rounded-xl shadow-floating overflow-hidden z-50 animate-modal-in">
+                  <div className="p-3 border-b border-hairline bg-cream/60 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-forest-dark">Pemberitahuan</span>
                     {unreadNotifCount > 0 && (
                       <button
                         type="button"
                         onClick={handleMarkAllRead}
-                        className="text-[11px] text-brick hover:underline font-semibold"
+                        className="text-[11px] text-forest hover:underline font-medium"
                       >
                         Tandai Semua Dibaca
                       </button>
@@ -284,7 +283,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                   </div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-hairline">
                     {notifications.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-ink-soft">
+                      <div className="p-6 text-center text-xs text-sage-muted">
                         Belum ada pemberitahuan.
                       </div>
                     ) : (
@@ -294,21 +293,21 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                           key={notif.id}
                           onClick={() => handleNotifClick(notif)}
                           className={`w-full p-3 text-left transition-colors ${
-                            notif.is_read ? 'bg-surface hover:bg-paper/40 opacity-70' : 'bg-paper/70 hover:bg-paper'
+                            notif.is_read ? 'bg-white hover:bg-cream/50 opacity-75' : 'bg-cream/70 hover:bg-cream'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-ink truncate">
+                            <span className="text-xs font-semibold text-forest-dark truncate">
                               {notif.title}
                             </span>
                             {!notif.is_read && (
-                              <span className="w-2 h-2 rounded-full bg-brick shrink-0" />
+                              <span className="w-2 h-2 rounded-full bg-forest shrink-0" />
                             )}
                           </div>
-                          <p className="text-xs text-ink-soft mt-0.5 line-clamp-2">
+                          <p className="text-xs text-sage-muted mt-0.5 line-clamp-2">
                             {notif.message}
                           </p>
-                          <span className="text-[10px] text-ink-soft/80 mt-1 block">{formatNotifTime(notif.created_at)}</span>
+                          <span className="text-[11px] text-sage-muted mt-1 block tabular-nums">{formatNotifTime(notif.created_at)}</span>
                         </button>
                       ))
                     )}
@@ -326,30 +325,30 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                   aria-haspopup="menu"
                   aria-expanded={accountOpen}
                   aria-label="Menu akun"
-                  className="inline-flex items-center gap-2 px-2 min-h-[40px] bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors text-left"
+                  className="inline-flex items-center gap-2 pl-1.5 pr-1.5 sm:pr-3 min-h-[40px] bg-white hover:bg-sage-pastel border border-sage-pastel rounded-full transition-colors text-left"
                 >
                   {user.photo_path ? (
-                    <img src={user.photo_path} alt="" className="w-7 h-7 rounded object-cover shrink-0" />
+                    <img src={user.photo_path} alt="" className="w-7 h-7 rounded-full object-cover shrink-0" />
                   ) : (
-                    <div className="w-7 h-7 rounded bg-ink text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-forest text-white font-bold text-xs flex items-center justify-center shrink-0">
                       {userInitial}
                     </div>
                   )}
                   <div className="hidden sm:flex flex-col">
-                    <span className="text-xs font-bold text-ink leading-none truncate max-w-[110px]">
+                    <span className="text-xs font-bold text-forest-dark leading-none truncate max-w-[110px]">
                       {user.full_name}
                     </span>
-                    <span className="text-[10px] text-ink-soft leading-none mt-0.5">
+                    <span className="text-[10px] text-sage-muted leading-none mt-0.5">
                       {hasAdminRole ? 'Admin' : hasProviderRole ? 'Mitra' : 'Pelanggan'}
                     </span>
                   </div>
                 </button>
 
                 {accountOpen && (
-                  <div role="menu" className="absolute right-0 mt-2 w-60 bg-surface border border-hairline rounded-lg shadow-xl overflow-hidden z-50 py-1">
-                    <div className="px-3 py-2 border-b border-hairline">
-                      <span className="text-xs font-bold text-ink block truncate">{user.full_name}</span>
-                      <span className="text-[11px] text-ink-soft block truncate">{user.email || user.phone}</span>
+                  <div role="menu" className="absolute right-0 mt-2 w-60 bg-white border border-hairline rounded-xl shadow-floating overflow-hidden z-50 py-1.5 animate-modal-in">
+                    <div className="px-3.5 py-2 border-b border-hairline">
+                      <span className="text-xs font-semibold text-forest-dark block truncate">{user.full_name}</span>
+                      <span className="text-[11px] text-sage-muted block truncate">{user.email || user.phone}</span>
                     </div>
                     {accountMenu.map((item) => (
                       <button
@@ -360,7 +359,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                           setAccountOpen(false);
                           handleNav(item.path);
                         }}
-                        className="w-full text-left px-3 py-2.5 text-sm text-ink hover:bg-paper transition-colors"
+                        className="w-full text-left px-3.5 py-2 text-sm text-forest-dark hover:bg-cream transition-colors"
                       >
                         {item.label}
                       </button>
@@ -369,7 +368,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
                       type="button"
                       role="menuitem"
                       onClick={handleLogout}
-                      className="w-full text-left px-3 py-2.5 text-sm font-semibold text-rust-red hover:bg-paper border-t border-hairline transition-colors"
+                      className="w-full text-left px-3.5 py-2 text-sm font-medium text-rust-red hover:bg-cream border-t border-hairline transition-colors"
                     >
                       Keluar
                     </button>
@@ -380,7 +379,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] text-xs font-bold text-white bg-brick hover:bg-brick-dk rounded-md transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[40px] text-sm font-bold text-white bg-forest hover:bg-forest-hover rounded-full transition-colors"
               >
                 Masuk / Daftar
               </button>
@@ -390,7 +389,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               <button
                 type="button"
                 onClick={() => handleNav('/')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden lg:inline-flex items-center gap-1.5 px-4 min-h-[40px] text-xs font-semibold text-forest-dark bg-white hover:bg-sage-pastel border border-sage-pastel rounded-full transition-colors"
               >
                 <span>Keluar Panel Admin</span>
               </button>
@@ -398,7 +397,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               <button
                 type="button"
                 onClick={() => handleNav('/')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden lg:inline-flex items-center gap-1.5 px-4 min-h-[40px] text-xs font-semibold text-forest-dark bg-white hover:bg-sage-pastel border border-sage-pastel rounded-full transition-colors"
               >
                 <span>Tampilan Pelanggan</span>
               </button>
@@ -406,7 +405,7 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               <button
                 type="button"
                 onClick={() => handleNav('/mitra')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden lg:inline-flex items-center gap-1.5 px-4 min-h-[40px] text-xs font-semibold text-forest bg-white hover:bg-sage-pastel border border-sage-pastel rounded-full transition-colors"
               >
                 <span>Masuk Kios Mitra</span>
               </button>
@@ -414,35 +413,116 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               <button
                 type="button"
                 onClick={() => handleNav('/admin')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden lg:inline-flex items-center gap-1.5 px-4 min-h-[40px] text-xs font-semibold text-forest bg-white hover:bg-sage-pastel border border-sage-pastel rounded-full transition-colors"
               >
                 <span>Panel Admin</span>
               </button>
             ) : null}
+
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden w-10 h-10 flex items-center justify-center rounded-full border border-sage-pastel text-forest-dark hover:bg-sage-pastel transition-colors"
+              aria-label="Buka menu"
+              aria-expanded={drawerOpen}
+            >
+              <MenuIcon className="w-5 h-5" />
+            </button>
           </div>
         </div>
       </header>
 
-      <nav className="fixed bottom-0 inset-x-0 z-40 bg-surface/98 backdrop-blur border-t border-hairline py-1.5 px-2 flex md:hidden items-center justify-around shadow-lg">
-        {navItems.map((item) => {
-          const active = isItemActive(item.path);
-          const IconComponent = item.icon;
-          return (
-            <button
-              key={item.path}
-              type="button"
-              onClick={() => handleNav(item.path)}
-              className={`flex-1 min-w-[56px] py-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
-                active ? 'text-brick font-bold' : 'text-ink-soft hover:text-ink'
-              }`}
-            >
-              <IconComponent className={`w-5 h-5 ${active ? 'text-brick' : 'text-ink-soft'}`} />
-              <span className="truncate max-w-[68px] leading-tight text-center">{item.label}</span>
-              {active && <span className="w-1 h-1 rounded-full bg-brick mt-0.5" />}
-            </button>
-          );
-        })}
-      </nav>
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
+          <div className="fixed inset-0 bg-forest-dark/55 backdrop-blur-[2px] animate-backdrop-in" onClick={() => setDrawerOpen(false)} />
+          <div className="absolute right-0 top-0 h-full w-[min(20rem,88vw)] bg-cream shadow-floating flex flex-col rounded-l-2xl overflow-hidden animate-drawer-in">
+            <div className="flex items-center justify-between px-5 h-16 border-b border-hairline bg-white">
+              <span className="font-semibold text-forest-dark tracking-[-0.01em]">Menu</span>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="w-10 h-10 flex items-center justify-center rounded-full text-sage-muted hover:bg-sage-pastel"
+                aria-label="Tutup menu"
+              >
+                <XIcon className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-1">
+              {navItems.map((item) => {
+                const active = isItemActive(item.path);
+                const IconComponent = item.icon;
+                return (
+                  <button
+                    key={item.path}
+                    type="button"
+                    onClick={() => handleNav(item.path)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`w-full flex items-center gap-3 px-4 min-h-[48px] rounded-2xl text-sm text-left transition-colors ${
+                      active ? 'bg-forest text-white font-bold' : 'text-forest-dark font-medium hover:bg-sage-pastel'
+                    }`}
+                  >
+                    <IconComponent className="w-5 h-5 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+
+              {user && (
+                <>
+                  <span className="mt-4 mb-1 px-4 text-[11px] font-bold uppercase tracking-wider text-sage-muted">Akun</span>
+                  {accountMenu.map((item) => (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => handleNav(item.path)}
+                      className="w-full text-left px-4 min-h-[44px] rounded-2xl text-sm text-forest-dark hover:bg-sage-pastel transition-colors"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                  {(isMitraArea || isAdminArea) && (
+                    <button
+                      type="button"
+                      onClick={() => handleNav('/')}
+                      className="w-full text-left px-4 min-h-[44px] rounded-2xl text-sm text-forest-dark hover:bg-sage-pastel transition-colors"
+                    >
+                      Tampilan Pelanggan
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="p-4 border-t border-sage-pastel bg-white">
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full flex items-center justify-center gap-2 min-h-[44px] rounded-full border border-sage-bar text-sm font-semibold text-rust-red hover:bg-sage-pastel transition-colors"
+                >
+                  <LogOutIcon className="w-4 h-4" />
+                  Keluar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    openAuthModal('login');
+                  }}
+                  className="w-full min-h-[44px] rounded-full bg-forest hover:bg-forest-hover text-sm font-bold text-white transition-colors"
+                >
+                  Masuk / Daftar
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <AuthModal
         isOpen={authModalOpen}

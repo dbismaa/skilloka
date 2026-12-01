@@ -25,23 +25,23 @@ export const BookingTimeline = ({ booking, className = '' }) => {
 
   return (
     <div
-      className={`w-full bg-surface border border-hairline rounded-md p-5 sm:p-6 flex flex-col gap-4 ${className}`}
+      className={`w-full card-surface p-5 flex flex-col gap-4 ${className}`}
     >
       <div className="flex items-center justify-between pb-3 border-b border-hairline">
         <div className="flex flex-col">
-          <span className="text-xs font-bold text-ink uppercase tracking-wider">
-            RIWAYAT PERJALANAN PESANAN
+          <span className="text-sm font-semibold text-forest-dark">
+            Riwayat Perjalanan Pesanan
           </span>
-          <span className="text-xs text-ink-soft">
-            Kode: <b className="text-ink tabular-nums">{booking.booking_code}</b>
+          <span className="text-xs text-sage-muted">
+            Kode: <span className="font-semibold text-forest-dark tabular-nums">{booking.booking_code}</span>
           </span>
         </div>
-        <span className="px-2 py-0.5 rounded text-xs font-semibold bg-brick/10 text-brick border border-brick/20">
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-forest/10 text-forest border border-forest/20">
           {statusTranslations.booking[booking.status] || booking.status}
         </span>
       </div>
 
-      <div className="relative pl-6 sm:pl-8 flex flex-col gap-6 my-2">
+      <div className="relative pl-6 sm:pl-8 flex flex-col gap-5 my-1">
         <div className="absolute left-2.5 sm:left-3.5 top-2 bottom-2 w-0.5 bg-hairline" />
 
         {logs.map((log, idx) => {
@@ -51,9 +51,9 @@ export const BookingTimeline = ({ booking, className = '' }) => {
           return (
             <div key={idx} className="relative flex flex-col gap-1">
               <div
-                className={`absolute -left-6 sm:-left-8 top-0.5 w-5 h-5 rounded-full flex items-center justify-center border-2 border-surface ${
+                className={`absolute -left-6 sm:-left-8 top-0.5 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white ${
                   isLatest
-                    ? 'bg-brick text-white shadow-[0_0_0_2px_#C2410C]'
+                    ? 'bg-forest text-white shadow-[0_0_0_2px_#46733A]'
                     : 'bg-leaf text-white'
                 }`}
               >
@@ -61,19 +61,19 @@ export const BookingTimeline = ({ booking, className = '' }) => {
               </div>
 
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-xs font-bold text-ink">
+                <span className="text-xs font-semibold text-forest-dark">
                   {statusTranslations.booking[log.status] || log.status}
                 </span>
-                <span className="text-[11px] px-1.5 py-0.2 rounded bg-paper text-ink-soft border border-hairline font-semibold">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-cream text-sage-muted border border-hairline font-medium">
                   Oleh: {log.actor}
                 </span>
-                <span className="text-xs text-ink-soft tabular-nums">
+                <span className="text-xs text-sage-muted tabular-nums">
                   {formatDateTimeWib(log.timestamp)}
                 </span>
               </div>
 
               {log.note && (
-                <p className="text-xs text-ink-soft leading-relaxed bg-paper/60 p-2.5 rounded border border-hairline mt-1">
+                <p className="text-xs text-sage-muted leading-relaxed bg-cream/70 p-2.5 rounded-lg border border-hairline mt-1">
                   {log.note}
                 </p>
               )}

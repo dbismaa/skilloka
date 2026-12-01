@@ -18,30 +18,30 @@ export const ConfirmationModal = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-ink/40 transition-opacity"
+        className="fixed inset-0 bg-forest-dark/55 backdrop-blur-[2px] animate-backdrop-in"
         onClick={onCancel}
       />
-      <div className="relative w-full max-w-md bg-surface border border-hairline rounded-md p-6 shadow-xl flex flex-col gap-4">
+      <div className="relative w-full max-w-md bg-white border border-hairline rounded-2xl p-5 sm:p-6 shadow-floating flex flex-col gap-4 animate-modal-in">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-paper border border-hairline text-brick flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full bg-cream border border-hairline text-forest flex items-center justify-center shrink-0">
               <AlertCircleIcon className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-ink">{title}</h3>
+            <h3 className="text-base font-semibold text-forest-dark">{title}</h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="p-1 rounded text-ink-soft hover:text-ink transition-colors"
+            className="p-1 rounded-lg text-sage-muted hover:text-forest-dark hover:bg-cream transition-colors"
           >
             <XIcon className="w-5 h-5" />
           </button>
         </div>
 
-        {message && <p className="text-sm text-ink-soft leading-relaxed">{message}</p>}
+        {message && <p className="text-sm text-sage-muted leading-relaxed">{message}</p>}
         {children && <div className="w-full">{children}</div>}
 
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-hairline mt-2">
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-hairline mt-1">
           <Button variant="secondary" size="md" onClick={onCancel}>
             {cancelLabel}
           </Button>

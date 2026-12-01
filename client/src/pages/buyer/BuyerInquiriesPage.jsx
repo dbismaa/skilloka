@@ -73,12 +73,12 @@ export const BuyerInquiriesPage = ({ onNavigate }) => {
     <div className="max-w-5xl mx-auto w-full flex flex-col gap-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brick mb-1">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-forest mb-1">
             <ClipboardIcon className="w-4 h-4" />
             <span>Permintaan Layanan</span>
           </div>
-          <h1 className="text-2xl font-bold text-ink tracking-tight">Permintaan Saya</h1>
-          <p className="text-sm text-ink-soft mt-1">Pantau permintaan yang Anda kirim ke mitra dan penawaran yang masuk.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-forest-dark tracking-[-0.025em]">Permintaan Saya</h1>
+          <p className="text-sm text-sage-muted mt-1">Pantau permintaan yang Anda kirim ke mitra dan penawaran yang masuk.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" onClick={() => onNavigate && onNavigate('/pesanan')}>
@@ -98,8 +98,8 @@ export const BuyerInquiriesPage = ({ onNavigate }) => {
             role="tab"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
-              tab === t.key ? 'border-brick text-brick' : 'border-transparent text-ink-soft hover:text-ink'
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap tabular-nums ${
+              tab === t.key ? 'border-forest text-forest font-semibold' : 'border-transparent text-sage-muted hover:text-forest-dark'
             }`}
           >
             {t.label} ({inquiries.filter(t.match).length})
@@ -128,27 +128,27 @@ export const BuyerInquiriesPage = ({ onNavigate }) => {
       ) : (
         <ul className="flex flex-col gap-4">
           {visible.map((i) => (
-            <li key={i.id} className="bg-surface border border-hairline rounded-md p-4 sm:p-5 flex flex-col gap-3">
+            <li key={i.id} className="card-surface p-4 sm:p-5 flex flex-col gap-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <button
                     type="button"
                     onClick={() => onNavigate && onNavigate(`/jasa/${i.service_id}`)}
-                    className="text-base font-bold text-ink hover:text-brick text-left leading-snug"
+                    className="text-base font-semibold text-forest-dark hover:text-forest text-left leading-snug transition-colors"
                   >
                     {i.service_title}
                   </button>
-                  <div className="flex items-center gap-1.5 text-xs text-ink-soft mt-0.5">
-                    <StoreIcon className="w-3.5 h-3.5 text-brick shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs text-sage-muted mt-0.5">
+                    <StoreIcon className="w-3.5 h-3.5 text-forest shrink-0" />
                     <span>{i.provider_name}</span>
                   </div>
                 </div>
                 <StatusPill domain="inquiry" status={i.status} />
               </div>
 
-              <p className="text-sm text-ink-soft line-clamp-2">{i.brief}</p>
+              <p className="text-sm text-sage-muted line-clamp-2">{i.brief}</p>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sage-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <ClockIcon className="w-3.5 h-3.5" />
                   Dikirim {formatDateTimeWib(i.created_at)}
@@ -157,21 +157,21 @@ export const BuyerInquiriesPage = ({ onNavigate }) => {
               </div>
 
               {i.latest_offer && (
-                <div className="p-3 bg-paper rounded border border-hairline flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-ink">
+                <div className="p-3 bg-cream rounded border border-sage-pastel flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-forest-dark">
                     Penawaran versi {i.latest_offer.version}:{' '}
                     <b className="tabular-nums">{formatRupiah(i.latest_offer.total_amount)}</b>{' '}
-                    <span className="text-ink-soft">({statusTranslations.offer[i.latest_offer.status] || i.latest_offer.status})</span>
+                    <span className="text-sage-muted">({statusTranslations.offer[i.latest_offer.status] || i.latest_offer.status})</span>
                   </span>
                   {i.latest_offer.status === 'sent' && (
-                    <span className="text-ink-soft">Berlaku sampai {formatDateTimeWib(i.latest_offer.valid_until)}</span>
+                    <span className="text-sage-muted">Berlaku sampai {formatDateTimeWib(i.latest_offer.valid_until)}</span>
                   )}
                 </div>
               )}
 
-              <p className="text-xs font-semibold text-ink">{nextStepText(i)}</p>
+              <p className="text-xs font-semibold text-forest-dark">{nextStepText(i)}</p>
 
-              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-hairline">
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-sage-pastel">
                 {i.booking_id ? (
                   <Button variant="primary" size="sm" onClick={() => onNavigate && onNavigate(`/pesanan/${i.booking_id}`)}>
                     <span>Lihat Pesanan {i.booking_code}</span>

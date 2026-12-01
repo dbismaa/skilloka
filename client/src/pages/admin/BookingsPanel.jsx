@@ -46,10 +46,10 @@ export const BookingsPanel = ({ onNavigate }) => {
         />
       }
     >
-      <div className="bg-surface border border-hairline rounded-lg overflow-hidden shadow-sm">
+      <div className="card-surface overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-ink">
-            <thead className="bg-paper text-xs uppercase font-bold text-ink-soft border-b border-hairline">
+          <table className="w-full text-left text-sm text-forest-dark">
+            <thead className="bg-cream text-xs font-semibold text-sage-muted border-b border-hairline">
               <tr>
                 <th className="px-4 py-3">Kode SPK</th>
                 <th className="px-4 py-3">Layanan</th>
@@ -62,44 +62,44 @@ export const BookingsPanel = ({ onNavigate }) => {
                 <th className="px-4 py-3 text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-hairline">
+            <tbody className="divide-y divide-sage-pastel">
               {list.rows.map((b) => {
                 const mode = b.service_mode_snapshot || b.service?.service_mode;
                 return (
-                  <tr key={b.id} className="hover:bg-paper/40 transition-colors">
-                    <td className="px-4 py-3 font-mono font-bold text-xs tabular-nums text-ink whitespace-nowrap">
+                  <tr key={b.id} className="hover:bg-cream/40 transition-colors">
+                    <td className="px-4 py-3 font-mono font-bold text-xs tabular-nums text-forest-dark whitespace-nowrap">
                       {b.booking_code || b.id}
                     </td>
-                    <td className="px-4 py-3 font-semibold text-ink min-w-[180px] max-w-[240px]">
+                    <td className="px-4 py-3 font-semibold text-forest-dark min-w-[180px] max-w-[240px]">
                       <span className="line-clamp-2">{b.service_title_snapshot || b.service?.title}</span>
                     </td>
                     <td className="px-4 py-3 text-xs min-w-[130px]">
                       <span className="font-semibold block">{b.buyer?.full_name}</span>
-                      <span className="text-ink-soft">{b.buyer?.phone}</span>
+                      <span className="text-sage-muted">{b.buyer?.phone}</span>
                     </td>
                     <td className="px-4 py-3 text-xs min-w-[160px]">
                       <span className="font-semibold block">
                         {b.provider_name_snapshot || b.provider?.display_name}
                       </span>
-                      <span className="text-ink-soft">{b.provider?.base_area?.name}</span>
+                      <span className="text-sage-muted">{b.provider?.base_area?.name}</span>
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">{formatDateTimeWib(b.scheduled_start_at)}</td>
                     <td className="px-4 py-3 text-xs">
-                      <span className="px-2 py-0.5 rounded bg-paper border border-hairline text-ink-soft whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded bg-cream border border-sage-pastel text-sage-muted whitespace-nowrap">
                         {serviceModeLabels[mode] || mode}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge map={bookingStatuses} value={b.booking_status} />
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-bold text-brick tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3 text-right font-mono font-bold text-forest tabular-nums whitespace-nowrap">
                       {formatRupiah(b.current_amount ?? b.agreed_amount)}
                     </td>
                     <td className="px-4 py-3 text-center">
                       <button
                         type="button"
                         onClick={() => onNavigate && onNavigate(`/pesanan/${b.id}`)}
-                        className="px-2.5 py-1 text-xs font-semibold bg-paper hover:bg-hairline rounded border border-hairline transition-colors text-ink whitespace-nowrap"
+                        className="px-2.5 py-1 text-xs font-semibold bg-cream hover:bg-sage-pastel rounded-full border border-sage-pastel transition-colors text-forest-dark whitespace-nowrap"
                       >
                         Lihat SPK
                       </button>

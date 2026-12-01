@@ -36,7 +36,7 @@ const BookingStatusBadge = ({ status }) => {
         return <StatusPill status={status} />;
     }
     return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border bg-turmeric/10 text-turmeric border-turmeric/30">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-turmeric/10 text-turmeric border-turmeric/30">
             <ClockIcon className="w-3.5 h-3.5 shrink-0" />
             <span>{LOCAL_BOOKING_STATUS_LABELS[status]}</span>
         </span>
@@ -92,27 +92,27 @@ export const ProviderBookingsPage = ({ onNavigate }) => {
 
     return (
         <div className="w-full space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sage-pastel pb-4">
                 <div className="space-y-1">
                     <button 
                         type="button"
                         onClick={() => handleNav('/mitra')} 
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-brick mb-1"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest mb-1"
                     >
                         <ArrowLeftIcon className="w-4 h-4" />
                         Kembali ke Ringkasan Kios
                     </button>
-                    <h1 className="text-2xl font-bold tracking-tight text-ink">Buku Pesanan Kerja Mitra</h1>
-                    <p className="text-xs text-ink-soft">Pesanan yang sudah disepakati pelanggan, dari terkonfirmasi sampai selesai.</p>
+                    <h1 className="text-2xl font-bold tracking-tight text-forest-dark">Buku Pesanan Kerja Mitra</h1>
+                    <p className="text-xs text-sage-muted">Pesanan yang sudah disepakati pelanggan, dari terkonfirmasi sampai selesai.</p>
                 </div>
 
-                <div className="flex flex-wrap border border-hairline bg-surface p-1 text-xs font-medium">
+                <div className="flex flex-wrap border border-hairline bg-white p-1 text-xs font-medium rounded-xl shadow-xs">
                     {TABS.map((tab) => (
                         <button
                             key={tab.key}
                             type="button"
                             onClick={() => setActiveTab(tab.key)}
-                            className={`px-3 py-1.5 transition-colors ${activeTab === tab.key ? 'bg-brick text-white font-bold' : 'text-ink-soft hover:text-ink'}`}
+                            className={`px-3 py-1.5 rounded-lg transition-colors tabular-nums ${activeTab === tab.key ? 'bg-forest text-white font-semibold' : 'text-sage-muted hover:text-forest-dark'}`}
                         >
                             {tab.label} ({bookings.filter(tab.match).length})
                         </button>
@@ -128,51 +128,51 @@ export const ProviderBookingsPage = ({ onNavigate }) => {
             ) : (
                 <div className="space-y-4">
                     {filteredBookings.map((bk) => (
-                        <div key={bk.id} className="bg-surface border border-hairline p-5 space-y-4">
+                        <div key={bk.id} className="card-surface p-5 space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-hairline pb-3">
                                 <div className="space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <BookingStatusBadge status={bk.status} />
-                                        <span className="text-xs font-bold text-ink-soft uppercase tracking-wider">
+                                        <span className="text-xs font-medium text-sage-muted tabular-nums">
                                             {bk.bookingCode || `#${bk.id}`}
                                         </span>
-                                        <span className="text-xs font-semibold px-2 py-0.5 bg-paper text-ink border border-hairline">
+                                        <span className="text-xs font-medium px-2.5 py-0.5 bg-cream text-forest-dark border border-hairline rounded-full">
                                             {serviceModeLabels[bk.mode] || bk.mode}
                                         </span>
                                     </div>
-                                    <h2 className="text-lg font-bold text-ink">{bk.serviceTitle}</h2>
+                                    <h2 className="text-base sm:text-lg font-semibold text-forest-dark">{bk.serviceTitle}</h2>
                                     {NEXT_STEP_HINTS[bk.status] && (
-                                        <p className="text-xs text-ink-soft">{NEXT_STEP_HINTS[bk.status]}</p>
+                                        <p className="text-xs text-sage-muted">{NEXT_STEP_HINTS[bk.status]}</p>
                                     )}
                                 </div>
                                 <div className="sm:text-right shrink-0">
-                                    <p className="text-xs text-ink-soft">Total Biaya Saat Ini</p>
-                                    <p className="text-lg font-bold text-ink tabular-nums">{formatRupiah(bk.subtotal)}</p>
+                                    <p className="text-xs text-sage-muted">Total Biaya Saat Ini</p>
+                                    <p className="text-lg font-bold text-forest-dark tabular-nums">{formatRupiah(bk.subtotal)}</p>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs text-ink-soft">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs text-sage-muted">
                                 <div>
-                                    <p className="font-semibold text-ink">Pemesan / Pelanggan:</p>
+                                    <p className="font-semibold text-forest-dark">Pemesan / Pelanggan:</p>
                                     <p>{bk.buyerName}</p>
-                                    <p className="text-ink-soft">
+                                    <p className="text-sage-muted">
                                         {bk.hasBuyerContact ? bk.buyerPhone : bk.status === 'cancelled' ? 'Kontak ditutup (pesanan dibatalkan)' : 'Nomor tidak tersedia'}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="font-semibold text-ink flex items-center gap-1">
-                                        <ClockIcon className="w-3.5 h-3.5 text-ink-soft" />
+                                    <p className="font-semibold text-forest-dark flex items-center gap-1">
+                                        <ClockIcon className="w-3.5 h-3.5 text-sage-muted" />
                                         Jadwal Pelaksanaan:
                                     </p>
-                                    <p className="text-ink font-medium">{bk.scheduledStart}</p>
+                                    <p className="text-forest-dark font-medium">{bk.scheduledStart}</p>
                                     <p>s.d. {bk.scheduledEnd}</p>
                                 </div>
                                 <div>
-                                    <p className="font-semibold text-ink flex items-center gap-1">
-                                        <MapPinIcon className="w-3.5 h-3.5 text-ink-soft" />
+                                    <p className="font-semibold text-forest-dark flex items-center gap-1">
+                                        <MapPinIcon className="w-3.5 h-3.5 text-sage-muted" />
                                         Alamat Pengerjaan:
                                     </p>
-                                    <p className="text-ink line-clamp-2">
+                                    <p className="text-forest-dark line-clamp-2">
                                         {bk.mode === 'onsite'
                                             ? bk.buyerAddress || 'Lihat di detail pesanan'
                                             : bk.mode === 'remote' ? 'Jarak jauh, tanpa kunjungan' : 'Di kios Anda'}
@@ -180,8 +180,8 @@ export const ProviderBookingsPage = ({ onNavigate }) => {
                                 </div>
                             </div>
 
-                            <div className="border-t border-hairline pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <span className="text-xs text-ink-soft min-w-0 break-words">
+                            <div className="border-t border-sage-pastel pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <span className="text-xs text-sage-muted min-w-0 break-words">
                                     {bk.status === 'cancelled' && bk.cancellationReason
                                         ? `Alasan batal: ${bk.cancellationReason}`
                                         : `Rincian: ${bk.items.length} item pekerjaan dicatat`}

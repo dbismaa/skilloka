@@ -191,7 +191,7 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
     if (!inquiry) {
         return (
             <div className="w-full py-8 text-center space-y-4">
-                <p className="text-sm text-ink-soft">{loadError || 'Permintaan layanan ini tidak ditemukan.'}</p>
+                <p className="text-sm text-sage-muted">{loadError || 'Permintaan layanan ini tidak ditemukan.'}</p>
                 <Button 
                     variant="secondary"
                     size="md"
@@ -209,36 +209,36 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
 
     return (
         <div className="w-full space-y-8">
-            <div className="space-y-1 border-b border-hairline pb-4">
+            <div className="space-y-1 border-b border-sage-pastel pb-4">
                 <button 
                     type="button"
                     onClick={() => handleNav('/mitra/permintaan-langsung')} 
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-brick mb-1"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest mb-1"
                 >
                     <ArrowLeftIcon className="w-4 h-4" />
                     Kembali ke Antrean Pertanyaan
                 </button>
-                <h1 className="text-2xl font-bold tracking-tight text-ink">Penyusunan Nota Penawaran (SPK)</h1>
-                <p className="text-xs text-ink-soft">Terbitkan rincian biaya yang transparan, jujur, dan mengikat untuk disepakati calon pelanggan</p>
+                <h1 className="text-2xl font-bold tracking-tight text-forest-dark">Penyusunan Nota Penawaran (SPK)</h1>
+                <p className="text-xs text-sage-muted">Terbitkan rincian biaya yang transparan, jujur, dan mengikat untuk disepakati calon pelanggan</p>
             </div>
 
-            <div className="bg-surface border border-hairline p-5 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-hairline pb-3">
+            <div className="bg-white border border-sage-pastel p-5 space-y-3 rounded-xl shadow-card">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sage-pastel pb-3">
                     <div>
-                        <span className="text-xs font-bold uppercase tracking-wider text-brick">Sumber Pertanyaan Pelanggan:</span>
-                        <h2 className="text-base font-bold text-ink">{inquiry.serviceTitle}</h2>
+                        <span className="text-xs font-bold uppercase tracking-wider text-forest">Sumber Pertanyaan Pelanggan:</span>
+                        <h2 className="text-base font-bold text-forest-dark">{inquiry.serviceTitle}</h2>
                     </div>
-                    <span className="self-start text-xs font-semibold px-2.5 py-1 bg-paper border border-hairline text-ink-soft">
+                    <span className="self-start text-xs font-semibold px-2.5 py-1 bg-cream border border-sage-pastel text-sage-muted rounded-2xl">
                         {serviceModeLabels[inquiry.mode] || inquiry.mode}
                     </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-ink-soft pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-sage-muted pt-1">
                     <div>
-                        <p className="font-semibold text-ink">Pelanggan:</p>
+                        <p className="font-semibold text-forest-dark">Pelanggan:</p>
                         <p>{inquiry.buyerName}</p>
                         <p className="mt-1 flex items-center gap-1">
-                            <MapPinIcon className="w-3.5 h-3.5 text-ink-soft shrink-0" />
+                            <MapPinIcon className="w-3.5 h-3.5 text-sage-muted shrink-0" />
                             {inquiry.areaName
                                 ? `Kecamatan ${inquiry.areaName}`
                                 : inquiry.mode === 'workshop' ? 'Pelanggan datang ke kios Anda' : 'Tanpa alamat kunjungan'}
@@ -252,49 +252,49 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                         <p className="mt-1">Jadwal yang diharapkan: {inquiry.preferredDate} ({inquiry.preferredTime})</p>
                     </div>
                     <div>
-                        <p className="font-semibold text-ink">Keluhan yang Diceritakan:</p>
-                        <p className="text-ink break-words">{inquiry.problemDescription}</p>
+                        <p className="font-semibold text-forest-dark">Keluhan yang Diceritakan:</p>
+                        <p className="text-forest-dark break-words">{inquiry.problemDescription}</p>
                     </div>
                 </div>
             </div>
 
             {offers.length > 0 && (
-                <div className="bg-surface border border-hairline p-5 space-y-3">
-                    <div className="border-b border-hairline pb-3">
-                        <h3 className="text-base font-bold text-ink">Riwayat Penawaran untuk Permintaan Ini</h3>
+                <div className="bg-white border border-sage-pastel p-5 space-y-3 rounded-xl shadow-card">
+                    <div className="border-b border-sage-pastel pb-3">
+                        <h3 className="text-base font-bold text-forest-dark">Riwayat Penawaran untuk Permintaan Ini</h3>
                         {hasActiveOffer && !closedMessage && (
-                            <p className="text-xs text-ink-soft">
+                            <p className="text-xs text-sage-muted">
                                 Mengirim penawaran baru akan menggantikan versi yang masih menunggu jawaban pelanggan.
                             </p>
                         )}
                     </div>
                     <ul className="space-y-2">
                         {offers.map((o) => (
-                            <li key={o.id} className="bg-paper border border-hairline p-3 text-xs space-y-1.5">
+                            <li key={o.id} className="bg-cream border border-sage-pastel p-3 text-xs space-y-1.5 rounded-2xl">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                    <span className="font-bold text-ink">Versi {o.versionNo}</span>
+                                    <span className="font-bold text-forest-dark">Versi {o.versionNo}</span>
                                     <span className="flex items-center gap-3">
-                                        <span className="font-semibold text-ink tabular-nums">{formatRupiah(o.total)}</span>
-                                        <span className={`font-bold ${OFFER_STATUS_CLASS[o.status] || 'text-ink-soft'}`}>
+                                        <span className="font-semibold text-forest-dark tabular-nums">{formatRupiah(o.total)}</span>
+                                        <span className={`font-bold ${OFFER_STATUS_CLASS[o.status] || 'text-sage-muted'}`}>
                                             {offerStatusLabel(o.status)}
                                         </span>
                                     </span>
                                 </div>
-                                <p className="text-ink-soft">
+                                <p className="text-sage-muted">
                                     Jadwal: {formatDateTimeWib(o.plannedStartAt)} s.d. {formatDateTimeWib(o.plannedEndAt)}
                                 </p>
                                 {o.status === 'sent' && o.validUntil && (
-                                    <p className="text-ink-soft">Berlaku sampai {formatDateTimeWib(o.validUntil)}</p>
+                                    <p className="text-sage-muted">Berlaku sampai {formatDateTimeWib(o.validUntil)}</p>
                                 )}
                                 {o.items.length > 0 && (
-                                    <ul className="border-t border-hairline pt-1.5 space-y-0.5">
+                                    <ul className="border-t border-sage-pastel pt-1.5 space-y-0.5">
                                         {o.items.map((it) => (
                                             <li key={it.id} className="flex items-start justify-between gap-3">
-                                                <span className="text-ink min-w-0 break-words">
+                                                <span className="text-forest-dark min-w-0 break-words">
                                                     {it.label}
-                                                    <span className="text-ink-soft tabular-nums"> ({it.quantity} × {formatRupiah(it.unit_price)})</span>
+                                                    <span className="text-sage-muted tabular-nums"> ({it.quantity} × {formatRupiah(it.unit_price)})</span>
                                                 </span>
-                                                <span className="text-ink tabular-nums shrink-0">{formatRupiah(it.subtotal)}</span>
+                                                <span className="text-forest-dark tabular-nums shrink-0">{formatRupiah(it.subtotal)}</span>
                                             </li>
                                         ))}
                                     </ul>
@@ -306,8 +306,8 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
             )}
 
             {closedMessage ? (
-                <div className="bg-surface border border-hairline p-5 space-y-4">
-                    <p className="flex items-start gap-2 text-sm text-ink">
+                <div className="bg-white border border-sage-pastel p-5 space-y-4 rounded-xl shadow-card">
+                    <p className="flex items-start gap-2 text-sm text-forest-dark">
                         <AlertCircleIcon className="w-4 h-4 text-rust-red shrink-0 mt-0.5" />
                         <span>{closedMessage}</span>
                     </p>
@@ -324,10 +324,10 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                 </div>
             ) : (
             <form onSubmit={handleFormSubmit} className="space-y-6">
-                <div className="bg-surface border border-hairline p-6 space-y-5">
-                    <div className="border-b border-hairline pb-3">
-                        <h3 className="text-base font-bold text-ink">1. Penjadwalan Kerja & Masa Berlaku</h3>
-                        <p className="text-xs text-ink-soft">
+                <div className="bg-white border border-sage-pastel p-6 space-y-5 rounded-xl shadow-card">
+                    <div className="border-b border-sage-pastel pb-3">
+                        <h3 className="text-base font-bold text-forest-dark">1. Penjadwalan Kerja & Masa Berlaku</h3>
+                        <p className="text-xs text-sage-muted">
                             Jadwal harus di waktu yang akan datang, tidak jatuh pada tanggal libur yang Anda blokir, dan tidak bentrok dengan pesanan Anda yang masih berjalan. Penawaran yang melanggar akan ditolak sistem.
                         </p>
                     </div>
@@ -364,14 +364,14 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                     </div>
 
                     {scheduleError && (
-                        <div id="jadwal-error" role="alert" className="flex items-start gap-2 p-3 bg-rust-red/10 border border-rust-red/30 text-sm text-ink">
+                        <div id="jadwal-error" role="alert" className="flex items-start gap-2 p-3 bg-rust-red/10 border border-rust-red/30 text-sm text-forest-dark rounded-2xl">
                             <AlertCircleIcon className="w-4 h-4 text-rust-red shrink-0 mt-0.5" />
                             <div className="space-y-1">
                                 <p>{scheduleError}</p>
                                 <button
                                     type="button"
                                     onClick={() => handleNav('/mitra/jadwal')}
-                                    className="text-xs font-bold text-brick hover:underline"
+                                    className="text-xs font-bold text-forest hover:underline"
                                 >
                                     Lihat jadwal dan tanggal libur saya
                                 </button>
@@ -393,11 +393,11 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                     </div>
                 </div>
 
-                <div className="bg-surface border border-hairline p-6 space-y-5">
-                    <div className="flex items-center justify-between border-b border-hairline pb-3">
+                <div className="bg-white border border-sage-pastel p-6 space-y-5 rounded-xl shadow-card">
+                    <div className="flex items-center justify-between border-b border-sage-pastel pb-3">
                         <div>
-                            <h3 className="text-base font-bold text-ink">2. Rincian Biaya (Format Buku Kas / Nota)</h3>
-                            <p className="text-xs text-ink-soft">Tuliskan pos biaya jasa, ongkos kunjungan teknisi, dan estimasi suku cadang secara terpisah.</p>
+                            <h3 className="text-base font-bold text-forest-dark">2. Rincian Biaya (Format Buku Kas / Nota)</h3>
+                            <p className="text-xs text-sage-muted">Tuliskan pos biaya jasa, ongkos kunjungan teknisi, dan estimasi suku cadang secara terpisah.</p>
                         </div>
                         <Button 
                             type="button"
@@ -412,9 +412,9 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
 
                     <div className="space-y-3">
                         {items.map((item, index) => (
-                            <div key={index} className="grid grid-cols-12 gap-2 sm:gap-3 items-end bg-paper p-3 border border-hairline">
+                            <div key={index} className="grid grid-cols-12 gap-2 sm:gap-3 items-end bg-cream p-3 border border-sage-pastel rounded-2xl">
                                 <div className="col-span-12 sm:col-span-6">
-                                    <label className="block text-[11px] font-bold text-ink-soft uppercase tracking-wider mb-1">
+                                    <label className="block text-[11px] font-bold text-sage-muted uppercase tracking-wider mb-1">
                                         Deskripsi Layanan / Bahan #{index + 1}
                                     </label>
                                     <input
@@ -422,12 +422,12 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                                         value={item.name}
                                         onChange={(e) => handleItemChange(index, 'name', e.target.value)}
                                         placeholder="Contoh: Jasa Cuci Unit AC Indoor & Outdoor"
-                                        className="w-full text-xs sm:text-sm px-2.5 py-1.5 bg-surface border border-hairline focus:outline-none focus:ring-1 focus:ring-brick"
+                                        className="w-full text-xs sm:text-sm px-2.5 py-1.5 bg-white border border-sage-pastel focus:outline-none focus:ring-1 focus:ring-forest rounded-xl shadow-card"
                                         required
                                     />
                                 </div>
                                 <div className="col-span-5 sm:col-span-3">
-                                    <label className="block text-[11px] font-bold text-ink-soft uppercase tracking-wider mb-1">
+                                    <label className="block text-[11px] font-bold text-sage-muted uppercase tracking-wider mb-1">
                                         Tarif Satuan (Rp)
                                     </label>
                                     <input
@@ -436,12 +436,12 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                                         step="1000"
                                         value={item.price}
                                         onChange={(e) => handleItemChange(index, 'price', e.target.value)}
-                                        className="w-full text-xs sm:text-sm px-2.5 py-1.5 bg-surface border border-hairline focus:outline-none focus:ring-1 focus:ring-brick tabular-nums"
+                                        className="w-full text-xs sm:text-sm px-2.5 py-1.5 bg-white border border-sage-pastel focus:outline-none focus:ring-1 focus:ring-forest tabular-nums rounded-xl shadow-card"
                                         required
                                     />
                                 </div>
                                 <div className="col-span-4 sm:col-span-2">
-                                    <label className="block text-[11px] font-bold text-ink-soft uppercase tracking-wider mb-1">
+                                    <label className="block text-[11px] font-bold text-sage-muted uppercase tracking-wider mb-1">
                                         Jumlah
                                     </label>
                                     <input
@@ -449,7 +449,7 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                                         min="1"
                                         value={item.qty}
                                         onChange={(e) => handleItemChange(index, 'qty', e.target.value)}
-                                        className="w-full text-xs sm:text-sm px-2.5 py-1.5 bg-surface border border-hairline focus:outline-none focus:ring-1 focus:ring-brick tabular-nums"
+                                        className="w-full text-xs sm:text-sm px-2.5 py-1.5 bg-white border border-sage-pastel focus:outline-none focus:ring-1 focus:ring-forest tabular-nums rounded-xl shadow-card"
                                         required
                                     />
                                 </div>
@@ -457,7 +457,7 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                                     <button
                                         type="button"
                                         onClick={() => handleRemoveItem(index)}
-                                        className="p-2 text-ink-soft hover:text-rust-red transition-colors"
+                                        className="p-2 text-sage-muted hover:text-rust-red transition-colors"
                                         title="Hapus Baris"
                                     >
                                         <TrashIcon className="w-4 h-4" />
@@ -467,21 +467,21 @@ export const ProviderOfferBuilderPage = ({ inquiryId, onNavigate }) => {
                         ))}
                     </div>
 
-                    <div className="border-t border-hairline pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-paper p-4 border">
+                    <div className="border-t border-sage-pastel pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-cream p-4 border rounded-2xl">
                         <div>
-                            <p className="text-xs text-ink-soft">Total Rencana SPK yang Ditagihkan ke Pelanggan:</p>
-                            <p className="text-[11px] text-ink-soft mt-0.5">Bila di lokasi ada biaya tak terduga, ajukan lewat "Perubahan Biaya" di halaman pesanan.</p>
+                            <p className="text-xs text-sage-muted">Total Rencana SPK yang Ditagihkan ke Pelanggan:</p>
+                            <p className="text-[11px] text-sage-muted mt-0.5">Bila di lokasi ada biaya tak terduga, ajukan lewat "Perubahan Biaya" di halaman pesanan.</p>
                         </div>
-                        <p className="text-2xl font-bold text-brick tabular-nums">
+                        <p className="text-2xl font-bold text-forest tabular-nums">
                             {formatRupiah(totalAmount)}
                         </p>
                     </div>
                 </div>
 
-                <div className="bg-surface border border-hairline p-6 space-y-4">
-                    <div className="border-b border-hairline pb-3">
-                        <h3 className="text-base font-bold text-ink">3. Lingkup Pekerjaan & Garansi</h3>
-                        <p className="text-xs text-ink-soft">Tuliskan apa saja yang dikerjakan, batasan garansi, dan persiapan yang perlu disediakan pelanggan.</p>
+                <div className="bg-white border border-sage-pastel p-6 space-y-4 rounded-xl shadow-card">
+                    <div className="border-b border-sage-pastel pb-3">
+                        <h3 className="text-base font-bold text-forest-dark">3. Lingkup Pekerjaan & Garansi</h3>
+                        <p className="text-xs text-sage-muted">Tuliskan apa saja yang dikerjakan, batasan garansi, dan persiapan yang perlu disediakan pelanggan.</p>
                     </div>
 
                     <Textarea 

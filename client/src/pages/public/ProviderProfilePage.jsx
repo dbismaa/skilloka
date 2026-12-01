@@ -17,7 +17,7 @@ const BADGE_TYPES = {
 
 const Section = ({ title, children }) => (
   <section className="flex flex-col gap-3">
-    <h2 className="text-base font-bold text-ink uppercase tracking-wider pb-1 border-b border-hairline">{title}</h2>
+    <h2 className="text-base font-semibold text-forest-dark pb-2 border-b border-hairline">{title}</h2>
     {children}
   </section>
 );
@@ -45,9 +45,9 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
   if (loading) {
     return (
       <div className="w-full flex flex-col gap-6 animate-pulse">
-        <div className="w-32 h-6 bg-hairline rounded" />
-        <div className="w-full h-32 bg-hairline rounded-md" />
-        <div className="w-full h-64 bg-hairline rounded-md" />
+        <div className="w-32 h-6 bg-sage-pastel rounded" />
+        <div className="w-full h-32 bg-sage-pastel rounded-md" />
+        <div className="w-full h-64 bg-sage-pastel rounded-md" />
       </div>
     );
   }
@@ -55,10 +55,10 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
   if (error || !provider) {
     return (
       <div className="max-w-md mx-auto text-center py-16 flex flex-col items-center gap-4">
-        <div className="w-12 h-12 rounded-full bg-paper flex items-center justify-center text-ink-soft border border-hairline">
+        <div className="w-12 h-12 rounded-full bg-cream flex items-center justify-center text-sage-muted border border-sage-pastel">
           <InfoIcon className="w-6 h-6" />
         </div>
-        <h1 className="text-lg font-bold text-ink">{error || 'Penyedia tidak ditemukan'}</h1>
+        <h1 className="text-lg font-bold text-forest-dark">{error || 'Penyedia tidak ditemukan'}</h1>
         <Button variant="secondary" onClick={() => onNavigate && onNavigate('/jasa')}>
           Kembali ke Pencarian
         </Button>
@@ -80,42 +80,42 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
       <button
         type="button"
         onClick={() => (window.history.length > 1 ? window.history.back() : onNavigate && onNavigate('/jasa'))}
-        className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
+        className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-sage-muted hover:text-forest-dark transition-colors"
       >
         <ArrowLeftIcon className="w-4 h-4" />
         <span>Kembali</span>
       </button>
 
       {isDraft && (
-        <div className="p-3 bg-turmeric/10 border border-turmeric/30 rounded-md text-xs text-ink flex items-start gap-2" role="status">
+        <div className="p-3 bg-turmeric/10 border border-turmeric/30 rounded-md text-xs text-forest-dark flex items-start gap-2" role="status">
           <InfoIcon className="w-4 h-4 text-turmeric shrink-0 mt-0.5" />
           <span>Pratinjau: profil ini belum disetujui admin sehingga belum terlihat oleh publik.</span>
         </div>
       )}
 
-      <header className="p-5 bg-surface border border-hairline rounded-md flex flex-col sm:flex-row gap-4 sm:items-center">
+      <header className="p-5 card-surface flex flex-col sm:flex-row gap-4 sm:items-center">
         {provider.photo_url ? (
-          <img src={provider.photo_url} alt="" className="w-20 h-20 rounded-full object-cover border border-hairline shrink-0" />
+          <img src={provider.photo_url} alt="" className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-hairline shrink-0" />
         ) : (
-          <div className="w-20 h-20 rounded-full bg-paper border border-border flex items-center justify-center font-bold text-2xl text-ink shrink-0">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-cream border border-hairline-strong flex items-center justify-center font-semibold text-2xl text-forest-dark shrink-0">
             {provider.display_name.charAt(0).toUpperCase()}
           </div>
         )}
         <div className="flex flex-col gap-2 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">{provider.display_name}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-forest-dark tracking-[-0.02em]">{provider.display_name}</h1>
             <span
-              className={`px-2 py-0.5 rounded text-xs font-semibold border ${
-                provider.is_available ? 'bg-leaf/10 text-leaf border-leaf/30' : 'bg-paper text-ink-soft border-hairline'
+              className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                provider.is_available ? 'bg-leaf/10 text-leaf border-leaf/25' : 'bg-cream text-sage-muted border-hairline'
               }`}
             >
               {provider.is_available ? 'Menerima pesanan' : 'Sedang tidak menerima pesanan'}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sage-muted">
             {provider.base_area_name && (
               <span className="inline-flex items-center gap-1">
-                <MapPinIcon className="w-3.5 h-3.5 text-brick" />
+                <MapPinIcon className="w-3.5 h-3.5 text-forest" />
                 {provider.base_area_name}
               </span>
             )}
@@ -123,7 +123,7 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
               <StarIcon className="w-3.5 h-3.5 text-amber-500" filled />
               {hasReviews ? (
                 <span>
-                  <b className="text-ink tabular-nums">{Number(provider.rating).toFixed(1)}</b> dari {provider.reviews_count} ulasan
+                  <b className="text-forest-dark tabular-nums">{Number(provider.rating).toFixed(1)}</b> dari {provider.reviews_count} ulasan
                 </span>
               ) : (
                 'Belum ada ulasan'
@@ -150,13 +150,13 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
 
       {provider.bio && (
         <Section title="Tentang Penyedia">
-          <p className="text-sm text-ink leading-relaxed whitespace-pre-line">{provider.bio}</p>
+          <p className="text-sm text-forest-dark leading-relaxed whitespace-pre-line">{provider.bio}</p>
         </Section>
       )}
 
       <Section title={`Layanan (${provider.services.length})`}>
         {provider.services.length === 0 ? (
-          <p className="p-5 bg-surface border border-hairline rounded-md text-sm text-ink-soft text-center">Belum ada layanan yang tayang.</p>
+          <p className="p-5 card-surface text-sm text-sage-muted text-center">Belum ada layanan yang tayang.</p>
         ) : (
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {provider.services.map((s) => (
@@ -164,14 +164,14 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate && onNavigate(`/jasa/${s.id}`)}
-                  className="group w-full h-full text-left bg-surface border border-hairline rounded-md overflow-hidden hover:border-border transition-colors flex flex-col"
+                  className="group w-full h-full text-left card-interactive overflow-hidden flex flex-col"
                 >
-                  <img src={s.image_url} alt="" loading="lazy" className="w-full aspect-[16/10] object-cover bg-paper" />
-                  <div className="p-3 flex flex-col gap-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-brick">{s.category_name}</span>
-                    <span className="text-sm font-bold text-ink group-hover:text-brick leading-snug line-clamp-2">{s.title}</span>
-                    <span className="text-xs text-ink-soft">{serviceModeLabels[s.service_mode] || s.service_mode}</span>
-                    <span className="text-sm font-bold text-ink tabular-nums mt-1">Mulai {formatRupiah(s.base_price)}</span>
+                  <img src={s.image_url} alt="" loading="lazy" className="w-full aspect-[16/10] object-cover bg-cream" />
+                  <div className="p-4 flex flex-col gap-1 flex-1">
+                    <span className="text-xs font-medium text-forest">{s.category_name}</span>
+                    <span className="text-sm font-semibold text-forest-dark group-hover:text-forest leading-snug line-clamp-2">{s.title}</span>
+                    <span className="text-xs text-sage-muted">{serviceModeLabels[s.service_mode] || s.service_mode}</span>
+                    <span className="text-sm font-bold text-forest-dark tabular-nums mt-auto pt-2">Mulai {formatRupiah(s.base_price)}</span>
                   </div>
                 </button>
               </li>
@@ -182,18 +182,18 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
 
       {provider.portfolios.length > 0 && (
         <Section title={`Portofolio Karya (${provider.portfolios.length})`}>
-          <ul className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <ul className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
             {provider.portfolios.map((p) => (
               <li key={p.id}>
                 <button
                   type="button"
                   onClick={() => setPreview(p)}
-                  className="group w-full text-left bg-surface border border-hairline rounded-md overflow-hidden hover:border-border transition-colors"
+                  className="group w-full h-full text-left card-interactive overflow-hidden flex flex-col"
                 >
-                  <img src={p.image_url} alt={p.title} loading="lazy" className="w-full aspect-[4/3] object-cover bg-paper" />
-                  <div className="p-2.5 flex flex-col gap-0.5">
-                    <span className="text-xs font-bold text-ink line-clamp-1">{p.title}</span>
-                    {p.service_title && <span className="text-[11px] text-ink-soft line-clamp-1">{p.service_title}</span>}
+                  <img src={p.image_url} alt={p.title} loading="lazy" className="w-full aspect-[4/3] object-cover bg-cream" />
+                  <div className="p-3 flex flex-col gap-0.5">
+                    <span className="text-xs font-semibold text-forest-dark line-clamp-1">{p.title}</span>
+                    {p.service_title && <span className="text-[11px] text-sage-muted line-clamp-1">{p.service_title}</span>}
                   </div>
                 </button>
               </li>
@@ -228,23 +228,23 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
 
           <Section title={`Ulasan Pelanggan (${provider.reviews.length})`}>
             {provider.reviews.length === 0 ? (
-              <p className="p-5 bg-surface border border-hairline rounded-md text-sm text-ink-soft text-center">
+              <p className="p-5 card-surface text-sm text-sage-muted text-center">
                 Belum ada ulasan. Ulasan hanya bisa ditulis pelanggan setelah pesanannya selesai.
               </p>
             ) : (
               <ul className="flex flex-col gap-3">
                 {provider.reviews.map((rev) => (
-                  <li key={rev.id} className="p-3.5 bg-surface border border-hairline rounded-md flex flex-col gap-1.5">
+                  <li key={rev.id} className="p-4 card-surface flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-ink">{rev.buyer_name}</span>
-                      <span className="text-ink-soft">{rev.created_at}</span>
+                      <span className="font-semibold text-forest-dark">{rev.buyer_name}</span>
+                      <span className="text-sage-muted tabular-nums">{rev.created_at}</span>
                     </div>
                     <div className="flex items-center gap-0.5" aria-label={`Nilai ${rev.rating} dari 5`}>
                       {[1, 2, 3, 4, 5].map((n) => (
-                        <StarIcon key={n} className={`w-3.5 h-3.5 ${n <= rev.rating ? 'text-amber-500' : 'text-hairline'}`} filled={n <= rev.rating} />
+                        <StarIcon key={n} className={`w-3.5 h-3.5 ${n <= rev.rating ? 'text-amber-500' : 'text-sage-pastel'}`} filled={n <= rev.rating} />
                       ))}
                     </div>
-                    {rev.comment && <p className="text-sm text-ink-soft leading-relaxed">{rev.comment}</p>}
+                    {rev.comment && <p className="text-sm text-sage-muted leading-relaxed">{rev.comment}</p>}
                   </li>
                 ))}
               </ul>
@@ -253,27 +253,27 @@ export const ProviderProfilePage = ({ providerId, onNavigate }) => {
         </div>
 
         <aside className="flex flex-col gap-3">
-          <h2 className="text-base font-bold text-ink uppercase tracking-wider pb-1 border-b border-hairline flex items-center gap-2">
-            <ClockIcon className="w-4 h-4 text-brick" />
+          <h2 className="text-base font-semibold text-forest-dark pb-2 border-b border-hairline flex items-center gap-2">
+            <ClockIcon className="w-4 h-4 text-forest" />
             Jam Operasional
           </h2>
           {provider.schedules.length === 0 ? (
-            <p className="p-4 bg-surface border border-hairline rounded-md text-xs text-ink-soft">
+            <p className="p-4 card-surface text-xs text-sage-muted">
               Penyedia belum menetapkan jam buka tetap. Waktu pengerjaan disepakati lewat penawaran.
             </p>
           ) : (
-            <dl className="bg-surface border border-hairline rounded-md divide-y divide-hairline text-sm">
+            <dl className="card-surface divide-y divide-hairline text-sm">
               {scheduleByDay.map(({ day, windows }) => (
                 <div key={day} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                  <dt className="text-ink font-medium">{DAY_NAMES[day]}</dt>
-                  <dd className={`tabular-nums ${windows.length ? 'text-ink' : 'text-ink-soft'}`}>
+                  <dt className="text-forest-dark font-medium">{DAY_NAMES[day]}</dt>
+                  <dd className={`tabular-nums ${windows.length ? 'text-forest-dark' : 'text-sage-muted'}`}>
                     {windows.length ? windows.map((w) => `${w.start_time}–${w.end_time}`).join(', ') : 'Tutup'}
                   </dd>
                 </div>
               ))}
             </dl>
           )}
-          <p className="text-[11px] text-ink-soft">Waktu dalam WIB.</p>
+          <p className="text-[11px] text-sage-muted">Waktu dalam WIB.</p>
         </aside>
       </div>
 

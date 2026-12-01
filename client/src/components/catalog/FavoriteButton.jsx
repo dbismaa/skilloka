@@ -47,8 +47,8 @@ export const FavoriteButton = ({ serviceId, initial = false, onChange, variant =
         type="button"
         onClick={toggle}
         aria-pressed={saved}
-        className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-md border text-sm font-semibold transition-colors ${
-          saved ? 'bg-brick/10 border-brick text-brick' : 'bg-surface border-border text-ink hover:border-brick hover:text-brick'
+        className={`btn-tactile inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-lg border text-sm font-medium ${
+          saved ? 'bg-forest/10 border-forest text-forest' : 'bg-white border-hairline-strong text-forest-dark hover:border-forest hover:text-forest'
         } ${className}`}
       >
         <HeartIcon className="w-4 h-4" filled={saved} />
@@ -64,11 +64,11 @@ export const FavoriteButton = ({ serviceId, initial = false, onChange, variant =
       aria-pressed={saved}
       aria-label={label}
       title={label}
-      className={`w-10 h-10 rounded-full flex items-center justify-center bg-surface/95 border border-hairline shadow-sm transition-colors ${
-        saved ? 'text-brick' : 'text-ink-soft hover:text-brick'
+      className={`btn-tactile w-9 h-9 rounded-full flex items-center justify-center bg-white/95 border border-hairline shadow-xs ${
+        saved ? 'text-forest' : 'text-sage-muted hover:text-forest'
       } ${className}`}
     >
-      <HeartIcon className="w-5 h-5" filled={saved} />
+      <HeartIcon className="w-4 h-4" filled={saved} />
     </button>
   );
 };

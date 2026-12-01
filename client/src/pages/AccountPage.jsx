@@ -72,10 +72,10 @@ const describeDevice = (userAgent) => {
 };
 
 const Section = ({ title, description, children }) => (
-  <section className="bg-surface border border-hairline p-5 sm:p-6 space-y-5">
+  <section className="card-surface p-5 space-y-5">
     <div className="border-b border-hairline pb-3 space-y-0.5">
-      <h2 className="text-base font-bold text-ink">{title}</h2>
-      {description && <p className="text-xs text-ink-soft leading-relaxed">{description}</p>}
+      <h2 className="text-base font-semibold text-forest-dark">{title}</h2>
+      {description && <p className="text-xs text-sage-muted leading-relaxed">{description}</p>}
     </div>
     {children}
   </section>
@@ -161,11 +161,11 @@ const ProfileSection = ({ user, refreshUser }) => {
           <img
             src={user.photo_path}
             alt={`Foto profil ${user.full_name}`}
-            className="w-20 h-20 rounded-full object-cover border border-hairline shrink-0"
+            className="w-20 h-20 rounded-full object-cover border border-sage-pastel shrink-0"
           />
         ) : (
           <div
-            className="w-20 h-20 rounded-full bg-paper border border-hairline flex items-center justify-center text-2xl font-bold text-brick shrink-0"
+            className="w-20 h-20 rounded-full bg-cream border border-sage-pastel flex items-center justify-center text-2xl font-bold text-forest shrink-0"
             aria-hidden="true"
           >
             {initialsOf(user.full_name)}
@@ -194,7 +194,7 @@ const ProfileSection = ({ user, refreshUser }) => {
               </Button>
             )}
           </div>
-          <p className="text-xs text-ink-soft">JPEG, PNG, atau WEBP. Ukuran maksimal 5 MB.</p>
+          <p className="text-xs text-sage-muted">JPEG, PNG, atau WEBP. Ukuran maksimal 5 MB.</p>
           <input
             ref={fileInputRef}
             type="file"
@@ -290,14 +290,14 @@ const PhoneSection = ({ user, refreshUser }) => {
     <Section title="Nomor HP" description="Nomor ini dipakai untuk masuk ke akun dan dihubungi terkait pesanan.">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1.5 min-w-0">
-          <p className="text-lg font-bold text-ink tabular-nums break-all">{user.phone || 'Belum ada nomor'}</p>
+          <p className="text-lg font-bold text-forest-dark tabular-nums break-all">{user.phone || 'Belum ada nomor'}</p>
           {user.phone_verified ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-leaf bg-leaf/10 border border-leaf/20">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-leaf bg-leaf/10 border border-leaf/20 rounded-2xl">
               <CheckCircleIcon className="w-3.5 h-3.5" />
               Terverifikasi
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-turmeric bg-turmeric/10 border border-turmeric/30">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-turmeric bg-turmeric/10 border border-turmeric/30 rounded-2xl">
               <AlertCircleIcon className="w-3.5 h-3.5" />
               Belum terverifikasi
             </span>
@@ -311,8 +311,8 @@ const PhoneSection = ({ user, refreshUser }) => {
       </div>
 
       {open && (
-        <form onSubmit={handleSubmit} className="space-y-4 border-t border-hairline pt-4" noValidate>
-          <div className="p-3 bg-paper border border-turmeric/40 flex items-start gap-2 text-xs text-ink leading-relaxed">
+        <form onSubmit={handleSubmit} className="space-y-4 border-t border-sage-pastel pt-4" noValidate>
+          <div className="p-3 bg-cream border border-turmeric/40 flex items-start gap-2 text-xs text-forest-dark leading-relaxed rounded-2xl">
             <AlertCircleIcon className="w-4 h-4 text-turmeric shrink-0 mt-0.5" />
             <p>
               Setelah nomor diganti, tanda <strong>terverifikasi</strong> pada akun Anda dicabut karena nomor baru belum
@@ -500,30 +500,30 @@ const SessionsSection = ({ reloadKey }) => {
     >
       {loading ? (
         <div className="space-y-3 animate-pulse" aria-busy="true">
-          <div className="h-14 bg-hairline/60 rounded-md" />
-          <div className="h-14 bg-hairline/40 rounded-md" />
+          <div className="h-14 bg-sage-pastel/60 rounded-md" />
+          <div className="h-14 bg-sage-pastel/40 rounded-md" />
         </div>
       ) : loadError ? (
         <ErrorState title="Daftar sesi gagal dimuat" message={loadError} onRetry={load} />
       ) : (
         <>
-          <ul className="divide-y divide-hairline">
+          <ul className="divide-y divide-sage-pastel">
             {sessions.map((session) => (
               <li key={session.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-ink">{describeDevice(session.user_agent)}</span>
+                    <span className="text-sm font-bold text-forest-dark">{describeDevice(session.user_agent)}</span>
                     {session.is_current && (
-                      <span className="px-2 py-0.5 text-xs font-medium text-leaf bg-leaf/10 border border-leaf/20">
+                      <span className="px-2 py-0.5 text-xs font-medium text-leaf bg-leaf/10 border border-leaf/20 rounded-2xl">
                         Perangkat ini
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-ink-soft break-words">
+                  <p className="text-xs text-sage-muted break-words">
                     Masuk {formatDateTime(session.created_at)}
                     {session.ip_address ? ` dari IP ${session.ip_address}` : ''}
                   </p>
-                  <p className="text-xs text-ink-soft">Berakhir otomatis {formatDateTime(session.expires_at)}</p>
+                  <p className="text-xs text-sage-muted">Berakhir otomatis {formatDateTime(session.expires_at)}</p>
                 </div>
                 {!session.is_current && (
                   <Button
@@ -542,7 +542,7 @@ const SessionsSection = ({ reloadKey }) => {
           </ul>
 
           {others.length > 0 ? (
-            <div className="flex justify-end border-t border-hairline pt-4">
+            <div className="flex justify-end border-t border-sage-pastel pt-4">
               <Button
                 variant="secondary"
                 size="md"
@@ -554,7 +554,7 @@ const SessionsSection = ({ reloadKey }) => {
               </Button>
             </div>
           ) : (
-            <p className="text-xs text-ink-soft">Akun Anda hanya sedang dipakai di perangkat ini.</p>
+            <p className="text-xs text-sage-muted">Akun Anda hanya sedang dipakai di perangkat ini.</p>
           )}
         </>
       )}
@@ -634,9 +634,9 @@ const BecomeProviderForm = ({ refreshUser, onNavigate, onCancel }) => {
 
   if (loading) {
     return (
-      <div className="space-y-3 animate-pulse border-t border-hairline pt-4" aria-busy="true">
-        <div className="h-11 bg-hairline/60 rounded-md" />
-        <div className="h-11 bg-hairline/40 rounded-md" />
+      <div className="space-y-3 animate-pulse border-t border-sage-pastel pt-4" aria-busy="true">
+        <div className="h-11 bg-sage-pastel/60 rounded-md" />
+        <div className="h-11 bg-sage-pastel/40 rounded-md" />
       </div>
     );
   }
@@ -652,7 +652,7 @@ const BecomeProviderForm = ({ refreshUser, onNavigate, onCancel }) => {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 border-t border-hairline pt-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-4 border-t border-sage-pastel pt-4" noValidate>
       <Input
         id="become-provider-name"
         label="Nama usaha"
@@ -690,7 +690,7 @@ const BecomeProviderForm = ({ refreshUser, onNavigate, onCancel }) => {
           required
         />
       </div>
-      <p className="text-xs text-ink-soft leading-relaxed">
+      <p className="text-xs text-sage-muted leading-relaxed">
         Profil mitra dibuat sebagai draf. Layanan Anda baru tampil di katalog setelah profil dilengkapi dan disetujui admin.
         Akun Anda tetap bisa dipakai untuk memesan jasa.
       </p>
@@ -718,16 +718,16 @@ const RolesSection = ({ user, refreshUser, onNavigate }) => {
         {roles.map((role) => {
           const label = ROLE_LABELS[role] || { name: role, description: '' };
           return (
-            <li key={role} className="p-3 bg-paper border border-hairline">
-              <p className="text-sm font-bold text-ink">{label.name}</p>
-              {label.description && <p className="text-xs text-ink-soft mt-0.5">{label.description}</p>}
+            <li key={role} className="p-3 bg-cream border border-sage-pastel rounded-2xl">
+              <p className="text-sm font-bold text-forest-dark">{label.name}</p>
+              {label.description && <p className="text-xs text-sage-muted mt-0.5">{label.description}</p>}
             </li>
           );
         })}
       </ul>
 
       {isProvider && (
-        <div className="flex flex-col sm:flex-row gap-2 border-t border-hairline pt-4">
+        <div className="flex flex-col sm:flex-row gap-2 border-t border-sage-pastel pt-4">
           <Button variant="primary" size="md" onClick={() => onNavigate('/mitra/profil')}>
             Profil Kios dan Verifikasi
           </Button>
@@ -738,9 +738,9 @@ const RolesSection = ({ user, refreshUser, onNavigate }) => {
       )}
 
       {canBecomeProvider && !formOpen && (
-        <div className="border-t border-hairline pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2 text-xs text-ink-soft leading-relaxed">
-            <InfoIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
+        <div className="border-t border-sage-pastel pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2 text-xs text-sage-muted leading-relaxed">
+            <InfoIcon className="w-4 h-4 text-forest shrink-0 mt-0.5" />
             <p>Punya keahlian atau usaha jasa? Daftarkan akun ini sebagai mitra untuk menerima pesanan dari pelanggan.</p>
           </div>
           <Button variant="primary" size="md" onClick={() => setFormOpen(true)} className="shrink-0">
@@ -771,19 +771,19 @@ export const AccountPage = ({ onNavigate }) => {
   if (authLoading) {
     return (
       <div className="max-w-3xl mx-auto w-full flex flex-col gap-6 animate-pulse" aria-busy="true">
-        <div className="h-8 w-48 bg-hairline rounded" />
-        <div className="h-56 bg-surface border border-hairline" />
-        <div className="h-32 bg-surface border border-hairline" />
-        <div className="h-56 bg-surface border border-hairline" />
+        <div className="h-8 w-48 bg-sage-pastel rounded" />
+        <div className="h-56 bg-white border border-sage-pastel" />
+        <div className="h-32 bg-white border border-sage-pastel" />
+        <div className="h-56 bg-white border border-sage-pastel" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="max-w-md mx-auto w-full bg-surface border border-hairline p-6 text-center space-y-4">
-        <h1 className="text-xl font-bold text-ink">Masuk untuk membuka pengaturan akun</h1>
-        <p className="text-sm text-ink-soft">Pengaturan akun hanya bisa dibuka setelah Anda masuk.</p>
+      <div className="max-w-md mx-auto w-full card-surface p-6 text-center space-y-4">
+        <h1 className="text-xl font-semibold text-forest-dark">Masuk untuk membuka pengaturan akun</h1>
+        <p className="text-sm text-sage-muted">Pengaturan akun hanya bisa dibuka setelah Anda masuk.</p>
         <Button variant="primary" size="md" onClick={() => openAuthModal('login')}>
           Masuk
         </Button>
@@ -792,10 +792,10 @@ export const AccountPage = ({ onNavigate }) => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto w-full flex flex-col gap-6">
+    <div className="max-w-3xl mx-auto w-full flex flex-col gap-6 animate-fade-in-up">
       <div className="space-y-1 border-b border-hairline pb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Pengaturan Akun</h1>
-        <p className="text-xs text-ink-soft">Kelola profil, nomor HP, kata sandi, dan perangkat yang masuk ke akun Anda.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-forest-dark">Pengaturan Akun</h1>
+        <p className="text-xs sm:text-sm text-sage-muted">Kelola profil, nomor HP, kata sandi, dan perangkat yang masuk ke akun Anda.</p>
       </div>
 
       <ProfileSection user={user} refreshUser={refreshUser} />

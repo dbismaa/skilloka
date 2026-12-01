@@ -1,68 +1,39 @@
 import React from 'react';
 import { CheckIcon, AlertCircleIcon, InfoIcon, ClockIcon, XIcon } from './Icons';
 
+const CONFIG = {
+  success: { icon: CheckIcon, badge: 'bg-sage-bar text-forest-dark', title: 'Berhasil' },
+  error: { icon: AlertCircleIcon, badge: 'bg-red-200 text-red-900', title: 'Perhatian' },
+  warning: { icon: ClockIcon, badge: 'bg-amber-200 text-amber-900', title: 'Peringatan' },
+  info: { icon: InfoIcon, badge: 'bg-white/15 text-white', title: 'Informasi' },
+};
+
 export const Toast = ({ toasts = [], onDismiss }) => {
   if (!toasts || toasts.length === 0) return null;
 
-  const getToastConfig = (type) => {
-    switch (type) {
-      case 'success':
-        return {
-          icon: CheckIcon,
-          borderClass: 'border-leaf/50',
-          badgeClass: 'bg-leaf/10 text-leaf',
-          title: 'Berhasil',
-        };
-      case 'error':
-        return {
-          icon: AlertCircleIcon,
-          borderClass: 'border-rust-red/50',
-          badgeClass: 'bg-rust-red/10 text-rust-red',
-          title: 'Perhatian',
-        };
-      case 'warning':
-        return {
-          icon: ClockIcon,
-          borderClass: 'border-turmeric/50',
-          badgeClass: 'bg-turmeric/10 text-turmeric',
-          title: 'Peringatan',
-        };
-      default:
-        return {
-          icon: InfoIcon,
-          borderClass: 'border-brick/50',
-          badgeClass: 'bg-brick/10 text-brick',
-          title: 'Informasi',
-        };
-    }
-  };
-
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none select-none">
+    <div className="fixed bottom-5 left-5 right-5 sm:right-auto z-[70] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none" aria-live="polite">
       {toasts.map((t) => {
-        const config = getToastConfig(t.type);
+        const config = CONFIG[t.type] || CONFIG.info;
         const IconComponent = config.icon;
-
         return (
           <div
             key={t.id}
-            className={`pointer-events-auto bg-surface border ${config.borderClass} rounded-md p-3.5 shadow-md flex items-start gap-3 transition-all duration-200 animate-in fade-in slide-in-from-bottom-2`}
+            role={t.type === 'error' ? 'alert' : 'status'}
+            className="pointer-events-auto bg-forest-dark text-white rounded-xl shadow-floating border border-white/10 p-3.5 flex items-start gap-3 animate-fade-in-up"
           >
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${config.badgeClass}`}>
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${config.badge}`}>
               <IconComponent className="w-4 h-4" />
             </div>
-
-            <div className="flex-1 flex flex-col gap-0.5">
-              <span className="text-xs font-bold text-ink uppercase tracking-wider">
-                {t.title || config.title}
-              </span>
-              <p className="text-xs text-ink-soft leading-relaxed">{t.message}</p>
+            <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="text-xs font-semibold text-sage-bar">{t.title || config.title}</span>
+              <p className="text-sm text-white/90 leading-relaxed break-words">{t.message}</p>
             </div>
-
             <button
               type="button"
               onClick={() => onDismiss && onDismiss(t.id)}
-              className="p-1 rounded text-ink-soft hover:text-ink transition-colors shrink-0"
+              className="p-1.5 -m-1 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+              aria-label="Tutup pemberitahuan"
             >
               <XIcon className="w-4 h-4" />
             </button>
