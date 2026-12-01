@@ -1,8 +1,9 @@
-// REST API panel administrator. Port dari AdminController.php.
+// REST API panel administrator.
 // - Semua endpoint wajib login sebagai admin; id admin diambil dari sesi (req.user.id).
-// - Bentuk JSON meniru serialisasi Eloquent (toArray + relasi eager load, snake_case, paginator Laravel).
 // - Data terenkripsi didekripsi untuk admin: users.phone, bookings.address_snapshot, disputes.description.
 import { Router } from 'express';
+import path from 'node:path';
+import { STORAGE_DIR, ensureLocalFile } from '../storage.js';
 import { query, pool } from '../db.js';
 import { safeDecrypt } from '../utils/crypto.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -11,6 +12,8 @@ import { ok, fail, wrap, idParam, HttpError } from '../utils/http.js';
 const router = Router();
 // Middleware dipasang PER ROUTE (router lain berbagi prefix /api/v1)
 const adminOnly = [requireAuth, requireRole('admin')];
+const PRIVATE_DIR = path.resolve(STORAGE_DIR, 'private');
+const VERIFICATION_DIR = path.join(PRIVATE_DIR, 'verifications');
 
 // ---------------------------------------------------------------------
 // Helper serialisasi
@@ -45,7 +48,12 @@ function userJson(u) {
 
 const bookingJson = (b) => decryptKey(ints(b), 'address_snapshot');
 const disputeJson = (d) => decryptKey(ints(d), 'description');
-const mediaJson = (m) => ({ ...ints(m), file_url: `/api/v1/bookings/${m.booking_id}/media/${m.id}` });
+const mediaJson = ({ file_private_path, ...m }) => ({ ...ints(m), file_url: `/api/v1/bookings/${m.booking_id}/media/${m.id}` });
+const disputeMediaJson = ({ file_private_path, ...m }) => ({ ...ints(m), file_url: `/api/v1/disputes/${m.dispute_id}/media/${m.id}` });
+const verificationJson = ({ evidence_private_path, ...v }) => ({
+  ...ints(v),
+  file_url: evidence_private_path ? `/api/v1/admin/verifications/${v.id}/file` : null,
+});
 
 /** Muat baris tabel berdasarkan daftar id -> Map(id string -> row). Nama tabel/kolom konstanta internal. */
 async function loadMap(table, col, ids) {
@@ -100,11 +108,13 @@ async function attachProviders(rows, rel = {}) {
       });
     }
   }
+  const verifications = rel.verifications ? await loadGroups('provider_verifications', 'provider_id', list.map((p) => p.user_id)) : null;
   return list.map((p) => ({
     ...p,
     ...(users && { user: pick(users, p.user_id) }),
     ...(areas && { base_area: pick(areas, p.base_area_id) }),
     ...(serviceAreas && { service_areas: serviceAreas.get(String(p.user_id)) ?? [] }),
+    ...(verifications && { verifications: (verifications.get(String(p.user_id)) ?? []).map(verificationJson) }),
   }));
 }
 
@@ -145,8 +155,10 @@ async function attachDisputes(rows, { bookingMedia = false } = {}) {
     loadUsers(list.flatMap((d) => [d.opened_by, d.admin_id])),
   ]);
   const byId = new Map(bookings.map((b) => [String(b.id), b]));
+  const evidence = await loadGroups('dispute_media', 'dispute_id', list.map((d) => d.id));
   return list.map((d) => ({
     ...d,
+    media: (evidence.get(String(d.id)) ?? []).map(disputeMediaJson),
     booking: pick(byId, d.booking_id),
     opener: pick(users, d.opened_by),
     admin: pick(users, d.admin_id),
@@ -247,7 +259,15 @@ async function tx(fn) {
 }
 
 const isStr = (v) => typeof v === 'string';
-const PENDING_ONBOARDING = ['submitted', 'draft', 'pending'];
+// Antrean admin hanya berisi mitra yang SUDAH mengajukan verifikasi (draf belum perlu ditinjau)
+const PENDING_ONBOARDING = ['submitted', 'pending'];
+
+const notifyUser = (client, userId, eventType, title, message, relatedType, relatedId) =>
+  client.query(
+    `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [userId, eventType, title, message, relatedType, relatedId]
+  );
 
 // ---------------------------------------------------------------------
 // Endpoint
@@ -262,10 +282,11 @@ router.get('/admin/dashboard', ...adminOnly, wrap(async (req, res) => {
               (SELECT COUNT(*)::int FROM services) AS total_services,
               (SELECT COUNT(*)::int FROM bookings) AS total_bookings,
               (SELECT COUNT(*)::int FROM disputes WHERE dispute_status IN ('open','in_review')) AS active_disputes,
+              (SELECT COUNT(*)::int FROM service_reports WHERE report_status = 'open') AS open_reports,
               (SELECT COALESCE(SUM(current_amount), 0) FROM bookings WHERE booking_status = 'completed') AS total_gmv`,
       [PENDING_ONBOARDING]
     ),
-    query('SELECT * FROM provider_profiles WHERE onboarding_status = ANY($1) ORDER BY created_at DESC LIMIT 5', [PENDING_ONBOARDING]),
+    query('SELECT * FROM provider_profiles WHERE onboarding_status = ANY($1) ORDER BY submitted_at ASC NULLS LAST LIMIT 20', [PENDING_ONBOARDING]),
     query('SELECT * FROM bookings ORDER BY id DESC LIMIT 6'),
     query('SELECT * FROM admin_audit_logs ORDER BY id DESC LIMIT 8'),
     query('SELECT * FROM disputes ORDER BY id DESC LIMIT 10'),
@@ -273,7 +294,7 @@ router.get('/admin/dashboard', ...adminOnly, wrap(async (req, res) => {
 
   const m = metrics.rows[0];
   const [pendingProviders, recentBookings, auditLogs, disputeList] = await Promise.all([
-    attachProviders(pending.rows, { user: true, baseArea: true }),
+    attachProviders(pending.rows, { user: true, baseArea: true, serviceAreas: true, verifications: true }),
     attachBookings(bookings.rows, { service: true, buyer: true, provider: true, providerBaseArea: true }),
     attachAuditLogs(logs.rows),
     attachDisputes(disputes.rows),
@@ -286,6 +307,7 @@ router.get('/admin/dashboard', ...adminOnly, wrap(async (req, res) => {
       total_services: m.total_services,
       total_bookings: m.total_bookings,
       active_disputes: m.active_disputes,
+      open_reports: m.open_reports,
       total_gmv: Number(m.total_gmv),
     },
     pending_providers: pendingProviders,
@@ -300,8 +322,17 @@ router.get('/admin/providers', ...adminOnly, wrap(async (req, res) => {
   const page = await paginate(req, {
     table: 'provider_profiles', ...statusFilter(req, 'onboarding_status'), orderBy: 'created_at DESC', perPage: 15,
   });
-  const data = await attachProviders(page.rows, { user: true, baseArea: true, serviceAreas: true });
+  const data = await attachProviders(page.rows, { user: true, baseArea: true, serviceAreas: true, verifications: true });
   return ok(res, page.meta(data));
+}));
+
+// GET /admin/verifications/:id/file — dokumen verifikasi mitra (privat, hanya admin)
+router.get('/admin/verifications/:id/file', ...adminOnly, wrap(async (req, res) => {
+  const { rows } = await query('SELECT evidence_private_path FROM provider_verifications WHERE id = $1', [idParam(req)]);
+  const abs = rows[0]?.evidence_private_path ? path.resolve(PRIVATE_DIR, rows[0].evidence_private_path) : null;
+  if (!abs || !abs.startsWith(VERIFICATION_DIR + path.sep) || !(await ensureLocalFile(abs))) throw new HttpError(404, 'Berkas tidak ditemukan.');
+  res.set('Cache-Control', 'private, no-store');
+  return res.sendFile(abs);
 }));
 
 // POST /admin/providers/:id/approve — setujui onboarding mitra (id = user_id mitra)
@@ -310,12 +341,23 @@ router.post('/admin/providers/:id/approve', ...adminOnly, wrap(async (req, res) 
   const provider = await tx(async (c) => {
     const { rows: [before] } = await c.query('SELECT * FROM provider_profiles WHERE user_id = $1 FOR UPDATE', [id]);
     if (!before) throw new HttpError(404, 'Data mitra tidak ditemukan.');
+    if (before.onboarding_status === 'approved') throw new HttpError(422, 'Mitra ini sudah disetujui.');
+    if (before.onboarding_status === 'draft') throw new HttpError(422, 'Mitra belum mengajukan verifikasi.');
     const { rows: [after] } = await c.query(
       `UPDATE provider_profiles
-          SET onboarding_status = 'approved', is_available = TRUE, approved_at = NOW(), approved_by = $2, updated_at = NOW()
+          SET onboarding_status = 'approved', is_available = TRUE, approved_at = NOW(), approved_by = $2,
+              rejection_reason = NULL, updated_at = NOW()
         WHERE user_id = $1 RETURNING *`,
       [id, req.user.id]
     );
+    // Dokumen yang diajukan ikut dinyatakan lolos pemeriksaan
+    await c.query(
+      `UPDATE provider_verifications SET verification_status = 'approved', reviewed_at = NOW(), reviewed_by = $2
+        WHERE provider_id = $1 AND verification_status = 'pending'`,
+      [id, req.user.id]
+    );
+    await notifyUser(c, id, 'provider.approved', 'Profil Mitra Disetujui',
+      'Selamat! Profil Anda lolos verifikasi. Layanan yang Anda terbitkan kini tampil di katalog.', 'provider_profile', id);
     await writeAudit(c, req, {
       action: 'approve_provider_onboarding', entityType: 'provider_profile', entityId: id,
       before: ints(before), after: ints(after),
@@ -338,10 +380,17 @@ router.post('/admin/providers/:id/reject', ...adminOnly, wrap(async (req, res) =
   const provider = await tx(async (c) => {
     const { rows: [before] } = await c.query('SELECT * FROM provider_profiles WHERE user_id = $1 FOR UPDATE', [id]);
     const { rows: [after] } = await c.query(
-      `UPDATE provider_profiles SET onboarding_status = 'rejected', is_available = FALSE, updated_at = NOW()
+      `UPDATE provider_profiles SET onboarding_status = 'rejected', rejection_reason = $2, updated_at = NOW()
         WHERE user_id = $1 RETURNING *`,
-      [id]
+      [id, reason.trim()]
     );
+    await c.query(
+      `UPDATE provider_verifications SET verification_status = 'rejected', reviewed_at = NOW(), reviewed_by = $2, reviewer_notes = $3
+        WHERE provider_id = $1 AND verification_status = 'pending'`,
+      [id, req.user.id, reason.trim()]
+    );
+    await notifyUser(c, id, 'provider.rejected', 'Pengajuan Mitra Perlu Diperbaiki',
+      `Pengajuan verifikasi Anda belum dapat disetujui. Catatan admin: ${reason.trim()}`, 'provider_profile', id);
     await writeAudit(c, req, {
       action: 'reject_provider_onboarding', entityType: 'provider_profile', entityId: id,
       before: ints(before), after: { ...ints(after), reject_reason: reason },
@@ -361,8 +410,17 @@ router.get('/admin/services', ...adminOnly, wrap(async (req, res) => {
     loadProviders(list.map((s) => s.provider_id), { baseArea: true }),
     loadMap('service_categories', 'id', list.map((s) => s.category_id)),
   ]);
+  const reports = list.length
+    ? (await query(
+        `SELECT service_id, COUNT(*)::int AS n FROM service_reports
+          WHERE report_status = 'open' AND service_id = ANY($1::bigint[]) GROUP BY service_id`,
+        [list.map((s) => s.id)]
+      )).rows
+    : [];
+  const openReports = new Map(reports.map((r) => [String(r.service_id), r.n]));
   const data = list.map((s) => ({
     ...s,
+    open_reports: openReports.get(String(s.id)) ?? 0,
     provider: pick(providers, s.provider_id),
     category: ints(pick(categories, s.category_id)),
   }));
@@ -398,9 +456,67 @@ router.post('/admin/services/:id/moderate', ...adminOnly, wrap(async (req, res) 
       action: 'moderate_service_listing', entityType: 'service', entityId: id,
       before: ints(before), after: { ...ints(after), moderator_note: note ?? null },
     });
+    if (before.listing_status !== after.listing_status) {
+      const label = { published: 'diterbitkan kembali', suspended: 'ditangguhkan', draft: 'dikembalikan menjadi draf' }[status];
+      await notifyUser(c, after.provider_id, 'service.moderated', 'Status Layanan Diubah Admin',
+        `Layanan "${after.title}" ${label} oleh tim moderasi.${note ? ` Catatan: ${note}` : ''}`, 'service', id);
+    }
     return ints(after);
   });
   return ok(res, service, 'Status moderasi layanan berhasil diubah.');
+}));
+
+// GET /admin/service-reports?status= — laporan layanan dari pengguna (paginasi 15)
+router.get('/admin/service-reports', ...adminOnly, wrap(async (req, res) => {
+  const page = await paginate(req, {
+    table: 'service_reports', ...statusFilter(req, 'report_status'), orderBy: 'id DESC', perPage: 15,
+  });
+  const list = page.rows.map(ints);
+  const [services, users] = await Promise.all([
+    loadMap('services', 'id', list.map((r) => r.service_id)),
+    loadUsers(list.flatMap((r) => [r.reporter_id, r.moderator_id])),
+  ]);
+  const providers = await loadProviders([...services.values()].map((s) => s.provider_id), {});
+  const brief = (u) => (u ? { id: u.id, full_name: u.full_name } : null);
+  const data = list.map((r) => {
+    const s = ints(pick(services, r.service_id));
+    return {
+      ...r,
+      service: s && { id: s.id, title: s.title, listing_status: s.listing_status, provider_id: s.provider_id,
+        provider_name: pick(providers, s.provider_id)?.display_name ?? null },
+      reporter: brief(pick(users, r.reporter_id)),
+      moderator: brief(pick(users, r.moderator_id)),
+    };
+  });
+  return ok(res, page.meta(data));
+}));
+
+// POST /admin/service-reports/:id/resolve — tutup laporan (resolved = ditindak, dismissed = tidak terbukti)
+router.post('/admin/service-reports/:id/resolve', ...adminOnly, wrap(async (req, res) => {
+  const id = idParam(req);
+  const { status, note } = req.body ?? {};
+  const errors = {};
+  if (!['resolved', 'dismissed'].includes(status)) errors.status = ['Keputusan laporan tidak valid.'];
+  if (!isStr(note) || note.trim().length < 5) errors.note = ['Catatan tindak lanjut wajib diisi (minimal 5 karakter).'];
+  else if (note.length > 500) errors.note = ['Catatan maksimal 500 karakter.'];
+  if (Object.keys(errors).length) return fail(res, 422, Object.values(errors)[0][0], errors);
+
+  const report = await tx(async (c) => {
+    const { rows: [before] } = await c.query('SELECT * FROM service_reports WHERE id = $1 FOR UPDATE', [id]);
+    if (!before) throw new HttpError(404, 'Laporan tidak ditemukan.');
+    if (before.report_status !== 'open') throw new HttpError(422, 'Laporan ini sudah ditutup.');
+    const { rows: [after] } = await c.query(
+      `UPDATE service_reports SET report_status = $2, moderator_id = $3, resolution_note = $4, resolved_at = NOW()
+        WHERE id = $1 RETURNING *`,
+      [id, status, req.user.id, note.trim()]
+    );
+    await writeAudit(c, req, { action: 'resolve_service_report', entityType: 'service_report', entityId: id, before: ints(before), after: ints(after) });
+    await notifyUser(c, after.reporter_id, 'service.report_resolved', 'Laporan Anda Telah Ditinjau',
+      status === 'resolved' ? 'Terima kasih. Laporan Anda terbukti dan sudah ditindaklanjuti tim moderasi.'
+        : 'Terima kasih. Setelah ditinjau, layanan yang dilaporkan tidak melanggar ketentuan.', 'service_public', after.service_id);
+    return ints(after);
+  });
+  return ok(res, report, 'Laporan layanan ditutup.');
 }));
 
 // GET /admin/bookings?status= — daftar pesanan (paginasi 15)
@@ -423,56 +539,78 @@ router.get('/admin/disputes', ...adminOnly, wrap(async (req, res) => {
   return ok(res, page.meta(data));
 }));
 
-// POST /admin/disputes/:id/resolve — terbitkan putusan sengketa
+// POST /admin/disputes/:id/resolve — terbitkan putusan sengketa.
+// booking_resolution_status menentukan kelanjutan pesanan agar tidak menggantung di status "disputed":
+//   completed = pekerjaan dianggap selesai, cancelled = pesanan dibatalkan, in_progress = mitra wajib melanjutkan/memperbaiki.
+const BOOKING_RESOLUTIONS = {
+  completed: 'Pesanan dinyatakan selesai',
+  cancelled: 'Pesanan dibatalkan',
+  in_progress: 'Pekerjaan dilanjutkan / diperbaiki oleh mitra',
+};
+
 router.post('/admin/disputes/:id/resolve', ...adminOnly, wrap(async (req, res) => {
   const id = idParam(req);
-  const { status, resolution_note } = req.body ?? {};
+  const { status, resolution_note, booking_resolution_status: bookingStatus } = req.body ?? {};
   const exists = await query('SELECT 1 FROM disputes WHERE id = $1', [id]);
   if (!exists.rowCount) throw new HttpError(404, 'Sengketa tidak ditemukan.');
 
-  // Validasi setara: status required|in:resolved,rejected ; resolution_note required|string|min:10
   const errors = {};
   if (!['resolved', 'rejected'].includes(status)) errors.status = ['Keputusan sengketa tidak valid.'];
   if (!isStr(resolution_note) || resolution_note.trim() === '') errors.resolution_note = ['Catatan putusan wajib diisi.'];
-  else if (resolution_note.length < 10) errors.resolution_note = ['Catatan putusan minimal 10 karakter.'];
+  else if (resolution_note.trim().length < 10) errors.resolution_note = ['Catatan putusan minimal 10 karakter.'];
+  else if (resolution_note.length > 2000) errors.resolution_note = ['Catatan putusan maksimal 2000 karakter.'];
+  if (!Object.keys(BOOKING_RESOLUTIONS).includes(bookingStatus)) {
+    errors.booking_resolution_status = ['Tentukan kelanjutan pesanan: selesai, dibatalkan, atau dilanjutkan.'];
+  }
   if (Object.keys(errors).length) {
     return fail(res, 422, Object.values(errors)[0][0], errors);
   }
+  const noteText = resolution_note.trim();
 
   const result = await tx(async (c) => {
     const { rows: [before] } = await c.query('SELECT * FROM disputes WHERE id = $1 FOR UPDATE', [id]);
+    if (!['open', 'in_review'].includes(before.dispute_status)) throw new HttpError(422, 'Sengketa ini sudah diputus sebelumnya.');
     const { rows: [after] } = await c.query(
       `UPDATE disputes SET dispute_status = $2, admin_id = $3, resolution_note = $4, resolved_at = NOW()
         WHERE id = $1 RETURNING *`,
-      [id, status, req.user.id, resolution_note]
+      [id, status, req.user.id, noteText]
     );
 
-    // Notifikasi ke pelapor
-    await c.query(
-      `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
-       VALUES ($1, 'dispute.resolved', 'Putusan Sengketa Diterbitkan', $2, 'booking', $3)`,
-      [after.opened_by, `Administrator telah menerbitkan putusan untuk sengketa pesanan #${after.booking_id}: ${resolution_note}`, after.booking_id]
-    );
-    // Notifikasi ke mitra pada pesanan terkait
-    const { rows: [booking] } = await c.query('SELECT * FROM bookings WHERE id = $1', [after.booking_id]);
-    if (booking?.provider_id) {
+    // Pesanan keluar dari status "disputed" sesuai putusan
+    const { rows: [current] } = await c.query('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [after.booking_id]);
+    let booking = current;
+    if (current && current.booking_status === 'disputed') {
+      ({ rows: [booking] } = await c.query(
+        `UPDATE bookings SET booking_status = $2::varchar,
+                completed_at = CASE WHEN $2::varchar = 'completed' THEN COALESCE(completed_at, NOW()) ELSE completed_at END,
+                cancelled_at = CASE WHEN $2::varchar = 'cancelled' THEN NOW() ELSE cancelled_at END,
+                cancellation_reason = CASE WHEN $2::varchar = 'cancelled' THEN $3 ELSE cancellation_reason END,
+                updated_at = NOW()
+          WHERE id = $1 RETURNING *`,
+        [current.id, bookingStatus, `Dibatalkan melalui putusan sengketa: ${noteText}`]
+      ));
       await c.query(
-        `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
-         VALUES ($1, 'dispute.resolved', 'Putusan Sengketa Diterbitkan', $2, 'booking', $3)`,
-        [booking.provider_id, `Administrator telah memediasi sengketa pesanan #${after.booking_id}: ${resolution_note}`, after.booking_id]
+        `INSERT INTO booking_status_logs (booking_id, actor_id, from_status, to_status, note)
+         VALUES ($1, $2, 'disputed', $3, $4)`,
+        [current.id, req.user.id, bookingStatus, `Putusan administrator: ${BOOKING_RESOLUTIONS[bookingStatus]}. ${noteText}`]
       );
+    }
+
+    const message = `Putusan sengketa pesanan ${booking?.booking_code ?? `#${after.booking_id}`}: ${BOOKING_RESOLUTIONS[bookingStatus]}. Catatan admin: ${noteText}`;
+    await notifyUser(c, after.opened_by, 'dispute.resolved', 'Putusan Sengketa Diterbitkan', message, 'booking', after.booking_id);
+    if (booking?.provider_id) {
+      await notifyUser(c, booking.provider_id, 'dispute.resolved', 'Putusan Sengketa Diterbitkan', message, 'booking', after.booking_id);
     }
 
     // Jejak audit: kolom terenkripsi (deskripsi) TIDAK disalin ke JSONB agar tidak tersimpan sebagai teks biasa
     const strip = ({ description_enc, ...rest }) => ints(rest);
     await writeAudit(c, req, {
       action: 'resolve_dispute', entityType: 'dispute', entityId: id,
-      before: strip(before), after: strip(after),
+      before: strip(before), after: { ...strip(after), booking_resolution_status: bookingStatus },
     });
     return { dispute: after, booking };
   });
 
-  // Seperti PHP: relasi booking ikut terserialisasi karena diakses saat membuat notifikasi
   return ok(
     res,
     { ...disputeJson(result.dispute), booking: result.booking ? bookingJson(result.booking) : null },

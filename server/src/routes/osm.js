@@ -3,10 +3,11 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { ok, fail, wrap, num } from '../utils/http.js';
+import { osmLimiter } from '../middleware/security.js';
 
 const router = Router();
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse';
-const USER_AGENT = 'SKILLOKA-UTS/1.0';
+const USER_AGENT = 'SKILLOKA/1.0';
 const TIMEOUT_MS = 8000;
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 jam
 const CACHE_MAX = 500;
@@ -50,6 +51,7 @@ async function fetchNominatim(lat, lon) {
 // GET /osm/reverse?lat=&lon=
 router.get(
   '/osm/reverse',
+  osmLimiter,
   wrap(async (req, res) => {
     const lat = Number(req.query.lat);
     const lon = Number(req.query.lon);
@@ -137,6 +139,7 @@ router.get(
 const searchCache = new Map();
 router.get(
   '/osm/search',
+  osmLimiter,
   wrap(async (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     if (q.length < 3 || q.length > 200) {

@@ -1,14 +1,35 @@
-// REST API percakapan (chat) pembeli <-> mitra. Port dari ChatController.php.
+// REST API percakapan (chat) pembeli <-> mitra.
 // Isi pesan (messages.body_enc) DIENKRIPSI saat disimpan dan DIDEKRIPSI saat ditampilkan.
+// Lampiran gambar disimpan di folder privat dan hanya bisa dibuka peserta percakapan.
 import { Router } from 'express';
+import path from 'node:path';
+import { STORAGE_DIR, ensureLocalFile } from '../storage.js';
 import { query, pool } from '../db.js';
 import { encrypt, safeDecrypt } from '../utils/crypto.js';
 import { requireAuth } from '../middleware/auth.js';
+import { messageLimiter } from '../middleware/security.js';
+import { imageUpload, removeFile } from '../utils/upload.js';
 import { ok, fail, wrap, idParam, HttpError } from '../utils/http.js';
 
 const router = Router();
+const PRIVATE_DIR = path.resolve(STORAGE_DIR, 'private');
+const CHAT_MEDIA_DIR = path.join(PRIVATE_DIR, 'chat-media');
+const chatUpload = imageUpload(CHAT_MEDIA_DIR);
+const attachmentUrl = (m) =>
+  m.attachment_private_path ? `/api/v1/conversations/${m.conversation_id}/messages/${m.id}/attachment` : null;
+
+/**
+ * Nomor HP pihak lawan baru dibuka setelah ada pesanan (yang tidak dibatalkan) di antara keduanya.
+ * Sebelum itu komunikasi cukup lewat chat, sesuai aturan privasi kontak.
+ */
+async function contactUnlocked(buyerId, providerId) {
+  const { rowCount } = await query(
+    `SELECT 1 FROM bookings WHERE buyer_id = $1 AND provider_id = $2 AND booking_status <> 'cancelled' LIMIT 1`,
+    [buyerId, providerId]
+  );
+  return rowCount > 0;
+}
 const iso = (d) => (d ? new Date(d).toISOString() : null);
-const MESSAGE_TYPES = ['text', 'location_share', 'image'];
 
 /** Ambil percakapan dan pastikan pengguna adalah pembeli ATAU mitranya (selain itu 404). */
 async function findOwnConversation(id, userId) {
@@ -38,6 +59,7 @@ router.get('/conversations', requireAuth, wrap(async (req, res) => {
     `SELECT c.*, s.title AS service_title, sc.name AS category_name,
             pp.display_name AS provider_name, bu.full_name AS buyer_name,
             lm.id AS lm_id, lm.sender_id AS lm_sender_id, lm.body_enc AS lm_body_enc, lm.created_at AS lm_created_at,
+            lm.message_type AS lm_type,
             (SELECT COUNT(*)::int FROM messages m
               WHERE m.conversation_id = c.id AND m.sender_id <> $1 AND m.read_at IS NULL) AS unread_count
        FROM conversations c
@@ -46,7 +68,7 @@ router.get('/conversations', requireAuth, wrap(async (req, res) => {
        LEFT JOIN provider_profiles pp ON pp.user_id = c.provider_id
        LEFT JOIN users bu ON bu.id = c.buyer_id
        LEFT JOIN LATERAL (
-         SELECT id, sender_id, body_enc, created_at FROM messages
+         SELECT id, sender_id, body_enc, created_at, message_type FROM messages
           WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1
        ) lm ON TRUE
       WHERE c.buyer_id = $1 OR c.provider_id = $1
@@ -71,7 +93,7 @@ router.get('/conversations', requireAuth, wrap(async (req, res) => {
         ? {
             id: Number(c.lm_id),
             sender_id: Number(c.lm_sender_id),
-            body: safeDecrypt(c.lm_body_enc), // pratinjau pesan terakhir didekripsi
+            body: safeDecrypt(c.lm_body_enc) || (c.lm_type === 'image' ? 'Mengirim foto' : ''), // pratinjau pesan terakhir didekripsi
             created_at: iso(c.lm_created_at),
           }
         : null,
@@ -114,17 +136,18 @@ router.get('/conversations/:id', requireAuth, wrap(async (req, res) => {
   ]);
 
   const isBuyer = Number(conv.buyer_id) === userId;
+  const unlocked = await contactUnlocked(conv.buyer_id, conv.provider_id);
   const otherParty = isBuyer
     ? {
         id: Number(conv.provider_id),
         name: party?.provider_name ?? 'Mitra',
-        phone: safeDecrypt(party?.provider_phone_enc),
+        phone: unlocked ? safeDecrypt(party?.provider_phone_enc) : null,
         role_label: 'Mitra Kios',
       }
     : {
         id: Number(conv.buyer_id),
         name: party?.buyer_name ?? 'Pelanggan',
-        phone: safeDecrypt(party?.buyer_phone_enc),
+        phone: unlocked ? safeDecrypt(party?.buyer_phone_enc) : null,
         role_label: 'Pelanggan',
       };
 
@@ -138,6 +161,7 @@ router.get('/conversations/:id', requireAuth, wrap(async (req, res) => {
       service_mode: svc.service_mode,
     },
     other_party: otherParty,
+    contact_unlocked: unlocked,
     conversation_status: conv.conversation_status,
     messages: msgs.map((m) => ({
       id: Number(m.id),
@@ -146,7 +170,7 @@ router.get('/conversations/:id', requireAuth, wrap(async (req, res) => {
       sender_name: m.sender_name ?? 'Pengguna',
       message_type: m.message_type,
       body: safeDecrypt(m.body_enc),
-      attachment_private_path: m.attachment_private_path,
+      attachment_url: attachmentUrl(m),
       read_at: iso(m.read_at),
       created_at: iso(m.created_at),
     })),
@@ -223,56 +247,78 @@ router.post('/conversations', requireAuth, wrap(async (req, res) => {
   return ok(res, { conversation_id: Number(convId) }, 'Percakapan berhasil dimulai.', 201);
 }));
 
-// POST /conversations/:id/messages — kirim pesan baru
-router.post('/conversations/:id/messages', requireAuth, wrap(async (req, res) => {
-  const userId = Number(req.user.id);
-  const conv = await findOwnConversation(idParam(req), userId);
-
-  // Validasi setara: body required|string|max:3000, message_type nullable|in:text,location_share,image
-  const { body, message_type } = req.body ?? {};
-  const errors = {};
-  if (typeof body !== 'string' || body.trim() === '') errors.body = ['Isi pesan wajib diisi.'];
-  else if (body.length > 3000) errors.body = ['Isi pesan maksimal 3000 karakter.'];
-  if (message_type !== undefined && message_type !== null && !MESSAGE_TYPES.includes(message_type)) {
-    errors.message_type = ['Jenis pesan tidak valid.'];
-  }
-  if (Object.keys(errors).length) return fail(res, 422, 'Data yang dikirim tidak valid.', errors);
-
-  const text = body.trim();
-  const type = message_type ?? 'text';
-  const receiverId = userId === Number(conv.buyer_id) ? conv.provider_id : conv.buyer_id;
-
-  const client = await pool.connect();
-  let msg;
+// POST /conversations/:id/messages — kirim pesan teks (JSON) atau foto (multipart, field "file" + "body" opsional)
+router.post('/conversations/:id/messages', requireAuth, messageLimiter, chatUpload, wrap(async (req, res) => {
   try {
-    await client.query('BEGIN');
-    ({ rows: [msg] } = await client.query(
-      `INSERT INTO messages (conversation_id, sender_id, message_type, body_enc)
-       VALUES ($1, $2, $3, $4) RETURNING id, sender_id, message_type, created_at`,
-      [conv.id, userId, type, encrypt(text)]
-    ));
-    await client.query('UPDATE conversations SET last_message_at = NOW() WHERE id = $1', [conv.id]);
-    await client.query(
-      `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
-       VALUES ($1, 'message.created', 'Pesan Baru', $2, 'conversation', $3)`,
-      [receiverId, `Pesan baru mengenai ${conv.service_title ?? 'Layanan'}`, conv.id]
-    );
-    await client.query('COMMIT');
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
-  }
+    const userId = Number(req.user.id);
+    const conv = await findOwnConversation(idParam(req), userId);
 
-  return ok(res, {
-    id: Number(msg.id),
-    sender_id: Number(msg.sender_id),
-    is_me: true,
-    message_type: msg.message_type,
-    body: text,
-    created_at: iso(msg.created_at),
-  }, 'Pesan berhasil terkirim.', 201);
+    const { body, message_type } = req.body ?? {};
+    const errors = {};
+    const text = typeof body === 'string' ? body.trim() : '';
+    if (!req.file && !text) errors.body = ['Isi pesan wajib diisi.'];
+    else if (text.length > 3000) errors.body = ['Isi pesan maksimal 3000 karakter.'];
+    if (!req.file && message_type !== undefined && message_type !== null && !['text', 'location_share'].includes(message_type)) {
+      errors.message_type = ['Jenis pesan tidak valid.'];
+    }
+    if (Object.keys(errors).length) throw new HttpError(422, Object.values(errors)[0][0], errors);
+
+    const type = req.file ? 'image' : message_type ?? 'text';
+    const receiverId = userId === Number(conv.buyer_id) ? conv.provider_id : conv.buyer_id;
+
+    const client = await pool.connect();
+    let msg;
+    try {
+      await client.query('BEGIN');
+      ({ rows: [msg] } = await client.query(
+        `INSERT INTO messages (conversation_id, sender_id, message_type, body_enc, attachment_private_path)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id, conversation_id, sender_id, message_type, attachment_private_path, created_at`,
+        [conv.id, userId, type, encrypt(text), req.file ? `chat-media/${req.file.filename}` : null]
+      ));
+      await client.query('UPDATE conversations SET last_message_at = NOW() WHERE id = $1', [conv.id]);
+      // Satu notifikasi belum-dibaca per percakapan sudah cukup; pesan beruntun tidak menumpuk notifikasi
+      await client.query(
+        `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
+         SELECT $1, 'message.created', 'Pesan Baru', $2, 'conversation', $3
+          WHERE NOT EXISTS (SELECT 1 FROM notifications
+                             WHERE user_id = $1 AND related_type = 'conversation' AND related_id = $3 AND read_at IS NULL)`,
+        [receiverId, `Pesan baru mengenai ${conv.service_title ?? 'Layanan'}`, conv.id]
+      );
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+
+    return ok(res, {
+      id: Number(msg.id),
+      sender_id: Number(msg.sender_id),
+      is_me: true,
+      message_type: msg.message_type,
+      body: text || null,
+      attachment_url: attachmentUrl(msg),
+      created_at: iso(msg.created_at),
+    }, 'Pesan berhasil terkirim.', 201);
+  } catch (err) {
+    removeFile(req.file?.path);
+    throw err;
+  }
+}));
+
+// GET /conversations/:id/messages/:msgId/attachment — lampiran foto (privat, hanya peserta percakapan)
+router.get('/conversations/:id/messages/:msgId/attachment', requireAuth, wrap(async (req, res) => {
+  const conv = await findOwnConversation(idParam(req), Number(req.user.id));
+  const { rows } = await query(
+    'SELECT attachment_private_path FROM messages WHERE id = $1 AND conversation_id = $2',
+    [idParam(req, 'msgId'), conv.id]
+  );
+  const rel = rows[0]?.attachment_private_path;
+  const abs = rel ? path.resolve(PRIVATE_DIR, rel) : null;
+  if (!abs || !abs.startsWith(CHAT_MEDIA_DIR + path.sep) || !(await ensureLocalFile(abs))) throw new HttpError(404, 'Lampiran tidak ditemukan.');
+  res.set('Cache-Control', 'private, max-age=3600');
+  return res.sendFile(abs);
 }));
 
 // PATCH /conversations/:id/read — tandai semua pesan dari pihak lawan sudah dibaca

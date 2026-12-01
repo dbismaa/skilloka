@@ -1,16 +1,16 @@
-// REST API dasbor mitra (penyedia jasa) — port dari ProviderController.php (Laravel).
-// Semua endpoint wajib login sebagai mitra; id mitra SELALU diambil dari sesi (req.user.id),
-// bukan dari header X-Provider-Id seperti versi PHP (yang tidak aman).
+// REST API dasbor mitra (penyedia jasa).
+// Semua endpoint wajib login sebagai mitra; id mitra SELALU diambil dari sesi (req.user.id).
 import { Router } from 'express';
 import path from 'node:path';
-import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { STORAGE_DIR, persistFile, ensureLocalFile, removeStoredFile } from '../storage.js';
-import multer from 'multer';
+import { STORAGE_DIR, ensureLocalFile } from '../storage.js';
 import { query, pool } from '../db.js';
 import { safeDecrypt } from '../utils/crypto.js';
 import { ok, fail, wrap, idParam, HttpError } from '../utils/http.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { uploadLimiter } from '../middleware/security.js';
+import { imageUpload, removeFile } from '../utils/upload.js';
+import { checkProviderSlot } from '../utils/schedule.js';
 
 const router = Router();
 const auth = [requireAuth, requireRole('provider')];
@@ -20,71 +20,17 @@ const auth = [requireAuth, requireRole('provider')];
 // ---------------------------------------------------------------------------
 const PRIVATE_DIR = path.join(STORAGE_DIR, 'private');
 const BOOKING_MEDIA_DIR = path.join(PRIVATE_DIR, 'booking-media'); // bukti kerja: TIDAK publik
+const VERIFICATION_DIR = path.join(PRIVATE_DIR, 'verifications'); // dokumen verifikasi: TIDAK publik
 const PORTFOLIO_DIR = path.join(STORAGE_DIR, 'public', 'portfolios'); // disajikan via /uploads
-fs.mkdirSync(BOOKING_MEDIA_DIR, { recursive: true });
-fs.mkdirSync(PORTFOLIO_DIR, { recursive: true });
-
-const IMAGE_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
-
-/** Membuat middleware unggah satu gambar (jpeg/png/webp, maks 5 MB) dengan nama file acak. */
-function imageUpload(dir) {
-  const upload = multer({
-    storage: multer.diskStorage({
-      destination: dir,
-      filename: (req, file, cb) => cb(null, crypto.randomUUID() + IMAGE_EXT[file.mimetype]),
-    }),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-    fileFilter: (req, file, cb) => {
-      if (IMAGE_EXT[file.mimetype]) return cb(null, true);
-      cb(new HttpError(422, 'Berkas harus berupa gambar JPEG, PNG, atau WEBP.', { file: ['Berkas harus berupa gambar JPEG, PNG, atau WEBP.'] }));
-    },
-  }).single('file');
-
-  // Ubah error multer menjadi respons 422 yang rapi, lalu cek "magic bytes" agar tipe file tidak bisa dipalsukan
-  return (req, res, next) =>
-    upload(req, res, (err) => {
-      if (err) {
-        if (err instanceof multer.MulterError) {
-          const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Ukuran file terlalu besar (maks. 5 MB).' : 'Unggahan berkas tidak valid.';
-          return next(new HttpError(422, msg, { file: [msg] }));
-        }
-        return next(err);
-      }
-      if (req.file && !hasImageSignature(req.file.path)) {
-        removeFile(req.file.path);
-        return next(new HttpError(422, 'Isi berkas bukan gambar yang valid.', { file: ['Isi berkas bukan gambar yang valid.'] }));
-      }
-      if (!req.file) return next();
-      // Salin ke basis data agar file tetap ada walau folder hosting dikosongkan
-      persistFile(req.file.path, req.file.mimetype).then(() => next(), (e) => {
-        removeFile(req.file.path);
-        next(e);
-      });
-    });
-}
-
-/** Cek tanda tangan biner JPEG / PNG / WEBP. */
-function hasImageSignature(filePath) {
-  try {
-    const fd = fs.openSync(filePath, 'r');
-    const buf = Buffer.alloc(12);
-    fs.readSync(fd, buf, 0, 12, 0);
-    fs.closeSync(fd);
-    const jpeg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
-    const png = buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    const webp = buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
-    return jpeg || png || webp;
-  } catch {
-    return false;
-  }
-}
-
-function removeFile(p) {
-  removeStoredFile(p); // hapus dari folder dan dari basis data
-}
+const SERVICE_MEDIA_DIR = path.join(STORAGE_DIR, 'public', 'services'); // disajikan via /uploads
 
 const bookingMediaUpload = imageUpload(BOOKING_MEDIA_DIR);
 const portfolioUpload = imageUpload(PORTFOLIO_DIR);
+const serviceMediaUpload = imageUpload(SERVICE_MEDIA_DIR);
+const verificationUpload = imageUpload(VERIFICATION_DIR);
+
+const MAX_SERVICE_PHOTOS = 6;
+const VERIFICATION_TYPES = ['identity', 'skill', 'workshop'];
 
 // ---------------------------------------------------------------------------
 // Serialisasi baris PostgreSQL -> bentuk JSON model Laravel
@@ -120,8 +66,9 @@ function clean(row) {
   return out;
 }
 
-const USER_COLS = `id, full_name, phone_enc, email, photo_path, phone_verified_at, account_status,
-                   last_login_at, created_at, updated_at, deleted_at`;
+// Data pelanggan yang boleh dilihat mitra. Nomor HP (phone_enc) hanya disertakan untuk pesanan yang sudah terbit.
+const USER_PUBLIC_COLS = 'id, full_name, photo_path';
+const USER_CONTACT_COLS = `${USER_PUBLIC_COLS}, phone_enc`;
 
 /** Ambil baris berdasarkan daftar id, hasil berupa Map(id -> baris bersih). */
 async function mapByIds(sql, ids) {
@@ -141,7 +88,8 @@ async function groupBy(sql, ids, fk) {
   return groups;
 }
 
-const loadUsers = (ids) => mapByIds(`SELECT ${USER_COLS} FROM users WHERE id = ANY($1)`, ids);
+const loadUsers = (ids, withContact = false) =>
+  mapByIds(`SELECT ${withContact ? USER_CONTACT_COLS : USER_PUBLIC_COLS} FROM users WHERE id = ANY($1)`, ids);
 const loadServices = (ids) => mapByIds('SELECT * FROM services WHERE id = ANY($1)', ids);
 const loadAreas = (ids) => mapByIds('SELECT * FROM areas WHERE id = ANY($1)', ids);
 const loadCategories = (ids) => mapByIds('SELECT * FROM service_categories WHERE id = ANY($1)', ids);
@@ -258,6 +206,15 @@ async function loadWeeklySchedules(providerId) {
 }
 
 /** Cari baris milik mitra; 404 bila tidak ada / bukan miliknya. */
+async function loadVerifications(providerId) {
+  const { rows } = await query(
+    `SELECT id, verification_type, verification_status, requested_at, reviewed_at, reviewer_notes
+       FROM provider_verifications WHERE provider_id = $1 ORDER BY id`,
+    [providerId]
+  );
+  return rows.map((r) => ({ ...clean(r), file_url: `/api/v1/provider/verifications/${r.id}/file` }));
+}
+
 async function findOwned(table, id, providerId, message = 'Data tidak ditemukan.') {
   const { rows } = await query(`SELECT * FROM ${table} WHERE id = $1 AND provider_id = $2`, [id, providerId]);
   if (!rows[0]) throw new HttpError(404, message);
@@ -287,15 +244,18 @@ router.get('/provider/profile', auth, wrap(async (req, res) => {
   const providerId = req.user.id;
   const profile = await findProfile(providerId);
 
-  const [baseArea, serviceAreas, weeklySchedules, unavail, metrics] = await Promise.all([
+  const [baseArea, serviceAreas, weeklySchedules, verifications, serviceCount, unavail, metrics] = await Promise.all([
     loadAreas([profile.base_area_id]),
     loadServiceAreas(providerId),
     loadWeeklySchedules(providerId),
+    loadVerifications(providerId),
+    query('SELECT COUNT(*)::int AS n FROM services WHERE provider_id = $1', [providerId]),
     query('SELECT * FROM provider_unavailabilities WHERE provider_id = $1 ORDER BY starts_at', [providerId]),
     query(
       `SELECT
          (SELECT COUNT(*) FROM service_inquiries WHERE provider_id = $1 AND inquiry_status = 'open') AS pending_inquiries,
-         (SELECT COUNT(*) FROM bookings WHERE provider_id = $1 AND booking_status IN ('confirmed','on_the_way','in_progress')) AS active_bookings,
+         (SELECT COUNT(*) FROM bookings WHERE provider_id = $1
+             AND booking_status IN ('confirmed','on_the_way','in_progress','awaiting_buyer_approval')) AS active_bookings,
          (SELECT COUNT(*) FROM bookings WHERE provider_id = $1 AND booking_status = 'completed') AS completed_bookings,
          (SELECT AVG(rating) FROM reviews WHERE provider_id = $1) AS rating_avg,
          (SELECT COUNT(*) FROM reviews WHERE provider_id = $1) AS reviews_count`,
@@ -307,6 +267,8 @@ router.get('/provider/profile', auth, wrap(async (req, res) => {
   profile.service_areas = serviceAreas;
   profile.weekly_schedules = weeklySchedules;
   profile.unavailabilities = unavail.rows.map(clean);
+  profile.verifications = verifications;
+  profile.services_count = serviceCount.rows[0].n;
 
   const m = metrics.rows[0];
   return ok(res, {
@@ -315,7 +277,7 @@ router.get('/provider/profile', auth, wrap(async (req, res) => {
       pending_inquiries: Number(m.pending_inquiries),
       active_bookings: Number(m.active_bookings),
       completed_bookings: Number(m.completed_bookings),
-      rating_avg: Math.round(Number(m.rating_avg ?? 5.0) * 10) / 10,
+      rating_avg: m.rating_avg === null ? 0 : Math.round(Number(m.rating_avg) * 10) / 10,
       reviews_count: Number(m.reviews_count),
     },
   });
@@ -349,7 +311,15 @@ router.patch('/provider/profile', auth, wrap(async (req, res) => {
     if (!isNumeric(b.service_radius_km) || b.service_radius_km < 1 || b.service_radius_km > 50) v.add('service_radius_km', 'Radius layanan harus 1 - 50 km.');
     else sets.service_radius_km = Number(b.service_radius_km);
   }
-  for (const [k, max] of [['workshop_latitude', 90], ['workshop_longitude', 180]]) {
+  if (has('base_area_id')) {
+    const okArea = isInteger(b.base_area_id) &&
+      (await query(`SELECT 1 FROM areas WHERE id = $1 AND area_type = 'district'`, [Number(b.base_area_id)])).rowCount;
+    if (!okArea) v.add('base_area_id', 'Kecamatan domisili tidak valid.');
+    else sets.base_area_id = Number(b.base_area_id);
+  }
+  for (const [k, max] of [
+    ['workshop_latitude', 90], ['workshop_longitude', 180], ['approximate_latitude', 90], ['approximate_longitude', 180],
+  ]) {
     if (!has(k)) continue;
     if (isBlank(b[k])) sets[k] = null;
     else if (!isNumeric(b[k]) || Math.abs(Number(b[k])) > max) v.add(k, 'Koordinat tidak valid.');
@@ -479,10 +449,124 @@ router.delete('/provider/unavailabilities/:id', auth, wrap(async (req, res) => {
 }));
 
 // ===========================================================================
+// VERIFIKASI & PENGAJUAN ONBOARDING
+// ===========================================================================
+
+// POST /provider/verifications — unggah dokumen verifikasi (privat): identitas, bukti keahlian, atau foto kios
+router.post('/provider/verifications', auth, uploadLimiter, verificationUpload, wrap(async (req, res) => {
+  try {
+    const providerId = req.user.id;
+    await findProfile(providerId);
+    const type = req.body?.verification_type;
+    const v = new Validator();
+    if (!VERIFICATION_TYPES.includes(type)) v.add('verification_type', 'Jenis dokumen tidak valid.');
+    if (!req.file) v.add('file', 'Berkas dokumen wajib dilampirkan.');
+    v.check();
+
+    // Satu dokumen aktif per jenis: dokumen lama yang belum disetujui digantikan
+    const old = await query(
+      `DELETE FROM provider_verifications
+        WHERE provider_id = $1 AND verification_type = $2 AND verification_status <> 'approved'
+        RETURNING evidence_private_path`,
+      [providerId, type]
+    );
+    for (const o of old.rows) if (o.evidence_private_path) removeFile(path.join(PRIVATE_DIR, o.evidence_private_path));
+    const approved = await query(
+      `SELECT 1 FROM provider_verifications WHERE provider_id = $1 AND verification_type = $2 AND verification_status = 'approved'`,
+      [providerId, type]
+    );
+    if (approved.rowCount) throw new HttpError(422, 'Dokumen jenis ini sudah disetujui admin dan tidak perlu diunggah ulang.');
+
+    await query(
+      `INSERT INTO provider_verifications (provider_id, verification_type, verification_status, evidence_private_path)
+       VALUES ($1, $2, 'pending', $3)`,
+      [providerId, type, `verifications/${req.file.filename}`]
+    );
+    return ok(res, await loadVerifications(providerId), 'Dokumen verifikasi berhasil diunggah.', 201);
+  } catch (err) {
+    removeFile(req.file?.path);
+    throw err;
+  }
+}));
+
+// DELETE /provider/verifications/:id — hapus dokumen yang belum disetujui
+router.delete('/provider/verifications/:id', auth, wrap(async (req, res) => {
+  const { rows } = await query(
+    `DELETE FROM provider_verifications
+      WHERE id = $1 AND provider_id = $2 AND verification_status <> 'approved' RETURNING evidence_private_path`,
+    [idParam(req), req.user.id]
+  );
+  if (!rows[0]) throw new HttpError(404, 'Dokumen tidak ditemukan atau sudah disetujui.');
+  if (rows[0].evidence_private_path) removeFile(path.join(PRIVATE_DIR, rows[0].evidence_private_path));
+  return ok(res, await loadVerifications(req.user.id), 'Dokumen verifikasi dihapus.');
+}));
+
+// GET /provider/verifications/:id/file — pratinjau dokumen milik mitra sendiri
+router.get('/provider/verifications/:id/file', auth, wrap(async (req, res) => {
+  const { rows } = await query(
+    'SELECT evidence_private_path FROM provider_verifications WHERE id = $1 AND provider_id = $2',
+    [idParam(req), req.user.id]
+  );
+  const abs = rows[0]?.evidence_private_path ? path.resolve(PRIVATE_DIR, rows[0].evidence_private_path) : null;
+  if (!abs || !abs.startsWith(VERIFICATION_DIR + path.sep) || !(await ensureLocalFile(abs))) throw new HttpError(404, 'Berkas tidak ditemukan.');
+  res.set('Cache-Control', 'private, no-store');
+  return res.sendFile(abs);
+}));
+
+// POST /provider/submit-onboarding — ajukan profil untuk ditinjau admin (draft/rejected -> pending)
+router.post('/provider/submit-onboarding', auth, wrap(async (req, res) => {
+  const providerId = req.user.id;
+  const profile = await findProfile(providerId);
+  if (profile.onboarding_status === 'approved') return fail(res, 422, 'Profil Anda sudah disetujui.');
+  if (profile.onboarding_status === 'pending') return fail(res, 422, 'Pengajuan Anda sedang ditinjau admin.');
+
+  // Kelengkapan minimum sebelum boleh diajukan
+  const missing = [];
+  if (!profile.bio || profile.bio.trim().length < 30) missing.push('Deskripsi usaha minimal 30 karakter');
+  if (profile.approximate_latitude === null && profile.workshop_latitude === null) missing.push('Titik lokasi usaha di peta');
+  const [areas, docs] = await Promise.all([
+    query('SELECT 1 FROM provider_service_areas WHERE provider_id = $1 LIMIT 1', [providerId]),
+    query(`SELECT 1 FROM provider_verifications WHERE provider_id = $1 AND verification_type = 'identity' LIMIT 1`, [providerId]),
+  ]);
+  if (!areas.rowCount) missing.push('Minimal satu wilayah layanan');
+  if (!docs.rowCount) missing.push('Dokumen identitas (KTP)');
+  if (missing.length) {
+    return fail(res, 422, `Lengkapi dulu sebelum mengajukan: ${missing.join('; ')}.`, { profile: missing });
+  }
+
+  await tx(async (db) => {
+    await db.query(
+      `UPDATE provider_profiles SET onboarding_status = 'pending', submitted_at = NOW(), rejection_reason = NULL, updated_at = NOW()
+        WHERE user_id = $1`,
+      [providerId]
+    );
+    // Dokumen yang sebelumnya ditolak ikut diajukan ulang
+    await db.query(
+      `UPDATE provider_verifications SET verification_status = 'pending', requested_at = NOW(), reviewed_at = NULL, reviewer_notes = NULL
+        WHERE provider_id = $1 AND verification_status = 'rejected'`,
+      [providerId]
+    );
+    await db.query(
+      `INSERT INTO notifications (user_id, event_type, title, message, related_type, related_id)
+       SELECT ur.user_id, 'provider.submitted', 'Pengajuan Mitra Baru', $1, 'provider_profile', $2
+         FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+         JOIN users u ON u.id = ur.user_id AND u.deleted_at IS NULL
+        WHERE r.code = 'admin'`,
+      [`${profile.display_name} mengajukan verifikasi mitra dan menunggu peninjauan.`, providerId]
+    );
+  });
+  return ok(res, await findProfile(providerId), 'Pengajuan verifikasi terkirim. Admin akan meninjau profil Anda.');
+}));
+
+// ===========================================================================
 // PERMINTAAN (INQUIRY) & PENAWARAN
 // ===========================================================================
 
-/** Lengkapi inquiry dengan relasi service, buyer, address.area, offers(.items), booking. */
+/**
+ * Lengkapi inquiry dengan relasi service, buyer, address.area, offers(.items), booking.
+ * Privasi: sebelum pesanan terbit, mitra hanya menerima nama pelanggan, kecamatan, dan titik perkiraan
+ * (dibulatkan ~1 km). Nomor HP dan alamat lengkap baru dikirim setelah ada pesanan yang tidak dibatalkan.
+ */
 async function hydrateInquiries(rows, { offerItems = false } = {}) {
   const list = rows.map(clean);
   if (!list.length) return list;
@@ -490,13 +574,12 @@ async function hydrateInquiries(rows, { offerItems = false } = {}) {
 
   const [services, buyers, addresses, offers, bookings] = await Promise.all([
     loadServices(list.map((i) => i.service_id)),
-    loadUsers(list.map((i) => i.buyer_id)),
+    loadUsers(list.map((i) => i.buyer_id), true),
     mapByIds('SELECT * FROM user_addresses WHERE id = ANY($1)', list.map((i) => i.address_id)),
     groupBy('SELECT * FROM offers WHERE inquiry_id = ANY($1) ORDER BY version_no, id', ids, 'inquiry_id'),
     query('SELECT * FROM bookings WHERE inquiry_id = ANY($1)', [ids]),
   ]);
   const areas = await loadAreas([...addresses.values()].map((a) => a.area_id));
-  for (const a of addresses.values()) a.area = areas.get(a.area_id) || null;
 
   if (offerItems) {
     const allOffers = [...offers.values()].flat();
@@ -504,15 +587,26 @@ async function hydrateInquiries(rows, { offerItems = false } = {}) {
     for (const o of allOffers) o.items = items.get(o.id) || [];
   }
   const bookingByInquiry = new Map(bookings.rows.map((b) => [Number(b.inquiry_id), clean(b)]));
+  const round2 = (n) => (n === null || n === undefined ? null : Math.round(Number(n) * 100) / 100);
 
-  return list.map((i) => ({
-    ...i,
-    service: services.get(i.service_id) || null,
-    buyer: buyers.get(i.buyer_id) || null,
-    address: i.address_id ? addresses.get(i.address_id) || null : null,
-    offers: offers.get(i.id) || [],
-    booking: bookingByInquiry.get(i.id) || null,
-  }));
+  return list.map((i) => {
+    const booking = bookingByInquiry.get(i.id) || null;
+    const contactOpen = Boolean(booking) && booking.booking_status !== 'cancelled';
+    const buyer = buyers.get(i.buyer_id) || null;
+    const addr = i.address_id ? addresses.get(i.address_id) || null : null;
+    const area = addr ? areas.get(addr.area_id) || null : null;
+    return {
+      ...i,
+      contact_unlocked: contactOpen,
+      service: services.get(i.service_id) || null,
+      buyer: buyer && { id: buyer.id, full_name: buyer.full_name, photo_path: buyer.photo_path, ...(contactOpen ? { phone: buyer.phone } : {}) },
+      address: addr && (contactOpen
+        ? { ...addr, area }
+        : { id: addr.id, label: addr.label, area_id: addr.area_id, area, latitude: round2(addr.latitude), longitude: round2(addr.longitude), is_approximate: true }),
+      offers: offers.get(i.id) || [],
+      booking,
+    };
+  });
 }
 
 // GET /provider/inquiries?status=open|quoted|accepted|...|all
@@ -549,7 +643,16 @@ router.post('/provider/inquiries/:id/offers', auth, wrap(async (req, res) => {
   else if (isDate(b.planned_start_at) && Date.parse(b.planned_end_at) <= Date.parse(b.planned_start_at)) v.add('planned_end_at', 'Jadwal selesai harus setelah jadwal mulai.');
   if (!isInteger(b.valid_days) || b.valid_days < 1 || b.valid_days > 30) v.add('valid_days', 'Masa berlaku penawaran harus 1 - 30 hari.');
   const items = validateItems(v, b.items, true);
+  if (isDate(b.planned_start_at) && Date.parse(b.planned_start_at) < Date.now()) v.add('planned_start_at', 'Jadwal mulai sudah lewat.');
   v.check();
+
+  // Jam operasional mingguan tidak dipaksakan di sini (mitra boleh menawarkan waktu khusus),
+  // tetapi tanggal libur dan bentrok dengan pesanan aktif tetap ditolak.
+  const clash = await checkProviderSlot(pool, providerId, b.planned_start_at, b.planned_end_at, { weekly: false });
+  if (clash) {
+    const msg = clash.replace('Mitra sedang libur', 'Anda menandai libur').replace('Mitra sudah memiliki', 'Anda sudah memiliki').replace(' Silakan pilih tanggal lain.', '').replace(' Silakan pilih waktu lain.', '');
+    throw new HttpError(422, `${msg} Pilih jadwal lain untuk penawaran ini.`, { planned_start_at: [msg] });
+  }
 
   const subtotal = Math.round(items.reduce((s, it) => s + it.line_total, 0) * 100) / 100;
 
@@ -578,8 +681,13 @@ router.post('/provider/inquiries/:id/offers', auth, wrap(async (req, res) => {
     await db.query("UPDATE service_inquiries SET inquiry_status = 'quoted', updated_at = NOW() WHERE id = $1", [inquiryId]);
 
     const name = (await db.query('SELECT display_name FROM provider_profiles WHERE user_id = $1', [providerId])).rows[0]?.display_name || 'Mitra';
+    // Penawaran versi lama yang belum dijawab digantikan versi baru
+    await db.query(
+      `UPDATE offers SET offer_status = 'superseded' WHERE inquiry_id = $1 AND id <> $2 AND offer_status = 'sent'`,
+      [inquiryId, offer.id]
+    );
     await notify(db, inq.buyer_id, 'offer.sent', 'Penawaran Baru Diterima',
-      `${name} mengirim penawaran resmi (versi ${versionNo}) untuk permintaan Anda #${inquiryId}.`, 'inquiry', inquiryId);
+      `${name} mengirim penawaran resmi (versi ${versionNo}) untuk permintaan Anda #${inquiryId}.`, 'offer', offer.id);
     return offer.id;
   });
 
@@ -606,7 +714,7 @@ router.get('/provider/bookings', auth, wrap(async (req, res) => {
 
   const [services, buyers, reviews] = await Promise.all([
     loadServices(list.map((b) => b.service_id)),
-    loadUsers(list.map((b) => b.buyer_id)),
+    loadUsers(list.map((b) => b.buyer_id), true),
     query('SELECT * FROM reviews WHERE booking_id = ANY($1)', [list.map((b) => b.id)]),
   ]);
   const reviewByBooking = new Map(reviews.rows.map((r) => [Number(r.booking_id), clean(r)]));
@@ -615,11 +723,18 @@ router.get('/provider/bookings', auth, wrap(async (req, res) => {
   return ok(res, list.map((b) => ({
     ...b,
     service: services.get(b.service_id) || null,
-    buyer: buyers.get(b.buyer_id) || null,
+    buyer: buyerFor(b, buyers.get(b.buyer_id)),
     items: itemsByBooking.get(b.id) || [],
     review: reviewByBooking.get(b.id) || null,
   })));
 }));
+
+/** Kontak pelanggan ditutup kembali bila pesanan dibatalkan. */
+function buyerFor(booking, buyer) {
+  if (!buyer) return null;
+  const { phone, ...rest } = buyer;
+  return booking.booking_status === 'cancelled' ? rest : buyer;
+}
 
 /** Status log beserta pelakunya (actor). */
 async function loadStatusLogs(bookingId, withActor) {
@@ -637,7 +752,7 @@ router.get('/provider/bookings/:id', auth, wrap(async (req, res) => {
 
   const [services, buyers, items, logs, media, changeRequests, review] = await Promise.all([
     loadServices([booking.service_id]),
-    loadUsers([booking.buyer_id]),
+    loadUsers([booking.buyer_id], true),
     query('SELECT * FROM booking_items WHERE booking_id = $1 ORDER BY id', [booking.id]),
     loadStatusLogs(booking.id, true),
     query('SELECT * FROM booking_media WHERE booking_id = $1 ORDER BY created_at, id', [booking.id]),
@@ -651,16 +766,17 @@ router.get('/provider/bookings/:id', auth, wrap(async (req, res) => {
 
   // Patokan lokasi (catatan akses) dari alamat pelanggan — didekripsi untuk mitra pemilik pesanan
   let address = null;
-  if (booking.address_id) {
+  if (booking.address_id && booking.booking_status !== 'cancelled') {
     const a = (await query('SELECT id, label, access_notes_enc FROM user_addresses WHERE id = $1', [booking.address_id])).rows[0];
     if (a) address = { id: Number(a.id), label: a.label, access_notes: safeDecrypt(a.access_notes_enc) };
   }
 
+  if (booking.booking_status === 'cancelled') booking.address_snapshot = null;
   return ok(res, {
     ...booking,
     address,
     service: services.get(booking.service_id) || null,
-    buyer: buyers.get(booking.buyer_id) || null,
+    buyer: buyerFor(booking, buyers.get(booking.buyer_id)),
     items: items.rows.map(clean),
     status_logs: logs,
     media: media.rows.map((m) => withMediaUrl(clean(m))),
@@ -669,18 +785,25 @@ router.get('/provider/bookings/:id', auth, wrap(async (req, res) => {
   });
 }));
 
-// Transisi status yang boleh dilakukan mitra (status tujuan -> status asal yang diizinkan)
+// Transisi status yang boleh dilakukan mitra (status tujuan -> status asal yang diizinkan).
+// Mitra TIDAK bisa menandai "completed" sendiri: pekerjaan selesai setelah pelanggan mengonfirmasi
+// (atau otomatis 3x24 jam setelah mitra mengajukan penyelesaian — lihat maintenance.js).
 const ALLOWED_FROM = {
   on_the_way: ['confirmed'],
-  in_progress: ['confirmed', 'on_the_way', 'awaiting_buyer_approval'],
-  completed: ['in_progress', 'awaiting_buyer_approval'],
-  cancelled: ['confirmed', 'on_the_way', 'in_progress'],
+  in_progress: ['confirmed', 'on_the_way'],
+  awaiting_buyer_approval: ['in_progress'],
+  cancelled: ['confirmed', 'on_the_way'],
 };
 const STATUS_TEXT = {
   on_the_way: 'Mitra sedang dalam perjalanan ke lokasi Anda',
-  in_progress: 'Mitra telah tiba dan mulai mengerjakan pesanan',
-  completed: 'Mitra menandai pekerjaan telah selesai',
+  in_progress: 'Mitra mulai mengerjakan pesanan',
+  awaiting_buyer_approval: 'Mitra mengajukan penyelesaian pekerjaan. Mohon periksa hasilnya dan konfirmasi',
   cancelled: 'Pesanan dibatalkan oleh mitra',
+};
+const DEFAULT_NOTE = {
+  on_the_way: 'Mitra berangkat menuju lokasi pelanggan.',
+  in_progress: 'Mitra mulai mengerjakan pesanan.',
+  awaiting_buyer_approval: 'Mitra mengajukan penyelesaian dan menunggu konfirmasi pelanggan.',
 };
 
 // POST /provider/bookings/:id/status — ubah status pesanan + catat log + beri tahu pembeli
@@ -693,31 +816,46 @@ router.post('/provider/bookings/:id/status', auth, wrap(async (req, res) => {
   const v = new Validator();
   if (!Object.keys(ALLOWED_FROM).includes(toStatus)) v.add('to_status', 'Status tujuan tidak valid.');
   if (!isBlank(note) && (typeof note !== 'string' || note.length > 500)) v.add('note', 'Catatan maksimal 500 karakter.');
+  if (toStatus === 'cancelled' && (isBlank(note) || String(note).trim().length < 10)) v.add('note', 'Alasan pembatalan wajib diisi (minimal 10 karakter).');
   v.check();
+  const cleanNote = isBlank(note) ? null : note.trim();
 
   await tx(async (db) => {
     const booking = (await db.query('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [bookingId])).rows[0];
     const fromStatus = booking.booking_status;
     if (!ALLOWED_FROM[toStatus].includes(fromStatus)) {
-      throw new HttpError(422, `Status pesanan tidak dapat diubah dari "${fromStatus}" menjadi "${toStatus}".`, {
+      throw new HttpError(422, 'Status pesanan tidak dapat diubah ke tahap tersebut dari kondisi saat ini.', {
         to_status: ['Transisi status tidak diizinkan.'],
       });
     }
+    if (toStatus === 'on_the_way' && booking.service_mode_snapshot !== 'onsite') {
+      throw new HttpError(422, 'Status "dalam perjalanan" hanya untuk layanan panggilan ke lokasi pelanggan.');
+    }
+    if (toStatus === 'awaiting_buyer_approval') {
+      const pending = await db.query(`SELECT 1 FROM booking_change_requests WHERE booking_id = $1 AND change_status = 'pending'`, [bookingId]);
+      if (pending.rowCount) throw new HttpError(422, 'Masih ada pengajuan perubahan biaya yang belum dijawab pelanggan.');
+      // Layanan dengan pekerjaan fisik wajib menyertakan foto hasil sebagai bukti
+      if (booking.service_mode_snapshot !== 'remote') {
+        const after = await db.query(`SELECT 1 FROM booking_media WHERE booking_id = $1 AND media_role = 'after' LIMIT 1`, [bookingId]);
+        if (!after.rowCount) throw new HttpError(422, 'Unggah minimal satu foto hasil pekerjaan ("Sesudah") sebelum mengajukan penyelesaian.');
+      }
+    }
     await db.query(
       `UPDATE bookings SET booking_status = $2::varchar,
-              completed_at = CASE WHEN $2::varchar = 'completed' THEN NOW() ELSE completed_at END,
               cancelled_at = CASE WHEN $2::varchar = 'cancelled' THEN NOW() ELSE cancelled_at END,
-              cancellation_reason = CASE WHEN $2::varchar = 'cancelled' THEN COALESCE($3::text, cancellation_reason) ELSE cancellation_reason END,
+              cancellation_reason = CASE WHEN $2::varchar = 'cancelled' THEN $3::text ELSE cancellation_reason END,
               updated_at = NOW()
         WHERE id = $1`,
-      [bookingId, toStatus, isBlank(note) ? null : note]
+      [bookingId, toStatus, cleanNote]
     );
     await db.query(
       'INSERT INTO booking_status_logs (booking_id, actor_id, from_status, to_status, note) VALUES ($1, $2, $3, $4, $5)',
-      [bookingId, providerId, fromStatus, toStatus, isBlank(note) ? 'Status pesanan diubah oleh penyedia jasa.' : note]
+      [bookingId, providerId, fromStatus, toStatus,
+        toStatus === 'cancelled' ? `Pesanan dibatalkan oleh mitra. Alasan: ${cleanNote}` : cleanNote || DEFAULT_NOTE[toStatus]]
     );
-    await notify(db, booking.buyer_id, 'booking.status_updated', 'Status Pesanan Diperbarui',
-      `${STATUS_TEXT[toStatus]} (pesanan ${booking.booking_code}).`, 'booking', bookingId);
+    await notify(db, booking.buyer_id, toStatus === 'cancelled' ? 'booking.cancelled' : 'booking.status_updated',
+      toStatus === 'cancelled' ? 'Pesanan Dibatalkan Mitra' : 'Status Pesanan Diperbarui',
+      `${STATUS_TEXT[toStatus]} (pesanan ${booking.booking_code}).${toStatus === 'cancelled' ? ` Alasan: ${cleanNote}` : ''}`, 'booking', bookingId);
   });
 
   const booking = clean((await query('SELECT * FROM bookings WHERE id = $1', [bookingId])).rows[0]);
@@ -731,6 +869,9 @@ router.post('/provider/bookings/:id/change-requests', auth, wrap(async (req, res
   const bookingId = idParam(req);
   const booking = await findOwned('bookings', bookingId, providerId, 'Pesanan tidak ditemukan.');
 
+  if (!['confirmed', 'on_the_way', 'in_progress'].includes(booking.booking_status)) {
+    return fail(res, 422, 'Perubahan biaya hanya dapat diajukan selama pesanan masih berjalan.');
+  }
   const pending = await query("SELECT 1 FROM booking_change_requests WHERE booking_id = $1 AND change_status = 'pending' LIMIT 1", [bookingId]);
   if (pending.rowCount) return fail(res, 422, 'Masih ada pengajuan perubahan biaya yang berstatus pending.');
 
@@ -742,6 +883,10 @@ router.post('/provider/bookings/:id/change-requests', auth, wrap(async (req, res
   v.check();
 
   const extraTotal = Math.round(items.reduce((s, it) => s + it.line_total, 0) * 100) / 100;
+  if (extraTotal <= 0) return fail(res, 422, 'Nilai perubahan biaya harus lebih dari nol.');
+  if (b.change_type === 'reduction' && extraTotal > Number(booking.current_amount)) {
+    return fail(res, 422, 'Potongan harga tidak boleh melebihi total biaya pesanan saat ini.');
+  }
 
   const crId = await tx(async (db) => {
     const { rows: [cr] } = await db.query(
@@ -766,32 +911,29 @@ router.post('/provider/bookings/:id/change-requests', auth, wrap(async (req, res
   return ok(res, cr, 'Pengajuan perubahan biaya berhasil dikirim ke pelanggan.', 201);
 }));
 
-// POST /provider/bookings/:id/media — unggah foto bukti kerja (multipart "file") atau contoh foto (demo_url)
-router.post('/provider/bookings/:id/media', auth, bookingMediaUpload, wrap(async (req, res) => {
+// POST /provider/bookings/:id/media — unggah foto bukti kerja (multipart, field "file"). Wajib berkas gambar asli.
+router.post('/provider/bookings/:id/media', auth, uploadLimiter, bookingMediaUpload, wrap(async (req, res) => {
   const filePath = req.file?.path;
   try {
     const providerId = req.user.id;
     const bookingId = idParam(req);
-    await findOwned('bookings', bookingId, providerId, 'Pesanan tidak ditemukan.');
+    const booking = await findOwned('bookings', bookingId, providerId, 'Pesanan tidak ditemukan.');
+    if (['cancelled', 'completed'].includes(booking.booking_status)) {
+      throw new HttpError(422, 'Bukti pengerjaan tidak dapat ditambahkan pada pesanan yang sudah selesai atau dibatalkan.');
+    }
 
-    const { media_role: role, caption, demo_url: demoUrl } = req.body || {};
+    const { media_role: role, caption } = req.body || {};
     const v = new Validator();
     if (!['before', 'after', 'evidence', 'change_request'].includes(role)) v.add('media_role', 'Jenis media tidak valid.');
     if (!isBlank(caption) && (typeof caption !== 'string' || caption.length > 250)) v.add('caption', 'Keterangan maksimal 250 karakter.');
-    // demo_url hanya boleh path lokal ("/images/...") atau URL http(s) agar tidak bisa disisipi skema berbahaya
-    if (!isBlank(demoUrl) && (typeof demoUrl !== 'string' || demoUrl.length > 255 || !/^(\/(?!\/)|https?:\/\/)/i.test(demoUrl))) {
-      v.add('demo_url', 'URL contoh foto tidak valid.');
-    }
+    if (!req.file) v.add('file', 'Berkas foto wajib dilampirkan.');
     v.check();
 
-    if (!req.file && isBlank(demoUrl)) return fail(res, 422, 'Berkas gambar fisik atau contoh foto wajib dilampirkan.');
-
     // Simpan path RELATIF terhadap storage/private (bukan path absolut server)
-    const privatePath = req.file ? `booking-media/${req.file.filename}` : demoUrl.trim();
     const { rows } = await query(
       `INSERT INTO booking_media (booking_id, uploaded_by, media_role, file_private_path, caption)
        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [bookingId, providerId, role, privatePath, isBlank(caption) ? null : caption]
+      [bookingId, providerId, role, `booking-media/${req.file.filename}`, isBlank(caption) ? null : caption]
     );
     return ok(res, withMediaUrl(clean(rows[0])), 'Bukti pengerjaan berhasil diunggah.', 201);
   } catch (err) {
@@ -943,6 +1085,45 @@ router.delete('/provider/services/:id', auth, wrap(async (req, res) => {
   return res.json({ success: true, message: 'Layanan berhasil dinonaktifkan.' });
 }));
 
+// POST /provider/services/:id/media — tambah foto layanan (multipart, field "file"; maks. 6 foto per layanan)
+router.post('/provider/services/:id/media', auth, uploadLimiter, serviceMediaUpload, wrap(async (req, res) => {
+  try {
+    const serviceId = idParam(req);
+    await findOwned('services', serviceId, req.user.id, 'Layanan tidak ditemukan.');
+    const caption = req.body?.caption;
+    const v = new Validator();
+    if (!req.file) v.add('file', 'Berkas foto wajib dilampirkan.');
+    if (!isBlank(caption) && (typeof caption !== 'string' || caption.length > 200)) v.add('caption', 'Keterangan maksimal 200 karakter.');
+    v.check();
+
+    const { rows: [{ n, next }] } = await query(
+      'SELECT COUNT(*)::int AS n, COALESCE(MAX(sort_order), -1) + 1 AS next FROM service_media WHERE service_id = $1',
+      [serviceId]
+    );
+    if (n >= MAX_SERVICE_PHOTOS) throw new HttpError(422, `Maksimal ${MAX_SERVICE_PHOTOS} foto per layanan. Hapus foto lama terlebih dahulu.`);
+
+    const { rows } = await query(
+      `INSERT INTO service_media (service_id, file_path, media_type, caption, sort_order)
+       VALUES ($1, $2, 'image', $3, $4) RETURNING *`,
+      [serviceId, `/uploads/services/${req.file.filename}`, isBlank(caption) ? null : caption.trim(), next]
+    );
+    return ok(res, clean(rows[0]), 'Foto layanan berhasil ditambahkan.', 201);
+  } catch (err) {
+    removeFile(req.file?.path);
+    throw err;
+  }
+}));
+
+// DELETE /provider/services/:id/media/:mediaId — hapus foto layanan
+router.delete('/provider/services/:id/media/:mediaId', auth, wrap(async (req, res) => {
+  const serviceId = idParam(req);
+  await findOwned('services', serviceId, req.user.id, 'Layanan tidak ditemukan.');
+  const { rows } = await query('DELETE FROM service_media WHERE id = $1 AND service_id = $2 RETURNING file_path', [idParam(req, 'mediaId'), serviceId]);
+  if (!rows[0]) throw new HttpError(404, 'Foto tidak ditemukan.');
+  if (rows[0].file_path?.startsWith('/uploads/services/')) removeFile(path.join(SERVICE_MEDIA_DIR, path.basename(rows[0].file_path)));
+  return res.json({ success: true, message: 'Foto layanan dihapus.' });
+}));
+
 // ===========================================================================
 // PORTOFOLIO
 // ===========================================================================
@@ -981,15 +1162,16 @@ router.get('/provider/portfolios', auth, wrap(async (req, res) => {
 }));
 
 // POST /provider/portfolios
-router.post('/provider/portfolios', auth, portfolioUpload, wrap(async (req, res) => {
+router.post('/provider/portfolios', auth, uploadLimiter, portfolioUpload, wrap(async (req, res) => {
   try {
     const providerId = req.user.id;
     await findProfile(providerId);
     const d = await validatePortfolio(req, providerId);
+    if (!d.media_path) throw new HttpError(422, 'Foto karya wajib diunggah.', { file: ['Foto karya wajib diunggah.'] });
     const { rows } = await query(
       `INSERT INTO provider_portfolios (provider_id, service_id, title, description, media_path, is_published)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [providerId, d.service_id, d.title, d.description, d.media_path ?? 'portfolios/default.jpg', d.is_published ?? true]
+      [providerId, d.service_id, d.title, d.description, d.media_path, d.is_published ?? true]
     );
     return ok(res, await portfolioWithService(rows[0].id), 'Karya portofolio berhasil disimpan.', 201);
   } catch (err) {
@@ -999,7 +1181,7 @@ router.post('/provider/portfolios', auth, portfolioUpload, wrap(async (req, res)
 }));
 
 // PUT /provider/portfolios/:id — field kosong mempertahankan nilai lama (seperti PHP)
-router.put('/provider/portfolios/:id', auth, portfolioUpload, wrap(async (req, res) => {
+router.put('/provider/portfolios/:id', auth, uploadLimiter, portfolioUpload, wrap(async (req, res) => {
   try {
     const portfolioId = idParam(req);
     const old = await findOwned('provider_portfolios', portfolioId, req.user.id, 'Portofolio tidak ditemukan.');

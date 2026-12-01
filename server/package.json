@@ -9,7 +9,8 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "db": "node scripts/db-dev.js",
-    "db:reset": "node scripts/reset.js"
+    "db:reset": "node scripts/reset.js",
+    "test": "node scripts/api-test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
