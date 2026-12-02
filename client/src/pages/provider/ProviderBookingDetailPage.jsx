@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { getProviderBookingById, updateBookingStatus, createChangeRequest, uploadBookingMedia } from '../../api/provider';
 import { formatRupiah } from '../../messages';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal';
 import { PhotoPreviewModal } from '../../components/common/PhotoPreviewModal';
+import { ModalDialog } from '../../components/common/ModalDialog';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { Textarea } from '../../components/common/Textarea';
@@ -28,11 +29,11 @@ export const ProviderBookingDetailPage = ({ bookingId, onNavigate }) => {
     const [crItemName, setCrItemName] = useState('');
     const [submittingCr, setSubmittingCr] = useState(false);
 
+    const uploadTitleId = useId();
     const [uploadModalOpen, setUploadModalOpen] = useState(false);
     const [uploadRole, setUploadRole] = useState('before');
     const [uploadCaption, setUploadCaption] = useState('');
     const [selectedFile, setSelectedFile] = useState(null);
-    const [demoPhotoUrl, setDemoPhotoUrl] = useState('');
     const [uploadingMedia, setUploadingMedia] = useState(false);
     const [previewModal, setPreviewModal] = useState({
         open: false,
@@ -41,13 +42,6 @@ export const ProviderBookingDetailPage = ({ bookingId, onNavigate }) => {
         caption: '',
         roleText: '',
     });
-
-    const demoPresets = [
-        { label: 'Kondisi Awal (Kompresor Rusak)', role: 'before', url: '/images/services/photo-1581092160607-ee22621dd758.jpg', caption: 'Kondisi awal sebelum perbaikan kompresor.' },
-        { label: 'Kondisi Awal (Pipa Bocor)', role: 'before', url: '/images/services/photo-1504307651254-35680f356dfd.jpg', caption: 'Kondisi sambungan pipa mengalami kebocoran.' },
-        { label: 'Hasil Selesai (Kompresor Normal)', role: 'after', url: '/images/services/photo-1581092160607-ee22621dd758.jpg', caption: 'Pengerjaan tuntas dan unit kembali beroperasi normal.' },
-        { label: 'Hasil Selesai (Komponen Baru)', role: 'after', url: '/images/services/photo-1621905251189-08b45d6a269e.jpg', caption: 'Komponen baru terpasang rapi dan telah diuji coba.' },
-    ];
 
     const handleNav = (path) => {
         if (onNavigate) {
@@ -142,31 +136,21 @@ export const ProviderBookingDetailPage = ({ bookingId, onNavigate }) => {
         setUploadRole(role);
         setUploadCaption('');
         setSelectedFile(null);
-        setDemoPhotoUrl('');
         setUploadModalOpen(true);
     };
 
     const handleExecuteUploadMedia = (e) => {
         if (e) e.preventDefault();
-        if (!selectedFile && !demoPhotoUrl) {
-            addToast({ type: 'error', message: 'Silakan pilih berkas foto atau contoh simulasi.' });
+        if (!selectedFile) {
+            addToast({ type: 'error', message: 'Silakan pilih berkas foto lapangan.' });
             return;
         }
 
         setUploadingMedia(true);
-        let payload;
-        if (selectedFile) {
-            payload = new FormData();
-            payload.append('media_role', uploadRole);
-            payload.append('caption', uploadCaption);
-            payload.append('file', selectedFile);
-        } else {
-            payload = {
-                media_role: uploadRole,
-                demo_url: demoPhotoUrl,
-                caption: uploadCaption,
-            };
-        }
+        const payload = new FormData();
+        payload.append('media_role', uploadRole);
+        payload.append('caption', uploadCaption);
+        payload.append('file', selectedFile);
 
         uploadBookingMedia(bookingId, payload)
             .then(() => {
@@ -599,26 +583,31 @@ export const ProviderBookingDetailPage = ({ bookingId, onNavigate }) => {
                 </div>
             </ConfirmationModal>
 
-            {uploadModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60">
-                    <div className="bg-surface border-2 border-border max-w-lg w-full p-6 space-y-4 shadow-lg">
-                        <div className="flex items-center justify-between border-b border-hairline pb-3">
-                            <div>
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-brick">
-                                    Dokumentasi Visual Kerja
-                                </span>
-                                <h3 className="text-base font-bold text-ink">
-                                    Unggah Bukti {uploadRole === 'before' ? 'Kondisi Awal (Before)' : 'Hasil Pengerjaan (After)'}
-                                </h3>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setUploadModalOpen(false)}
-                                className="text-ink-soft hover:text-ink p-1"
-                            >
-                                <XIcon className="w-5 h-5" />
-                            </button>
+            <ModalDialog
+                isOpen={uploadModalOpen}
+                onClose={() => setUploadModalOpen(false)}
+                labelledBy={uploadTitleId}
+                maxWidthClass="max-w-lg"
+            >
+                <div className="p-6 space-y-4">
+                    <div className="flex items-start justify-between border-b border-hairline pb-3">
+                        <div>
+                            <span className="text-xs font-semibold text-brick">
+                                Dokumentasi Kerja
+                            </span>
+                            <h1 id={uploadTitleId} className="text-base font-bold text-ink">
+                                Unggah Bukti {uploadRole === 'before' ? 'Kondisi Awal' : 'Hasil Pengerjaan'}
+                            </h1>
                         </div>
+                        <button
+                            type="button"
+                            onClick={() => setUploadModalOpen(false)}
+                            aria-label="Tutup dialog"
+                            className="text-ink-soft hover:text-ink p-1.5 rounded-md"
+                        >
+                            <XIcon className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                    </div>
 
                         <form onSubmit={handleExecuteUploadMedia} className="space-y-4">
                             <div className="space-y-1">
@@ -629,39 +618,11 @@ export const ProviderBookingDetailPage = ({ bookingId, onNavigate }) => {
                                     onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
                                             setSelectedFile(e.target.files[0]);
-                                            setDemoPhotoUrl('');
                                         }
                                     }}
                                     className="w-full text-xs text-ink border border-hairline bg-paper p-2 focus:outline-none"
                                 />
                                 <p className="text-[11px] text-ink-soft">Format: JPG, PNG, WEBP. Maksimal ukuran berkas 5MB.</p>
-                            </div>
-
-                            <div className="space-y-2 pt-2 border-t border-hairline">
-                                <label className="text-xs font-bold text-ink block">Atau Pilih Contoh Cepat (Mode Demo)</label>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    {demoPresets.filter(p => p.role === uploadRole).map((preset, idx) => (
-                                        <button
-                                            key={idx}
-                                            type="button"
-                                            onClick={() => {
-                                                setDemoPhotoUrl(preset.url);
-                                                setSelectedFile(null);
-                                                if (!uploadCaption) setUploadCaption(preset.caption);
-                                            }}
-                                            className={`p-2 border text-left text-xs transition-colors ${
-                                                demoPhotoUrl === preset.url
-                                                    ? 'border-brick bg-brick/10 font-bold text-brick'
-                                                    : 'border-hairline bg-paper hover:bg-hairline/30 text-ink'
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-1.5">
-                                                <PhotoIcon className="w-3.5 h-3.5 shrink-0" />
-                                                <span className="truncate">{preset.label}</span>
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
                             </div>
 
                             <Input
@@ -685,15 +646,14 @@ export const ProviderBookingDetailPage = ({ bookingId, onNavigate }) => {
                                     type="submit"
                                     variant="primary"
                                     size="sm"
-                                    disabled={uploadingMedia || (!selectedFile && !demoPhotoUrl)}
+                                    disabled={uploadingMedia || !selectedFile}
                                 >
                                     {uploadingMedia ? 'Menyimpan...' : 'Simpan Foto Bukti'}
                                 </Button>
                             </div>
                         </form>
-                    </div>
                 </div>
-            )}
+            </ModalDialog>
 
             <PhotoPreviewModal
                 isOpen={previewModal.open}

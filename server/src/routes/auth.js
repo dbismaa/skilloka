@@ -115,10 +115,13 @@ export async function formatUserResponse(userId) {
 /** Menyamarkan nomor HP untuk endpoint publik, mis. 081234567890 -> 0812****7890 */
 const maskPhone = (p) => (p && p.length > 8 ? `${p.slice(0, 4)}${'*'.repeat(p.length - 8)}${p.slice(-4)}` : p);
 
-// GET /auth/demo-users — daftar akun demo. Masuk tetap lewat POST /auth/login memakai login_hint + sandi demo.
+// GET /auth/demo-users — hanya tersedia saat ENABLE_DEMO_AUTH=true (lingkungan demonstrasi)
 router.get(
   '/auth/demo-users',
   wrap(async (req, res) => {
+    if (process.env.ENABLE_DEMO_AUTH !== 'true') {
+      return res.status(404).json({ success: false, message: 'Not found' });
+    }
     const users = await loadFormattedUsers(DEMO_USER_IDS);
     ok(
       res,

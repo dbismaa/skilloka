@@ -108,18 +108,11 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
       </div>
 
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-brick">
-            SURAT PENAWARAN RESMI
-          </span>
-          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink">
-            DEMO
-          </span>
-        </div>
+        <span className="text-xs font-semibold text-brick">Surat Penawaran Resmi</span>
         <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
           Tinjau Rincian Kesepakatan Biaya
         </h1>
-        <p className="text-xs text-ink-soft leading-relaxed">
+        <p className="text-sm text-ink-soft leading-relaxed">
           Penyedia telah memeriksa kebutuhan Anda dan menerbitkan rincian biaya resmi di bawah ini.
         </p>
       </div>
@@ -173,7 +166,11 @@ export const OfferDetailPage = ({ offerId = 301, onNavigate }) => {
               <span className="text-xs text-leaf/80">Jadwal resmi telah dikunci dalam kontrak pesanan.</span>
             </div>
           </div>
-          <Button variant="primary" size="sm" onClick={() => onNavigate && onNavigate('/pesanan/701')}>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => onNavigate && onNavigate(offer.booking_id ? `/pesanan/${offer.booking_id}` : '/pesanan')}
+          >
             Lihat Pesanan
           </Button>
         </div>

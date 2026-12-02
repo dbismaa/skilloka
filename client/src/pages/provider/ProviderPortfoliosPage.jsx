@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
+import { ConfirmationModal } from '../../components/common/ConfirmationModal';
+import { ModalDialog } from '../../components/common/ModalDialog';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { useToast } from '../../context/ToastContext';
 import {
   ArrowLeftIcon,
   PlusIcon,
   StoreIcon,
-  CheckCircleIcon,
   XIcon,
   ClipboardIcon,
 } from '../../components/common/Icons';
@@ -25,9 +26,11 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
   const [portfolios, setPortfolios] = useState([]);
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const modalTitleId = useId();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPortfolio, setEditingPortfolio] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -115,11 +118,10 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Apakah Anda yakin ingin menghapus karya portofolio ini?')) {
-      return;
-    }
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
+    const id = deleteTargetId;
+    setDeleteTargetId(null);
     try {
       await deleteProviderPortfolio(id);
       toast.info('Karya portofolio telah dihapus.');
@@ -226,7 +228,7 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => setDeleteTargetId(item.id)}
                     className="text-xs text-rust-red hover:underline font-semibold"
                   >
                     Hapus
@@ -238,30 +240,41 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
         </div>
       )}
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-ink/50 backdrop-blur-sm"
-            onClick={() => setModalOpen(false)}
-          />
-          <div className="relative w-full max-w-lg bg-surface border border-hairline rounded-lg p-6 shadow-2xl flex flex-col gap-4 z-10 animate-fade-in max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
-              <div>
-                <h3 className="text-base font-bold text-ink">
-                  {editingPortfolio ? 'Edit Karya Portofolio' : 'Tambah Karya Portofolio'}
-                </h3>
-                <p className="text-xs text-ink-soft mt-0.5">
-                  Tampilkan bukti nyata pengerjaan yang pernah Anda selesaikan.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="p-1 rounded text-ink-soft hover:text-ink"
-              >
-                <XIcon className="w-5 h-5" />
-              </button>
+      <ConfirmationModal
+        isOpen={Boolean(deleteTargetId)}
+        title="Hapus Karya Portofolio?"
+        message="Karya portofolio yang dihapus tidak dapat dikembalikan."
+        confirmLabel="Ya, Hapus"
+        confirmVariant="danger"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
+
+      <ModalDialog
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        labelledBy={modalTitleId}
+        maxWidthClass="max-w-lg"
+      >
+        <div className="p-6 flex flex-col gap-4 max-h-[86dvh] overflow-y-auto">
+          <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
+            <div>
+              <h1 id={modalTitleId} className="text-base font-bold text-ink">
+                {editingPortfolio ? 'Edit Karya Portofolio' : 'Tambah Karya Portofolio'}
+              </h1>
+              <p className="text-xs text-ink-soft mt-0.5">
+                Tampilkan bukti nyata pengerjaan yang pernah Anda selesaikan.
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              aria-label="Tutup dialog"
+              className="p-1.5 rounded-md text-ink-soft hover:text-ink"
+            >
+              <XIcon className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <Input
@@ -351,9 +364,8 @@ export const ProviderPortfoliosPage = ({ onNavigate }) => {
                 </Button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </ModalDialog>
     </div>
   );
 };

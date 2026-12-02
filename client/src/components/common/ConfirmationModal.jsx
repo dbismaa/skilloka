@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Button } from './Button';
+import { ModalDialog } from './ModalDialog';
 import { AlertCircleIcon, XIcon } from './Icons';
 
 export const ConfirmationModal = ({
@@ -13,36 +14,40 @@ export const ConfirmationModal = ({
   onCancel,
   children,
 }) => {
-  if (!isOpen) return null;
+  const titleId = useId();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 bg-ink/40 transition-opacity"
-        onClick={onCancel}
-      />
-      <div className="relative w-full max-w-md bg-surface border border-hairline rounded-md p-6 shadow-xl flex flex-col gap-4">
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onCancel}
+      labelledBy={titleId}
+      maxWidthClass="max-w-md"
+    >
+      <div className="p-5 sm:p-6 flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-paper border border-hairline text-brick flex items-center justify-center shrink-0">
-              <AlertCircleIcon className="w-5 h-5" />
+              <AlertCircleIcon className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h3 className="text-base font-bold text-ink">{title}</h3>
+            <h1 id={titleId} className="text-base font-bold text-ink">
+              {title}
+            </h1>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="p-1 rounded text-ink-soft hover:text-ink transition-colors"
+            aria-label="Tutup dialog"
+            className="p-1.5 rounded-md text-ink-soft hover:text-ink hover:bg-paper transition-colors"
           >
-            <XIcon className="w-5 h-5" />
+            <XIcon className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {message && <p className="text-sm text-ink-soft leading-relaxed">{message}</p>}
         {children && <div className="w-full">{children}</div>}
 
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-hairline mt-2">
-          <Button variant="secondary" size="md" onClick={onCancel}>
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-hairline mt-1">
+          <Button variant="secondary" size="md" onClick={onCancel} autoFocus>
             {cancelLabel}
           </Button>
           <Button variant={confirmVariant} size="md" onClick={onConfirm}>
@@ -50,6 +55,6 @@ export const ConfirmationModal = ({
           </Button>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 };

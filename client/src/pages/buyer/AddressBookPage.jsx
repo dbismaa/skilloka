@@ -154,18 +154,11 @@ export const AddressBookPage = ({ onNavigate }) => {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-brick">
-              BUKU ALAMAT PELANGGAN
-            </span>
-            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink">
-              DEMO
-            </span>
-          </div>
+          <span className="text-xs font-semibold text-brick">Buku Alamat Pelanggan</span>
           <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
             Kelola Alamat & Titik Lokasi
           </h1>
-          <p className="text-xs text-ink-soft">
+          <p className="text-sm text-ink-soft">
             Titik koordinat akurat memudahkan teknisi panggilan menemukan rumah Anda tanpa tersesat.
           </p>
         </div>

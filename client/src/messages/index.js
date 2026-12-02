@@ -74,7 +74,7 @@ export const statusTranslations = {
     confirmed: 'Pesanan Terkonfirmasi',
     on_the_way: 'Mitra Menuju Lokasi',
     in_progress: 'Sedang Dikerjakan',
-    awaiting_customer_approval: 'Menunggu Persetujuan Hasil',
+    awaiting_buyer_approval: 'Menunggu Persetujuan Hasil',
     completed: 'Pekerjaan Selesai',
     cancelled: 'Pesanan Dibatalkan',
     disputed: 'Dalam Sengketa',

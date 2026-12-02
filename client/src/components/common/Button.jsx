@@ -11,18 +11,20 @@ export const Button = ({
   onClick,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+  const baseStyles =
+    'inline-flex items-center justify-center gap-2 font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none cursor-pointer';
 
   const variants = {
-    primary: 'bg-brick hover:bg-brick-dk active:bg-brick-dk text-white border border-transparent shadow-none',
-    secondary: 'bg-surface hover:bg-paper text-ink border border-border shadow-none',
+    primary: 'bg-brick hover:bg-brick-dk active:bg-brick-dk text-white border border-transparent',
+    secondary: 'bg-surface hover:bg-paper text-ink border border-border',
+    danger: 'bg-rust-red hover:bg-red-800 text-white border border-transparent',
     subtle: 'bg-transparent hover:bg-hairline/60 text-ink-soft hover:text-ink border border-transparent',
   };
 
   const sizes = {
-    sm: 'text-sm py-1.5 px-3 rounded-md min-h-[38px]',
-    md: 'text-base py-2.5 px-4 rounded-md min-h-[44px]',
-    lg: 'text-lg py-3 px-6 rounded-md min-h-[50px] font-semibold',
+    sm: 'text-sm py-1.5 px-3 rounded-lg min-h-[38px]',
+    md: 'text-sm sm:text-base py-2 px-4 rounded-lg min-h-[44px]',
+    lg: 'text-base py-2.5 px-6 rounded-lg min-h-[48px] font-semibold',
   };
 
   return (

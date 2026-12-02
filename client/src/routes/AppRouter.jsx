@@ -20,7 +20,6 @@ import { ProviderServicesPage } from '../pages/provider/ProviderServicesPage';
 import { ProviderPortfoliosPage } from '../pages/provider/ProviderPortfoliosPage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { ChatPage } from '../components/chat/ChatPage';
-import { SecurityPage } from '../pages/SecurityPage';
 import { AccessGate } from '../components/auth/AccessGate';
 
 export const AppRouter = () => {
@@ -50,6 +49,33 @@ export const AppRouter = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  useEffect(() => {
+    const titleFor = (path) => {
+      if (path === '/') return 'SKILLOKA — Direktori & Pemesanan Jasa Lokal';
+      if (path === '/jasa') return 'Cari Jasa | SKILLOKA';
+      if (path.startsWith('/jasa/') && path.endsWith('/tanya')) return 'Tanyakan Layanan | SKILLOKA';
+      if (path.startsWith('/jasa/')) return 'Detail Layanan | SKILLOKA';
+      if (path.startsWith('/penawaran/')) return 'Rincian Penawaran | SKILLOKA';
+      if (path === '/pesanan') return 'Daftar Pesanan | SKILLOKA';
+      if (path.startsWith('/pesanan/')) return 'Rincian Pesanan | SKILLOKA';
+      if (path === '/alamat') return 'Buku Alamat | SKILLOKA';
+      if (path === '/cara-kerja') return 'Cara Kerja | SKILLOKA';
+      if (path === '/pesan' || path.startsWith('/pesan/')) return 'Pesan | SKILLOKA';
+      if (path === '/mitra' || path === '/mitra/ringkasan') return 'Ringkasan Kios Mitra | SKILLOKA';
+      if (path.startsWith('/mitra/pesan')) return 'Pesan Mitra | SKILLOKA';
+      if (path.includes('/buat-penawaran')) return 'Buat Penawaran | SKILLOKA';
+      if (path === '/mitra/permintaan-langsung') return 'Pertanyaan Layanan | SKILLOKA';
+      if (path.startsWith('/mitra/pesanan')) return 'Pesanan Mitra | SKILLOKA';
+      if (path === '/mitra/jadwal') return 'Jadwal Kios | SKILLOKA';
+      if (path === '/mitra/wilayah-layanan') return 'Wilayah Layanan | SKILLOKA';
+      if (path === '/mitra/layanan') return 'Kelola Layanan | SKILLOKA';
+      if (path === '/mitra/portofolio') return 'Portofolio Mitra | SKILLOKA';
+      if (path.startsWith('/admin')) return 'Panel Admin | SKILLOKA';
+      return 'SKILLOKA — Direktori & Pemesanan Jasa Lokal';
+    };
+    document.title = titleFor(currentPath);
+  }, [currentPath]);
+
   const navigate = (url) => {
     const [pathPart, queryPart] = url.split('?');
     const newPath = pathPart || '/';
@@ -75,7 +101,6 @@ export const AppRouter = () => {
 
   const renderContent = () => {
     const page = renderPage();
-    if (currentPath === '/keamanan') return guard(page);
     if (currentPath.startsWith('/admin')) return guard(page, ['admin']);
     if (currentPath.startsWith('/mitra')) return guard(page, ['provider']);
     if (currentPath === '/pesan' || currentPath.startsWith('/pesan/')) return guard(page);
@@ -92,10 +117,6 @@ export const AppRouter = () => {
   };
 
   const renderPage = () => {
-    if (currentPath === '/keamanan') {
-      return <SecurityPage onNavigate={navigate} />;
-    }
-
     if (currentPath === '/') {
       return <HomePage onNavigate={navigate} />;
     }

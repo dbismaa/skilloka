@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { Button } from '../common/Button';
+import { ModalDialog } from '../common/ModalDialog';
 import { AlertCircleIcon, XIcon, ShieldCheckIcon } from '../common/Icons';
 import { createDispute } from '../../api/buyer';
 import { useToast } from '../../context/ToastContext';
@@ -11,11 +12,14 @@ export const DisputeModal = ({
   onSubmitSuccess,
 }) => {
   const toast = useToast();
+  const titleId = useId();
+  const categoryId = useId();
+  const descId = useId();
   const [category, setCategory] = useState('poor_quality');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (!isOpen || !booking) return null;
+  if (!booking) return null;
 
   const categories = [
     { value: 'poor_quality', label: 'Kualitas Pekerjaan Buruk / Tidak Sesuai Spesifikasi' },
@@ -38,53 +42,60 @@ export const DisputeModal = ({
         dispute_category: category,
         description: description.trim(),
       });
-      toast.success('Komplain resmi berhasil diajukan dan diteruskan ke administrator platform.');
+      toast.success('Komplain resmi berhasil diajukan dan diteruskan ke administrator.');
       if (onSubmitSuccess) {
         onSubmitSuccess(res);
       }
       onClose();
     } catch (err) {
-      toast.error(err.message || 'Gagal mengajukan komplain');
+      toast.error(err.message || 'Gagal mengajukan komplain.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 bg-ink/60 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
-      <div className="relative w-full max-w-lg bg-surface border border-hairline rounded-lg p-6 shadow-2xl flex flex-col gap-5 z-10 animate-fade-in">
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy={titleId}
+      maxWidthClass="max-w-lg"
+    >
+      <div className="p-5 sm:p-6 flex flex-col gap-5">
         <div className="flex items-start justify-between gap-3 border-b border-hairline pb-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-full bg-brick/10 border border-brick/30 text-brick flex items-center justify-center shrink-0 mt-0.5">
-              <AlertCircleIcon className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-full bg-rust-red/10 border border-rust-red/30 text-rust-red flex items-center justify-center shrink-0 mt-0.5">
+              <AlertCircleIcon className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-ink">Buka Komplain / Sengketa Resmi</h3>
+              <h1 id={titleId} className="text-base font-bold text-ink">
+                Ajukan Komplain / Sengketa Resmi
+              </h1>
               <p className="text-xs text-ink-soft mt-0.5">
-                Pesanan #{booking.id} • {booking.service?.title}
+                Pesanan #{booking.booking_code || booking.id} • {booking.service?.title || booking.service_title}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-ink-soft hover:text-ink transition-colors"
+            aria-label="Tutup dialog"
+            className="p-1.5 rounded-md text-ink-soft hover:text-ink hover:bg-paper transition-colors"
           >
-            <XIcon className="w-5 h-5" />
+            <XIcon className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-ink">Pilih Kategori Masalah:</label>
+            <label htmlFor={categoryId} className="text-xs font-semibold text-ink">
+              Kategori Masalah
+            </label>
             <select
+              id={categoryId}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full p-2.5 text-xs bg-paper border border-hairline rounded-md focus:outline-none focus:border-brick font-medium text-ink"
+              className="w-full min-h-[44px] px-3 py-2 text-sm bg-paper border border-border rounded-md focus:border-brick font-medium text-ink"
             >
               {categories.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -95,28 +106,31 @@ export const DisputeModal = ({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-ink flex items-center justify-between">
-              <span>Kronologi & Rincian Masalah</span>
-              <span className="text-[10px] text-ink-soft font-normal tabular-nums">
+            <label htmlFor={descId} className="text-xs font-semibold text-ink flex items-center justify-between">
+              <span>Kronologi & Rincian Masalah (Min. 15 Karakter)</span>
+              <span className="text-[11px] text-ink-soft font-normal tabular-nums">
                 {description.length}/3000
               </span>
             </label>
             <textarea
+              id={descId}
               rows={5}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={3000}
-              placeholder="Jelaskan secara jelas apa yang terjadi di lapangan, bagian pekerjaan mana yang tidak sesuai, dan kerugian yang Anda alami..."
-              className="w-full p-3 text-xs bg-paper border border-hairline rounded-md focus:outline-none focus:border-brick resize-none leading-relaxed"
+              minLength={15}
+              autoFocus
+              placeholder="Jelaskan secara kronologis kejadian di lapangan dan bagian yang tidak sesuai kesepakatan..."
+              className="w-full p-3 text-sm bg-paper border border-border rounded-md focus:outline-none focus:border-brick leading-relaxed"
               required
             />
           </div>
 
-          <div className="p-3 bg-paper rounded border border-hairline text-[11px] text-ink-soft flex items-start gap-2.5">
-            <ShieldCheckIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" />
-            <div className="leading-relaxed">
-              <b>Proses Mediasi Platform:</b> Pengajuan komplain resmi akan menangguhkan pesanan ini ke status <i>Disputed</i>. Administrator platform akan memeriksa riwayat kesepakatan, pesan obrolan, dan memediasi kedua pihak sesuai SOP perlindungan transaksi SKILLOKA.
-            </div>
+          <div className="p-3 bg-paper rounded-md border border-hairline text-xs text-ink-soft flex items-start gap-2.5">
+            <ShieldCheckIcon className="w-4 h-4 text-brick shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="leading-relaxed">
+              <strong className="text-ink">Proses mediasi:</strong> Status pesanan akan ditangguhkan ke <em>Dalam Sengketa</em> dan kronologi Anda dienkripsi sebelum dikirim ke administrator untuk mediasi.
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-hairline">
@@ -124,11 +138,11 @@ export const DisputeModal = ({
               Batal
             </Button>
             <Button variant="danger" size="md" type="submit" loading={submitting}>
-              Ajukan Komplain Resmi
+              Kirim Komplain
             </Button>
           </div>
         </form>
       </div>
-    </div>
+    </ModalDialog>
   );
 };

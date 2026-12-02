@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { ServiceCard } from '../../components/catalog/ServiceCard';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { Button } from '../../components/common/Button';
+import { ModalDialog } from '../../components/common/ModalDialog';
 import {
   FilterIcon,
   XIcon,
@@ -35,6 +36,11 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
   const [locating, setLocating] = useState(false);
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const filterTitleId = useId();
+  const desktopAreaId = useId();
+  const desktopCatId = useId();
+  const mobileAreaId = useId();
+  const mobileCatId = useId();
 
   useEffect(() => {
     let isMounted = true;
@@ -285,9 +291,7 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
         <aside className="hidden md:flex flex-col gap-4 p-4 bg-surface border border-hairline rounded-md sticky top-20 shadow-none">
           <div className="flex flex-col gap-1 pb-3 border-b border-hairline">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-ink tracking-wider uppercase">
-                LEMBAR SARINGAN JASA
-              </span>
+              <span className="text-sm font-bold text-ink">Filter Layanan</span>
               {activeFiltersCount > 0 && (
                 <button
                   type="button"
@@ -298,23 +302,21 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-ink-soft">
-              <span className="inline-block w-2 h-2 rounded-full bg-brick" />
-              <span>POS WILAYAH: KOTA BOGOR</span>
-            </div>
+            <span className="text-xs text-ink-soft">Wilayah pilot: Kota Bogor</span>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-ink flex items-center gap-1.5">
-              <MapPinIcon className="w-3.5 h-3.5 text-brick" />
+            <label htmlFor={desktopAreaId} className="text-xs font-bold text-ink flex items-center gap-1.5">
+              <MapPinIcon className="w-3.5 h-3.5 text-brick" aria-hidden="true" />
               <span>Pilihan Kecamatan</span>
             </label>
             <select
+              id={desktopAreaId}
               value={selectedArea}
               onChange={(e) => setSelectedArea(e.target.value)}
-              className="w-full min-h-[42px] px-3 py-2 text-xs text-ink bg-paper/60 border border-border rounded-md focus:border-brick"
+              className="w-full min-h-[42px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-lg focus:border-brick"
             >
-              <option value="">Semua Kecamatan (Area Pilot)</option>
+              <option value="">Semua Kecamatan</option>
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
@@ -324,14 +326,15 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-ink flex items-center gap-1.5">
-              <WrenchIcon className="w-3.5 h-3.5 text-brick" />
+            <label htmlFor={desktopCatId} className="text-xs font-bold text-ink flex items-center gap-1.5">
+              <WrenchIcon className="w-3.5 h-3.5 text-brick" aria-hidden="true" />
               <span>Kategori Keahlian</span>
             </label>
             <select
+              id={desktopCatId}
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full min-h-[42px] px-3 py-2 text-xs text-ink bg-paper/60 border border-border rounded-md focus:border-brick"
+              className="w-full min-h-[42px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-lg focus:border-brick"
             >
               <option value="">Semua Kategori</option>
               {categories.map((c) => (
@@ -352,22 +355,19 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
           <div className="pt-2 border-t border-hairline">
             <button
               type="button"
+              aria-pressed={availableOnly}
               onClick={() => setAvailableOnly(!availableOnly)}
-              className={`w-full p-2.5 rounded-md border text-xs flex items-center justify-between transition-colors ${
+              className={`w-full p-2.5 rounded-lg border text-xs flex items-center justify-between transition-colors ${
                 availableOnly
                   ? 'bg-leaf/10 border-leaf text-leaf font-semibold'
                   : 'bg-paper border-hairline text-ink-soft hover:text-ink'
               }`}
             >
               <div className="flex items-center gap-2">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    availableOnly ? 'bg-leaf animate-pulse' : 'bg-border'
-                  }`}
-                />
+                <span className={`w-2 h-2 rounded-full ${availableOnly ? 'bg-leaf' : 'bg-border'}`} />
                 <span>Hanya yang siap terima order</span>
               </div>
-              {availableOnly && <CheckIcon className="w-3.5 h-3.5 text-leaf" />}
+              {availableOnly && <CheckIcon className="w-3.5 h-3.5 text-leaf" aria-hidden="true" />}
             </button>
           </div>
 
@@ -430,114 +430,108 @@ export const CatalogPage = ({ searchParams = {}, onNavigate }) => {
         </section>
       </div>
 
-      {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-          <div
-            className="fixed inset-0 bg-ink/40"
-            onClick={() => setMobileDrawerOpen(false)}
-          />
-          <div className="relative ml-auto w-full max-w-xs bg-surface h-full p-5 overflow-y-auto flex flex-col justify-between shadow-xl">
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1 pb-3 border-b border-hairline">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-ink tracking-wider uppercase">
-                    LEMBAR SARINGAN JASA
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileDrawerOpen(false)}
-                    className="p-1 rounded text-ink-soft hover:text-ink"
-                  >
-                    <XIcon className="w-5 h-5" />
-                  </button>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-ink-soft">
-                  <span className="inline-block w-2 h-2 rounded-full bg-brick" />
-                  <span>POS WILAYAH: KOTA BOGOR</span>
-                </div>
+      <ModalDialog
+        isOpen={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        labelledBy={filterTitleId}
+        maxWidthClass="max-w-md"
+      >
+        <div className="p-5 max-h-[85dvh] overflow-y-auto flex flex-col justify-between gap-5">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between pb-3 border-b border-hairline">
+              <div>
+                <h1 id={filterTitleId} className="text-base font-bold text-ink">
+                  Filter Layanan
+                </h1>
+                <p className="text-xs text-ink-soft">Wilayah pilot: Kota Bogor</p>
               </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-ink flex items-center gap-1.5">
-                  <MapPinIcon className="w-3.5 h-3.5 text-brick" />
-                  <span>Kecamatan</span>
-                </label>
-                <select
-                  value={selectedArea}
-                  onChange={(e) => setSelectedArea(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
-                >
-                  <option value="">Semua Kecamatan</option>
-                  {areas.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-ink flex items-center gap-1.5">
-                  <WrenchIcon className="w-3.5 h-3.5 text-brick" />
-                  <span>Kategori Jasa</span>
-                </label>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-md"
-                >
-                  <option value="">Semua Kategori</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-2 pt-1">
-                <label className="text-xs font-bold text-ink">
-                  Mode Pelaksanaan Layanan
-                </label>
-                {renderModeSelector(true)}
-              </div>
-
-              <div className="pt-2 border-t border-hairline">
-                <button
-                  type="button"
-                  onClick={() => setAvailableOnly(!availableOnly)}
-                  className={`w-full p-2.5 rounded-md border text-xs flex items-center justify-between transition-colors ${
-                    availableOnly
-                      ? 'bg-leaf/10 border-leaf text-leaf font-semibold'
-                      : 'bg-paper border-hairline text-ink-soft hover:text-ink'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        availableOnly ? 'bg-leaf animate-pulse' : 'bg-border'
-                      }`}
-                    />
-                    <span>Hanya yang siap terima order</span>
-                  </div>
-                  {availableOnly && <CheckIcon className="w-3.5 h-3.5 text-leaf" />}
-                </button>
-              </div>
+              <button
+                type="button"
+                aria-label="Tutup filter"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="p-1.5 rounded-md text-ink-soft hover:text-ink"
+              >
+                <XIcon className="w-5 h-5" aria-hidden="true" />
+              </button>
             </div>
 
-            <div className="pt-4 border-t border-dashed border-border flex flex-col gap-2 mt-4">
-              <Button variant="primary" size="md" onClick={handleApplyFilter} className="w-full">
-                Terapkan Saringan
-              </Button>
-              {activeFiltersCount > 0 && (
-                <Button variant="subtle" size="sm" onClick={handleResetFilter} className="w-full text-xs">
-                  Hapus Saringan
-                </Button>
-              )}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={mobileAreaId} className="text-xs font-bold text-ink flex items-center gap-1.5">
+                <MapPinIcon className="w-3.5 h-3.5 text-brick" aria-hidden="true" />
+                <span>Kecamatan</span>
+              </label>
+              <select
+                id={mobileAreaId}
+                value={selectedArea}
+                onChange={(e) => setSelectedArea(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-lg"
+              >
+                <option value="">Semua Kecamatan</option>
+                {areas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={mobileCatId} className="text-xs font-bold text-ink flex items-center gap-1.5">
+                <WrenchIcon className="w-3.5 h-3.5 text-brick" aria-hidden="true" />
+                <span>Kategori Jasa</span>
+              </label>
+              <select
+                id={mobileCatId}
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 text-sm text-ink bg-paper/60 border border-border rounded-lg"
+              >
+                <option value="">Semua Kategori</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-1">
+              <span className="text-xs font-bold text-ink">Mode Pelaksanaan Layanan</span>
+              {renderModeSelector(true)}
+            </div>
+
+            <div className="pt-2 border-t border-hairline">
+              <button
+                type="button"
+                aria-pressed={availableOnly}
+                onClick={() => setAvailableOnly(!availableOnly)}
+                className={`w-full p-2.5 rounded-lg border text-xs flex items-center justify-between transition-colors ${
+                  availableOnly
+                    ? 'bg-leaf/10 border-leaf text-leaf font-semibold'
+                    : 'bg-paper border-hairline text-ink-soft hover:text-ink'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${availableOnly ? 'bg-leaf' : 'bg-border'}`} />
+                  <span>Hanya yang siap terima order</span>
+                </div>
+                {availableOnly && <CheckIcon className="w-3.5 h-3.5 text-leaf" aria-hidden="true" />}
+              </button>
             </div>
           </div>
+
+          <div className="pt-4 border-t border-hairline flex flex-col gap-2">
+            <Button variant="primary" size="md" onClick={handleApplyFilter} className="w-full">
+              Terapkan Filter
+            </Button>
+            {activeFiltersCount > 0 && (
+              <Button variant="subtle" size="sm" onClick={handleResetFilter} className="w-full text-xs">
+                Reset Filter
+              </Button>
+            )}
+          </div>
         </div>
-      )}
+      </ModalDialog>
     </div>
   );
 };

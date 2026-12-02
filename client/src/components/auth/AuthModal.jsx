@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth, DEMO_PASSWORD } from '../../context/AuthContext';
+import React, { useState, useEffect, useId } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
+import { ModalDialog } from '../common/ModalDialog';
 import {
   XIcon,
   CheckCircleIcon,
@@ -12,11 +13,16 @@ import {
   AlertCircleIcon,
 } from '../common/Icons';
 
-export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) => {
+export const AuthModal = ({ isOpen, onClose, initialTab = 'login', onNavigate }) => {
   const { demoUsers, switchUser, login, register, logout, user } = useAuth();
   const toast = useToast();
+  const titleId = useId();
 
-  const [activeTab, setActiveTab] = useState(initialTab);
+  // Gunakan tab 'demo' hanya bila server menyediakan akun demo (ENABLE_DEMO_AUTH=true).
+  // Bila tidak, default ke 'login'.
+  const resolvedInitialTab = initialTab === 'demo' && demoUsers.length === 0 ? 'login' : initialTab;
+
+  const [activeTab, setActiveTab] = useState(resolvedInitialTab);
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,12 +37,10 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
 
   useEffect(() => {
     if (isOpen) {
-      setActiveTab(initialTab);
+      setActiveTab(resolvedInitialTab);
       setErrorMsg('');
     }
-  }, [isOpen, initialTab]);
-
-  if (!isOpen) return null;
+  }, [isOpen, resolvedInitialTab]);
 
   const goHomeFor = (u) => {
     if (!onNavigate) return;
@@ -45,13 +49,16 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
     else onNavigate('/');
   };
 
-  // Masuk dengan akun demo: tetap melalui POST /auth/login (kata sandi demo), bukan menyamar tanpa sandi
   const handleQuickSwitch = async (targetUser) => {
     setErrorMsg('');
     setSwitchingId(targetUser.id);
     try {
       const loggedUser = await switchUser(targetUser);
-      toast.success(`Masuk sebagai ${loggedUser.full_name} (${loggedUser.primary_role === 'provider' ? 'Mitra' : loggedUser.primary_role === 'admin' ? 'Admin' : 'Pelanggan'})`);
+      toast.success(
+        `Masuk sebagai ${loggedUser.full_name} (${
+          loggedUser.primary_role === 'provider' ? 'Mitra' : loggedUser.primary_role === 'admin' ? 'Admin' : 'Pelanggan'
+        })`
+      );
       onClose();
       goHomeFor(loggedUser);
     } catch (err) {
@@ -76,7 +83,7 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
     setLoading(true);
     try {
       const loggedUser = await login(loginIdentifier, password);
-      toast.success(`Selamat datang kembali, ${loggedUser.full_name}!`);
+      toast.success(`Selamat datang kembali, ${loggedUser.full_name}.`);
       setPassword('');
       onClose();
       goHomeFor(loggedUser);
@@ -100,17 +107,9 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
         role: regRole,
       });
       setRegPassword('');
-
-      toast.success(`Akun ${newUser.full_name} berhasil dibuat!`);
+      toast.success(`Akun ${newUser.full_name} berhasil dibuat.`);
       onClose();
-
-      if (onNavigate) {
-        if (newUser.primary_role === 'provider') {
-          onNavigate('/mitra');
-        } else {
-          onNavigate('/');
-        }
-      }
+      goHomeFor(newUser);
     } catch (err) {
       setErrorMsg(err.message || 'Pendaftaran akun gagal.');
     } finally {
@@ -119,70 +118,68 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-surface border border-hairline rounded-lg shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy={titleId}
+      maxWidthClass="max-w-lg"
+      className="overflow-hidden"
+    >
+      <div className="flex flex-col max-h-[88dvh]">
         <div className="p-4 sm:p-5 border-b border-hairline flex items-center justify-between bg-paper/50">
           <div>
-            <h2 className="text-lg font-bold text-ink">{user ? 'Kelola Akun' : 'Masuk / Daftar'}</h2>
+            <h1 id={titleId} className="text-lg font-bold text-ink">
+              {user ? 'Kelola Akun' : 'Masuk atau Daftar'}
+            </h1>
             <p className="text-xs text-ink-soft">
-              {user ? 'Ganti ke akun demo lain atau keluar dari sesi ini.' : 'Masuk dengan akun demo atau akun Anda sendiri.'}
+              {user ? 'Ganti akun uji atau keluar dari sesi aktif.' : 'Pilih akun uji cepat atau masuk dengan nomor WhatsApp / email.'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Tutup dialog akun"
             className="p-1.5 text-ink-soft hover:text-ink hover:bg-hairline/60 rounded-md transition-colors"
           >
-            <XIcon className="w-5 h-5" />
+            <XIcon className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         <div className="flex border-b border-hairline bg-paper/30 px-4 pt-2 gap-2 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => { setActiveTab('demo'); setErrorMsg(''); }}
-            className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === 'demo'
-                ? 'border-brick text-brick'
-                : 'border-transparent text-ink-soft hover:text-ink'
-            }`}
-          >
-            Pilih Akun Demo (1-Klik)
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('login'); setErrorMsg(''); }}
-            className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === 'login'
-                ? 'border-brick text-brick'
-                : 'border-transparent text-ink-soft hover:text-ink'
-            }`}
-          >
-            Masuk Kata Sandi
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('register'); setErrorMsg(''); }}
-            className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === 'register'
-                ? 'border-brick text-brick'
-                : 'border-transparent text-ink-soft hover:text-ink'
-            }`}
-          >
-            Daftar Baru
-          </button>
+          {[
+            ...(demoUsers.length > 0 ? [{ id: 'demo', label: 'Akun Uji Cepat' }] : []),
+            { id: 'login', label: 'Masuk Sandi' },
+            { id: 'register', label: 'Daftar Baru' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(tab.id);
+                setErrorMsg('');
+              }}
+              aria-current={activeTab === tab.id ? 'true' : undefined}
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                activeTab === tab.id
+                  ? 'border-brick text-brick'
+                  : 'border-transparent text-ink-soft hover:text-ink'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         <div className="p-5 overflow-y-auto flex-1">
           {errorMsg && (
-            <div className="mb-4 p-3 rounded bg-brick/10 border border-brick/30 text-brick text-xs flex items-center gap-2">
-              <AlertCircleIcon className="w-4 h-4 shrink-0" />
+            <div role="alert" className="mb-4 p-3 rounded-md bg-rust-red/10 border border-rust-red/30 text-rust-red text-xs flex items-center gap-2">
+              <AlertCircleIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {user && (
-            <div className="mb-4 p-3 rounded-md border border-hairline bg-paper/60 flex items-center justify-between gap-3">
+            <div className="mb-4 p-3 rounded-lg border border-hairline bg-paper/60 flex items-center justify-between gap-3">
               <div className="text-xs text-ink-soft min-w-0">
                 Sedang masuk sebagai <strong className="text-ink">{user.full_name}</strong>
                 <span className="block truncate">{user.email || user.phone}</span>
@@ -194,12 +191,10 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
           )}
 
           {activeTab === 'demo' && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2.5">
               <div className="text-xs text-ink-soft mb-1 flex items-start gap-1.5">
-                <LockIcon className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                <span>
-                  Akun demo tetap masuk melalui verifikasi kata sandi di server (sandi demo: <code className="font-mono text-ink">{DEMO_PASSWORD}</code>).
-                </span>
+                <LockIcon className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+                <span>Pilih akun di bawah untuk masuk langsung ke mode demonstrasi.</span>
               </div>
 
               {demoUsers.map((u) => {
@@ -208,37 +203,37 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
                 const isAdmin = u.primary_role === 'admin';
 
                 return (
-                  <div
+                  <button
                     key={u.id}
-                    onClick={() => !switchingId && !isCurrent && handleQuickSwitch(u)}
-                    className={`p-3.5 rounded-md border text-left cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                    type="button"
+                    disabled={Boolean(switchingId) || isCurrent}
+                    onClick={() => handleQuickSwitch(u)}
+                    className={`w-full p-3.5 rounded-lg border text-left transition-colors flex items-center justify-between gap-3 ${
                       isCurrent
-                        ? 'bg-brick/5 border-brick text-ink'
-                        : 'bg-paper/50 border-hairline hover:border-border hover:bg-paper'
+                        ? 'bg-brick/5 border-brick text-ink cursor-default'
+                        : 'bg-paper/40 border-hairline hover:border-border hover:bg-paper cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`w-9 h-9 rounded-md flex items-center justify-center font-bold text-sm text-white shrink-0 ${
-                          isAdmin ? 'bg-ink' : isProv ? 'bg-ink' : 'bg-brick'
+                          isAdmin || isProv ? 'bg-ink' : 'bg-brick'
                         }`}
                       >
                         {isAdmin ? 'A' : isProv ? 'M' : 'P'}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-bold text-ink">{u.full_name}</span>
-                          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                            isAdmin
-                              ? 'bg-ink text-white'
-                              : isProv
-                              ? 'bg-ink text-white'
-                              : 'bg-amber-500 text-ink'
-                          }`}>
-                            {isAdmin ? 'ADMIN' : isProv ? 'MITRA' : 'PELANGGAN'}
+                          <span
+                            className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+                              isAdmin || isProv ? 'bg-ink text-white' : 'bg-brick/15 text-brick'
+                            }`}
+                          >
+                            {isAdmin ? 'Admin' : isProv ? 'Mitra' : 'Pelanggan'}
                           </span>
                         </div>
-                        <span className="text-xs text-ink-soft block mt-0.5">
+                        <span className="text-xs text-ink-soft block mt-0.5 truncate">
                           {isProv && u.provider_profile
                             ? u.provider_profile.display_name
                             : u.login_hint || u.email}
@@ -248,17 +243,17 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
 
                     <div className="shrink-0">
                       {isCurrent ? (
-                        <span className="text-xs font-bold text-brick flex items-center gap-1">
-                          <CheckCircleIcon className="w-4 h-4" />
+                        <span className="text-xs font-semibold text-brick flex items-center gap-1">
+                          <CheckCircleIcon className="w-4 h-4" aria-hidden="true" />
                           <span>Aktif</span>
                         </span>
                       ) : (
-                        <span className="text-xs font-semibold text-ink-soft bg-paper px-2.5 py-1 rounded border border-hairline hover:text-ink">
+                        <span className="text-xs font-semibold text-ink-soft bg-surface px-2.5 py-1 rounded border border-hairline">
                           {switchingId === u.id ? 'Masuk...' : 'Masuk'}
                         </span>
                       )}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -272,6 +267,10 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
                 onChange={(e) => setLoginIdentifier(e.target.value)}
                 placeholder="Contoh: 081234567890"
                 autoComplete="username"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoFocus
                 required
               />
               <Input
@@ -295,14 +294,19 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
                 label="Nama Lengkap"
                 value={regName}
                 onChange={(e) => setRegName(e.target.value)}
-                placeholder="Nama sesuai KTP"
+                placeholder="Nama lengkap Anda"
+                autoComplete="name"
+                autoFocus
                 required
               />
               <Input
                 label="Nomor WhatsApp Aktif"
+                type="tel"
+                inputMode="tel"
                 value={regPhone}
                 onChange={(e) => setRegPhone(e.target.value)}
                 placeholder="Contoh: 081299887766"
+                autoComplete="tel"
                 required
               />
               <Input
@@ -311,6 +315,9 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
                 placeholder="nama@email.com"
+                autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
               />
               <Input
                 label="Kata Sandi (Minimal 8 Karakter)"
@@ -323,33 +330,47 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
                 required
               />
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-ink">Daftar Sebagai:</label>
+              <fieldset className="flex flex-col gap-2">
+                <legend className="text-xs font-semibold text-ink mb-1">Daftar Sebagai</legend>
                 <div className="grid grid-cols-2 gap-3">
-                  <div
-                    onClick={() => setRegRole('buyer')}
-                    className={`p-3 rounded-md border cursor-pointer text-center transition-colors ${
+                  <label
+                    className={`p-3 rounded-lg border cursor-pointer text-center transition-colors flex flex-col items-center gap-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brick has-[:focus-visible]:outline-offset-2 ${
                       regRole === 'buyer'
-                        ? 'border-brick bg-brick/5 font-bold text-brick'
-                        : 'border-hairline bg-paper/50 text-ink-soft'
+                        ? 'border-brick bg-brick/5 font-semibold text-brick'
+                        : 'border-hairline bg-paper/50 text-ink-soft hover:border-border'
                     }`}
                   >
-                    <ReceiptIcon className="w-5 h-5 mx-auto mb-1" />
-                    <span className="text-xs">Pencari Jasa (Pelanggan)</span>
-                  </div>
-                  <div
-                    onClick={() => setRegRole('provider')}
-                    className={`p-3 rounded-md border cursor-pointer text-center transition-colors ${
+                    <input
+                      type="radio"
+                      name="register_role"
+                      value="buyer"
+                      checked={regRole === 'buyer'}
+                      onChange={() => setRegRole('buyer')}
+                      className="visually-hidden"
+                    />
+                    <ReceiptIcon className="w-5 h-5" aria-hidden="true" />
+                    <span className="text-xs">Pencari Jasa</span>
+                  </label>
+                  <label
+                    className={`p-3 rounded-lg border cursor-pointer text-center transition-colors flex flex-col items-center gap-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brick has-[:focus-visible]:outline-offset-2 ${
                       regRole === 'provider'
-                        ? 'border-brick bg-brick/5 font-bold text-brick'
-                        : 'border-hairline bg-paper/50 text-ink-soft'
+                        ? 'border-brick bg-brick/5 font-semibold text-brick'
+                        : 'border-hairline bg-paper/50 text-ink-soft hover:border-border'
                     }`}
                   >
-                    <StoreIcon className="w-5 h-5 mx-auto mb-1" />
-                    <span className="text-xs">Penyedia Jasa (Mitra Kios)</span>
-                  </div>
+                    <input
+                      type="radio"
+                      name="register_role"
+                      value="provider"
+                      checked={regRole === 'provider'}
+                      onChange={() => setRegRole('provider')}
+                      className="visually-hidden"
+                    />
+                    <StoreIcon className="w-5 h-5" aria-hidden="true" />
+                    <span className="text-xs">Penyedia Jasa</span>
+                  </label>
                 </div>
-              </div>
+              </fieldset>
 
               <Button type="submit" variant="primary" loading={loading} className="w-full mt-2">
                 Daftar Akun Baru
@@ -358,6 +379,6 @@ export const AuthModal = ({ isOpen, onClose, initialTab = 'demo', onNavigate }) 
           )}
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 };

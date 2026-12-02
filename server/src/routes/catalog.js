@@ -8,7 +8,6 @@ import { ok, wrap, idParam, num, HttpError } from '../utils/http.js';
 const router = Router();
 const PER_PAGE = 12;
 const FALLBACK_IMAGE = '/images/services/photo-1581092160607-ee22621dd758.jpg';
-const BADGES = ['Kontak Terverifikasi', 'Keahlian Terdaftar', 'Bergaransi Personal'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // Syarat layanan tampil di katalog publik
@@ -75,6 +74,9 @@ const CARD_SELECT = `
          pp.workshop_address, pp.workshop_latitude, pp.workshop_longitude, pp.onboarding_status,
          ba.name AS base_area_name,
          rv.reviews_avg_rating, rv.reviews_count,
+         u.phone_verified_at,
+         (SELECT 1 FROM provider_verifications pv
+           WHERE pv.provider_id = s.provider_id AND pv.verification_status = 'approved' LIMIT 1) AS skill_verified,
          (SELECT m.file_path FROM service_media m WHERE m.service_id = s.id ORDER BY m.sort_order, m.id LIMIT 1) AS image_path,
          COALESCE((SELECT array_agg(a.name ORDER BY a.id)
                      FROM provider_service_areas psa JOIN areas a ON a.id = psa.area_id
@@ -82,6 +84,7 @@ const CARD_SELECT = `
     FROM services s
     JOIN provider_profiles pp ON pp.user_id = s.provider_id
     JOIN service_categories c ON c.id = s.category_id
+    JOIN users u ON u.id = s.provider_id
     LEFT JOIN areas ba ON ba.id = pp.base_area_id
     LEFT JOIN LATERAL (
            SELECT AVG(r.rating) AS reviews_avg_rating, COUNT(*)::int AS reviews_count
@@ -89,6 +92,11 @@ const CARD_SELECT = `
 
 function formatServiceCard(s) {
   const rating = ratingOf(s.reviews_avg_rating);
+  // Badge dihitung dari data nyata: "Kontak Terverifikasi" dari phone_verified_at,
+  // "Keahlian Terdaftar" dari provider_verifications yang disetujui.
+  const badges = [];
+  if (s.phone_verified_at) badges.push('Kontak Terverifikasi');
+  if (s.skill_verified) badges.push('Keahlian Terdaftar');
   return {
     id: Number(s.id),
     title: s.title,
@@ -106,7 +114,8 @@ function formatServiceCard(s) {
       display_name: s.display_name || '',
       base_area_name: s.base_area_name || '',
       is_available: Boolean(s.is_available),
-      phone_verified: true,
+      phone_verified: Boolean(s.phone_verified_at),
+      badges,
       rating,
       reviews_count: s.reviews_count,
     },

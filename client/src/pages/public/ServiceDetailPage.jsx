@@ -111,14 +111,9 @@ export const ServiceDetailPage = ({ serviceId, onNavigate }) => {
               className="w-full h-full object-cover"
             />
             <div className="absolute top-3 left-3 flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded text-xs font-semibold bg-ink/85 text-white tracking-wide">
+              <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-ink/85 text-white">
                 {modeLabel}
               </span>
-              {service.is_demo && (
-                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500 text-ink tracking-wider">
-                  DEMO
-                </span>
-              )}
             </div>
           </div>
 

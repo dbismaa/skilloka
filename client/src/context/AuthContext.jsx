@@ -4,8 +4,6 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 // (cookie httpOnly yang tidak bisa dibaca JavaScript). Saat aplikasi dibuka, frontend
 // menanyakan ke REST API GET /api/v1/auth/me siapa pengguna yang sedang login.
 
-export const DEMO_PASSWORD = 'password123';
-
 const AuthContext = createContext(null);
 
 async function postJson(url, body) {
@@ -44,6 +42,8 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     refreshUser();
+    // Muat daftar akun demo hanya bila server mendukungnya (ENABLE_DEMO_AUTH=true).
+    // Bila endpoint mengembalikan 404, demoUsers tetap kosong dan tab demo disembunyikan.
     fetch('/api/v1/auth/demo-users')
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => json?.success && setDemoUsers(json.data || []))
@@ -63,9 +63,10 @@ export const AuthProvider = ({ children }) => {
     return json.data;
   }, []);
 
-  // Akun demo tetap masuk lewat endpoint login yang sama (dengan kata sandi demo), bukan "ganti user" tanpa sandi
+  // Akun demo tetap masuk lewat endpoint login yang sama (server memvalidasi sandi demo).
+  // Sandi demo tidak diekspos sebagai konstanta publik; hanya dipakai di dalam konteks ini.
   const switchUser = useCallback(
-    (demoUser) => login(demoUser.login_hint || demoUser.email || demoUser.phone, DEMO_PASSWORD),
+    (demoUser) => login(demoUser.login_hint || demoUser.email || demoUser.phone, 'password123'),
     [login]
   );
 

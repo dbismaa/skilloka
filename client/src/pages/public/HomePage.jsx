@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { SearchBar } from '../../components/catalog/SearchBar';
 import { CategoryChips } from '../../components/catalog/CategoryChips';
 import { ServiceCard } from '../../components/catalog/ServiceCard';
@@ -10,6 +10,7 @@ import { messages } from '../../messages';
 
 export const HomePage = ({ onNavigate }) => {
   const toast = useToast();
+  const areaSelectId = useId();
   const [areas, setAreas] = useState([]);
   const [categories, setCategories] = useState([]);
   const [services, setServices] = useState([]);
@@ -85,15 +86,34 @@ export const HomePage = ({ onNavigate }) => {
     }
   }
 
+  const processSteps = [
+    {
+      title: 'Temukan Layanan & Wilayah',
+      desc: 'Pilih jasa berdasarkan keahlian dan kecamatan yang melayani alamat Anda.',
+    },
+    {
+      title: 'Tanyakan Kebutuhan Langsung',
+      desc: 'Jelaskan kendala atau kerusakan secara privat kepada satu mitra pilihan.',
+    },
+    {
+      title: 'Sepakati Penawaran Tertulis',
+      desc: 'Tinjau rincian jasa, transport, dan bahan sebelum jadwal pengerjaan dikunci.',
+    },
+    {
+      title: 'Bayar Setelah Pekerjaan Selesai',
+      desc: 'Selesaikan pembayaran langsung kepada mitra setelah hasil kerja Anda setujui.',
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-10">
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-            Cari Jasa di Sekitarmu
+      <section className="flex flex-col gap-5 pt-2">
+        <div className="max-w-2xl flex flex-col gap-2">
+          <h1 className="fluid-display font-bold text-ink tracking-tight">
+            Cari teknisi dan perajin lokal dengan biaya yang jelas sejak awal.
           </h1>
-          <p className="text-sm text-ink-soft">
-            Temukan tukang, teknisi, dan perajin terpercaya yang melayani kecamatan Anda.
+          <p className="text-sm sm:text-base text-ink-soft leading-relaxed">
+            Bandingkan keahlian mitra di sekitar Kota Bogor, kirim pertanyaan langsung, dan kunci jadwal hanya setelah penawaran tertulis Anda setujui.
           </p>
         </div>
 
@@ -106,9 +126,7 @@ export const HomePage = ({ onNavigate }) => {
       </section>
 
       <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-ink uppercase tracking-wider">Kategori Jasa Populer</h2>
-        </div>
+        <h2 className="text-sm font-bold text-ink">Kategori Jasa</h2>
         <CategoryChips
           categories={categories}
           selectedCategory={selectedCategoryId}
@@ -119,22 +137,25 @@ export const HomePage = ({ onNavigate }) => {
       </section>
 
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-hairline">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-hairline">
           <div>
-            <h2 className="text-lg font-bold text-ink">
+            <h2 className="text-lg sm:text-xl font-bold text-ink">
               Penyedia Aktif di {currentAreaName}
             </h2>
-            <p className="text-xs text-ink-soft">
-              Penyedia yang terdaftar melayani wilayah ini. Terverifikasi secara bertahap.
+            <p className="text-xs sm:text-sm text-ink-soft mt-0.5">
+              Mitra terverifikasi yang siap melayani area pilihan Anda.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-ink-soft">Ganti area:</span>
+            <label htmlFor={areaSelectId} className="text-xs font-medium text-ink-soft">
+              Area:
+            </label>
             <select
+              id={areaSelectId}
               value={selectedAreaId}
               onChange={(e) => handleFilterChange(e.target.value, selectedCategoryId)}
-              className="text-xs font-semibold px-2.5 py-1.5 bg-surface border border-hairline rounded-md text-ink"
+              className="min-h-[40px] text-sm font-medium px-3 py-1.5 bg-surface border border-border rounded-lg text-ink"
             >
               <option value="">Semua Kecamatan</option>
               {areas.map((a) => (
@@ -147,7 +168,7 @@ export const HomePage = ({ onNavigate }) => {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             <LoadingSkeleton count={3} />
           </div>
         ) : services.length > 0 ? (
@@ -170,42 +191,40 @@ export const HomePage = ({ onNavigate }) => {
         )}
       </section>
 
-      <section className="p-6 bg-surface border border-hairline rounded-md flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-bold text-ink">{messages.steps.title}</h2>
-          <p className="text-xs text-ink-soft">{messages.steps.subtitle}</p>
+      <section className="p-6 sm:p-8 bg-surface border border-hairline rounded-xl flex flex-col gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-ink">{messages.steps.title}</h2>
+            <p className="text-sm text-ink-soft mt-0.5">{messages.steps.subtitle}</p>
+          </div>
+          <a
+            href="/cara-kerja"
+            onClick={(e) => {
+              if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onNavigate('/cara-kerja');
+            }}
+            className="text-xs font-semibold text-brick hover:underline shrink-0"
+          >
+            Pelajari selengkapnya →
+          </a>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div className="flex flex-col gap-2 p-3.5 bg-paper rounded-md border border-hairline">
-            <span className="text-xs font-bold text-brick tracking-wider uppercase">Langkah 1</span>
-            <h3 className="text-sm font-bold text-ink">{messages.steps.step1Title}</h3>
-            <p className="text-xs text-ink-soft leading-relaxed">{messages.steps.step1Desc}</p>
-          </div>
+        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {processSteps.map((step, idx) => (
+            <li key={step.title} className="flex flex-col gap-2 p-4 bg-paper/70 rounded-lg border border-hairline">
+              <span className="w-7 h-7 rounded-full bg-brick/12 text-brick text-xs font-bold flex items-center justify-center tabular-nums">
+                {idx + 1}
+              </span>
+              <h3 className="text-sm font-bold text-ink">{step.title}</h3>
+              <p className="text-xs text-ink-soft leading-relaxed">{step.desc}</p>
+            </li>
+          ))}
+        </ol>
 
-          <div className="flex flex-col gap-2 p-3.5 bg-paper rounded-md border border-hairline">
-            <span className="text-xs font-bold text-brick tracking-wider uppercase">Langkah 2</span>
-            <h3 className="text-sm font-bold text-ink">{messages.steps.step2Title}</h3>
-            <p className="text-xs text-ink-soft leading-relaxed">{messages.steps.step2Desc}</p>
-          </div>
-
-          <div className="flex flex-col gap-2 p-3.5 bg-paper rounded-md border border-hairline">
-            <span className="text-xs font-bold text-brick tracking-wider uppercase">Langkah 3</span>
-            <h3 className="text-sm font-bold text-ink">{messages.steps.step3Title}</h3>
-            <p className="text-xs text-ink-soft leading-relaxed">{messages.steps.step3Desc}</p>
-          </div>
-
-          <div className="flex flex-col gap-2 p-3.5 bg-paper rounded-md border border-hairline">
-            <span className="text-xs font-bold text-brick tracking-wider uppercase">Langkah 4</span>
-            <h3 className="text-sm font-bold text-ink">{messages.steps.step4Title}</h3>
-            <p className="text-xs text-ink-soft leading-relaxed">{messages.steps.step4Desc}</p>
-          </div>
-        </div>
-
-        <div className="pt-3 border-t border-hairline text-xs text-ink-soft">
-          <span className="font-semibold text-ink">Catatan penting: </span>
-          <span>{messages.disclaimer.payment}</span>
-        </div>
+        <p className="pt-3 border-t border-hairline text-xs text-ink-soft">
+          <strong className="text-ink">Catatan:</strong> {messages.disclaimer.payment}
+        </p>
       </section>
     </div>
   );

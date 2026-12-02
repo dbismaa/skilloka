@@ -7,7 +7,7 @@ export const StatusPill = ({ domain = 'booking', status, className = '' }) => {
   const label = domainDict[status] || status;
 
   const isSuccess = ['completed', 'accepted', 'approved', 'active'].includes(status);
-  const isWarning = ['pending', 'pending_review', 'submitted', 'on_the_way', 'in_progress', 'awaiting_customer_approval', 'quoted'].includes(status);
+  const isWarning = ['pending', 'pending_review', 'submitted', 'on_the_way', 'in_progress', 'awaiting_buyer_approval', 'quoted'].includes(status);
   const isDanger = ['cancelled', 'rejected', 'declined', 'suspended', 'disputed', 'expired'].includes(status);
 
   let colorClasses = 'bg-paper text-ink-soft border-hairline';

@@ -18,7 +18,6 @@ import chatRoutes from './routes/chat.js';
 import buyerRoutes from './routes/buyer.js';
 import providerRoutes from './routes/provider.js';
 import adminRoutes from './routes/admin.js';
-import securityRoutes from './routes/security.js';
 import { STORAGE_DIR, ensureLocalFile } from './storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -102,7 +101,6 @@ v1.use(chatRoutes);
 v1.use(buyerRoutes);
 v1.use(providerRoutes);
 v1.use(adminRoutes);
-v1.use(securityRoutes);
 app.use('/api/v1', v1);
 
 app.use('/api', (req, res) => fail(res, 404, 'Endpoint tidak ditemukan.'));

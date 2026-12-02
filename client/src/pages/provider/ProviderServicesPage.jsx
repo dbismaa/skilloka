@@ -1,18 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
-import { StatusPill } from '../../components/common/StatusPill';
+import { ConfirmationModal } from '../../components/common/ConfirmationModal';
+import { ModalDialog } from '../../components/common/ModalDialog';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { useToast } from '../../context/ToastContext';
 import {
   ArrowLeftIcon,
   PlusIcon,
   StoreIcon,
-  MapPinIcon,
-  ClockIcon,
-  ReceiptIcon,
   XIcon,
-  CheckCircleIcon,
 } from '../../components/common/Icons';
 import {
   getProviderServices,
@@ -28,9 +25,11 @@ export const ProviderServicesPage = ({ onNavigate }) => {
   const [services, setServices] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const modalTitleId = useId();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [deactivateTargetId, setDeactivateTargetId] = useState(null);
 
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -123,13 +122,12 @@ export const ProviderServicesPage = ({ onNavigate }) => {
     }
   };
 
-  const handleDeactivate = async (serviceId) => {
-    if (!window.confirm('Apakah Anda yakin ingin menonaktifkan layanan ini dari katalog?')) {
-      return;
-    }
-
+  const handleConfirmDeactivate = async () => {
+    if (!deactivateTargetId) return;
+    const targetId = deactivateTargetId;
+    setDeactivateTargetId(null);
     try {
-      await deleteProviderService(serviceId);
+      await deleteProviderService(targetId);
       toast.info('Layanan telah dinonaktifkan.');
       loadData();
     } catch (err) {
@@ -237,7 +235,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
               <div className="flex items-center justify-between gap-2 pt-3 border-t border-hairline">
                 <button
                   type="button"
-                  onClick={() => onNavigate && onNavigate(`/layanan/${svc.id}`)}
+                  onClick={() => onNavigate && onNavigate(`/jasa/${svc.id}`)}
                   className="text-xs text-ink-soft hover:text-ink font-semibold"
                 >
                   Lihat di Katalog
@@ -255,7 +253,7 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                   <Button
                     variant="danger"
                     size="sm"
-                    onClick={() => handleDeactivate(svc.id)}
+                    onClick={() => setDeactivateTargetId(svc.id)}
                     className="text-xs px-2.5 py-1"
                   >
                     Nonaktifkan
@@ -267,30 +265,41 @@ export const ProviderServicesPage = ({ onNavigate }) => {
         </div>
       )}
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-ink/50 backdrop-blur-sm"
-            onClick={() => setModalOpen(false)}
-          />
-          <div className="relative w-full max-w-lg bg-surface border border-hairline rounded-lg p-6 shadow-2xl flex flex-col gap-4 z-10 animate-fade-in max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
-              <div>
-                <h3 className="text-base font-bold text-ink">
-                  {editingService ? 'Edit Layanan Kios' : 'Tambah Layanan Jasa Baru'}
-                </h3>
-                <p className="text-xs text-ink-soft mt-0.5">
-                  Isi spesifikasi layanan secara transparan sesuai standar keahlian Anda.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="p-1 rounded text-ink-soft hover:text-ink"
-              >
-                <XIcon className="w-5 h-5" />
-              </button>
+      <ConfirmationModal
+        isOpen={Boolean(deactivateTargetId)}
+        title="Nonaktifkan Layanan?"
+        message="Layanan yang dinonaktifkan tidak akan tampil di katalog publik hingga diaktifkan kembali."
+        confirmLabel="Ya, Nonaktifkan"
+        confirmVariant="danger"
+        onConfirm={handleConfirmDeactivate}
+        onCancel={() => setDeactivateTargetId(null)}
+      />
+
+      <ModalDialog
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        labelledBy={modalTitleId}
+        maxWidthClass="max-w-lg"
+      >
+        <div className="p-6 flex flex-col gap-4 max-h-[86dvh] overflow-y-auto">
+          <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
+            <div>
+              <h1 id={modalTitleId} className="text-base font-bold text-ink">
+                {editingService ? 'Edit Layanan Kios' : 'Tambah Layanan Jasa Baru'}
+              </h1>
+              <p className="text-xs text-ink-soft mt-0.5">
+                Isi spesifikasi layanan secara transparan sesuai standar keahlian Anda.
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              aria-label="Tutup dialog"
+              className="p-1.5 rounded-md text-ink-soft hover:text-ink"
+            >
+              <XIcon className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <Input
@@ -410,9 +419,8 @@ export const ProviderServicesPage = ({ onNavigate }) => {
                 </Button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </ModalDialog>
     </div>
   );
 };

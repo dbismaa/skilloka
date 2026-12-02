@@ -146,19 +146,12 @@ export const DirectInquiryPage = ({ serviceId = 101, onNavigate }) => {
       </div>
 
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-brick">
-            FORMULIR PERTANYAAN LAYANAN LANGSUNG
-          </span>
-          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-ink">
-            DEMO
-          </span>
-        </div>
+        <span className="text-xs font-semibold text-brick">Pertanyaan Layanan Langsung</span>
         <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
           Tanyakan Kebutuhan ke Penyedia
         </h1>
-        <p className="text-xs text-ink-soft">
-          Pertanyaan dikirimkan langsung dan privat kepada satu mitra terpilih. Bukan pengumuman terbuka ke publik.
+        <p className="text-sm text-ink-soft">
+          Pertanyaan dikirim langsung dan privat kepada satu mitra terpilih.
         </p>
       </div>
 

@@ -6,19 +6,16 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 } from '../../api/chat';
-import { 
-  HomeIcon, 
-  SearchIcon, 
-  MapPinIcon, 
-  ReceiptIcon, 
-  InfoIcon, 
-  StoreIcon, 
-  ChatIcon, 
-  ClipboardIcon, 
+import {
+  HomeIcon,
+  SearchIcon,
+  MapPinIcon,
+  ReceiptIcon,
+  StoreIcon,
+  ChatIcon,
+  ClipboardIcon,
   CalendarIcon,
   BellIcon,
-  CheckIcon,
-  ShieldCheckIcon,
 } from '../common/Icons';
 
 export const Navbar = ({ currentPath = '/', onNavigate }) => {
@@ -29,8 +26,8 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
 
   const [notifications, setNotifications] = useState([]);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const notifRef = useRef(null);
+  const notifTriggerRef = useRef(null);
+  const notifPopoverRef = useRef(null);
 
   const buyerNavItems = [
     { label: 'Beranda', path: '/', icon: HomeIcon },
@@ -53,11 +50,8 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
     { label: 'Katalog Jasa', path: '/jasa', icon: SearchIcon },
   ];
 
-  // Halaman bukti enkripsi data (UTS) tersedia untuk semua pengguna yang sudah login
-  const securityItem = { label: 'Keamanan', path: '/keamanan', icon: ShieldCheckIcon };
-
   const baseNavItems = isAdminArea ? adminNavItems : isMitraArea ? providerNavItems : buyerNavItems;
-  const navItems = user ? [...baseNavItems, securityItem] : baseNavItems;
+  const navItems = baseNavItems;
 
   const loadNotifs = async () => {
     if (!user) {
@@ -71,7 +65,8 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
         setNotifications(res.data);
         setUnreadNotifCount(res.unread_count || 0);
       }
-    } catch (e) {
+    } catch {
+      // Abaikan gangguan polling sesaat
     }
   };
 
@@ -82,15 +77,27 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
     return () => clearInterval(interval);
   }, [user?.id]);
 
+  // Posisikan popover notifikasi relatif ke tombol pemicu pada browser tanpa anchor positioning
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (notifRef.current && !notifRef.current.contains(e.target)) {
-        setNotifOpen(false);
-      }
+    const pop = notifPopoverRef.current;
+    const trigger = notifTriggerRef.current;
+    if (!pop || !trigger) return undefined;
+
+    const handleToggle = (e) => {
+      if (e.newState !== 'open') return;
+      const rect = trigger.getBoundingClientRect();
+      const top = Math.round(rect.bottom + 8);
+      const right = Math.max(12, Math.round(window.innerWidth - rect.right));
+      pop.style.top = `${top}px`;
+      pop.style.right = `${right}px`;
+      pop.style.left = 'auto';
+      pop.style.bottom = 'auto';
+      pop.style.margin = '0';
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+
+    pop.addEventListener('toggle', handleToggle);
+    return () => pop.removeEventListener('toggle', handleToggle);
+  }, [user?.id]);
 
   const handleNav = (path) => {
     if (onNavigate) {
@@ -110,194 +117,201 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
     return currentPath === path || currentPath.startsWith(path + '/');
   };
 
+  const closeNotifPopover = () => {
+    const pop = notifPopoverRef.current;
+    if (pop && pop.matches(':popover-open') && typeof pop.hidePopover === 'function') {
+      pop.hidePopover();
+    }
+  };
+
   const handleNotifClick = async (notif) => {
     try {
       await markNotificationRead(notif.id);
-    } catch (e) {
-      // tetap lanjutkan navigasi walau gagal menandai dibaca
+    } catch {
+      // Tetap navigasi meski gagal menandai dibaca
     }
     setUnreadNotifCount((prev) => Math.max(0, prev - 1));
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
-    );
-    setNotifOpen(false);
+    setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n)));
+    closeNotifPopover();
 
     if (notif.related_type === 'conversation') {
-      handleNav(isMitraArea ? `/mitra/pesan` : `/pesan`);
+      handleNav(isMitraArea ? '/mitra/pesan' : '/pesan');
     } else if (notif.related_type === 'booking') {
-      handleNav(isMitraArea ? `/mitra/pesanan` : `/pesanan`);
+      handleNav(isMitraArea ? '/mitra/pesanan' : '/pesanan');
     } else if (notif.related_type === 'inquiry') {
-      handleNav(isMitraArea ? `/mitra/permintaan-langsung` : `/pesanan`);
+      handleNav(isMitraArea ? '/mitra/permintaan-langsung' : '/pesanan');
     } else {
-      handleNav(isMitraArea ? `/mitra` : `/`);
+      handleNav(isMitraArea ? '/mitra' : '/');
     }
   };
 
   const handleMarkAllRead = async () => {
     try {
       await markAllNotificationsRead();
-    } catch (e) {
+    } catch {
       return;
     }
     setUnreadNotifCount(0);
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
   };
 
-  const getInitial = () => {
-    if (isAdminArea) return 'A';
-    if (isMitraArea) return 'M';
-    return 'S';
-  };
-
-  const getBadgeText = () => {
-    if (isAdminArea) return 'ADMIN';
-    if (isMitraArea) return 'KIOS MITRA';
-    return 'DEMO';
-  };
-
-  const getSubtitle = () => {
-    if (isAdminArea) return 'Pusat Kendali & Moderasi Platform';
-    if (isMitraArea) return 'Panel Pengelolaan Kios Jasa';
-    return 'Direktori & Pemesanan Jasa Lokal';
-  };
-
+  const homePath = isAdminArea ? '/admin' : isMitraArea ? '/mitra' : '/';
+  const areaBadge = isAdminArea ? 'Admin' : isMitraArea ? 'Kios Mitra' : 'Kota Bogor';
+  const subtitle = isAdminArea
+    ? 'Pusat Kendali Platform'
+    : isMitraArea
+    ? 'Panel Pengelolaan Kios'
+    : 'Direktori Jasa Lokal';
   const userInitial = user?.full_name ? user.full_name.charAt(0).toUpperCase() : 'U';
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-surface border-b border-hairline">
+      <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-hairline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div
-            onClick={() => handleNav(isAdminArea ? '/admin' : isMitraArea ? '/mitra' : '/')}
-            className="flex items-center gap-3 cursor-pointer select-none"
+          <a
+            href={homePath}
+            onClick={(e) => {
+              if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              handleNav(homePath);
+            }}
+            className="flex items-center gap-3 rounded-lg py-1 pr-2 hover:opacity-90 transition-opacity"
           >
-            <div className="w-10 h-10 rounded-lg bg-brick flex items-center justify-center text-white font-black text-lg tracking-wider shadow-sm">
-              {getInitial()}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-lg tracking-tight text-ink font-serif">
-                  SKILLOKA
+            <span className="w-9 h-9 rounded-lg bg-brick flex items-center justify-center text-white font-bold text-base shrink-0">
+              {isAdminArea ? 'A' : isMitraArea ? 'M' : 'S'}
+            </span>
+            <span className="flex flex-col">
+              <span className="flex items-center gap-2">
+                <span className="font-bold text-base sm:text-lg tracking-tight text-ink">SKILLOKA</span>
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-paper text-ink-soft border border-hairline">
+                  {areaBadge}
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-hairline text-ink-soft border border-hairline">
-                  {getBadgeText()}
-                </span>
-              </div>
-              <p className="text-[11px] text-ink-soft hidden sm:block leading-none mt-0.5">
-                {getSubtitle()}
-              </p>
-            </div>
-          </div>
+              </span>
+              <span className="text-[11px] text-ink-soft hidden sm:block leading-none mt-0.5">
+                {subtitle}
+              </span>
+            </span>
+          </a>
 
-          <nav className="hidden md:flex items-center gap-1">
+          <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-1">
             {navItems.map((item) => {
               const active = isItemActive(item.path);
               return (
-                <button
+                <a
                   key={item.path}
-                  type="button"
-                  onClick={() => handleNav(item.path)}
-                  className={`px-3 py-2 text-sm font-medium rounded-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brick focus-visible:outline-offset-2 ${
+                  href={item.path}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={(e) => {
+                    if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    handleNav(item.path);
+                  }}
+                  className={`relative px-3 py-2 text-sm font-medium rounded-lg transition-colors flex items-center ${
                     active
-                      ? 'text-brick font-bold bg-paper'
+                      ? 'text-brick font-semibold bg-brick/8 after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:bg-brick after:rounded-full'
                       : 'text-ink-soft hover:text-ink hover:bg-paper'
                   }`}
                 >
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </nav>
 
           <div className="flex items-center gap-2">
             {user && (
-            <div className="relative" ref={notifRef}>
-              <button
-                type="button"
-                onClick={() => setNotifOpen(!notifOpen)}
-                className="relative p-2 text-ink-soft hover:text-ink hover:bg-paper rounded-md border border-hairline transition-colors"
-                title="Pemberitahuan"
-              >
-                <BellIcon className="w-4 h-4" />
-                {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-brick text-white text-[9px] font-bold rounded-full flex items-center justify-center tabular-nums">
-                    {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
-                  </span>
-                )}
-              </button>
+              <>
+                <button
+                  ref={notifTriggerRef}
+                  type="button"
+                  popoverTarget="skilloka-notifications-popover"
+                  popoverTargetAction="toggle"
+                  aria-label={
+                    unreadNotifCount > 0
+                      ? `Pemberitahuan (${unreadNotifCount} belum dibaca)`
+                      : 'Pemberitahuan'
+                  }
+                  className="relative p-2 text-ink-soft hover:text-ink hover:bg-paper rounded-lg border border-hairline transition-colors cursor-pointer"
+                >
+                  <BellIcon className="w-4 h-4" aria-hidden="true" />
+                  {unreadNotifCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-brick text-white text-[10px] font-bold rounded-full flex items-center justify-center tabular-nums">
+                      {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                    </span>
+                  )}
+                </button>
 
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface border border-hairline rounded-lg shadow-xl overflow-hidden z-50 animate-fade-in">
+                <div
+                  ref={notifPopoverRef}
+                  id="skilloka-notifications-popover"
+                  popover="auto"
+                  aria-label="Daftar pemberitahuan"
+                  className="popover-surface fixed w-80 sm:w-96 bg-surface border border-hairline rounded-xl shadow-xl overflow-hidden p-0 text-ink"
+                >
                   <div className="p-3 border-b border-hairline bg-paper/60 flex items-center justify-between">
                     <span className="text-xs font-bold text-ink">Pemberitahuan</span>
                     {unreadNotifCount > 0 && (
                       <button
                         type="button"
                         onClick={handleMarkAllRead}
-                        className="text-[11px] text-brick hover:underline font-semibold"
+                        className="text-xs text-brick hover:underline font-semibold"
                       >
-                        Tandai Semua Dibaca
+                        Tandai semua dibaca
                       </button>
                     )}
                   </div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-hairline">
                     {notifications.length === 0 ? (
                       <div className="p-6 text-center text-xs text-ink-soft">
-                        Tidak ada pemberitahuan baru.
+                        Belum ada pemberitahuan baru.
                       </div>
                     ) : (
                       notifications.map((notif) => (
-                        <div
+                        <button
                           key={notif.id}
+                          type="button"
                           onClick={() => handleNotifClick(notif)}
-                          className={`p-3 text-left cursor-pointer transition-colors ${
-                            notif.is_read ? 'bg-surface hover:bg-paper/40 opacity-70' : 'bg-paper/70 hover:bg-paper'
+                          className={`w-full p-3 text-left transition-colors block cursor-pointer ${
+                            notif.is_read ? 'bg-surface hover:bg-paper/40 opacity-75' : 'bg-paper/70 hover:bg-paper'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-ink truncate">
-                              {notif.title}
-                            </span>
-                            {!notif.is_read && (
-                              <span className="w-2 h-2 rounded-full bg-brick shrink-0" />
-                            )}
+                            <span className="text-xs font-bold text-ink truncate">{notif.title}</span>
+                            {!notif.is_read && <span className="w-2 h-2 rounded-full bg-brick shrink-0" />}
                           </div>
-                          <p className="text-xs text-ink-soft mt-0.5 line-clamp-2">
-                            {notif.message}
-                          </p>
-                        </div>
+                          <p className="text-xs text-ink-soft mt-0.5 line-clamp-2">{notif.message}</p>
+                        </button>
                       ))
                     )}
                   </div>
                 </div>
-              )}
-            </div>
+              </>
             )}
 
             {user ? (
               <button
                 type="button"
                 onClick={() => openAuthModal('demo')}
-                className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors text-left"
-                title="Ganti akun atau keluar"
+                aria-label={`Kelola akun ${user.full_name}`}
+                className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-paper hover:bg-hairline/60 border border-hairline rounded-lg transition-colors text-left cursor-pointer"
               >
-                <div className="w-6 h-6 rounded bg-ink text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-md bg-ink text-white font-bold text-xs flex items-center justify-center shrink-0">
                   {userInitial}
-                </div>
-                <div className="hidden sm:flex flex-col">
+                </span>
+                <span className="hidden sm:flex flex-col">
                   <span className="text-xs font-bold text-ink leading-none truncate max-w-[110px]">
                     {user.full_name}
                   </span>
-                  <span className="text-[10px] text-ink-soft leading-none mt-0.5">
-                    {user.primary_role === 'provider' ? 'Mitra' : user.primary_role === 'admin' ? 'Admin' : 'Pelanggan'} • Akun
+                  <span className="text-[11px] text-ink-soft leading-none mt-0.5">
+                    {user.primary_role === 'provider' ? 'Mitra' : user.primary_role === 'admin' ? 'Admin' : 'Pelanggan'}
                   </span>
-                </div>
+                </span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => openAuthModal('demo')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-brick hover:bg-brick-dk rounded-md transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-brick hover:bg-brick-dk rounded-lg transition-colors cursor-pointer"
               >
                 Masuk / Daftar
               </button>
@@ -307,56 +321,64 @@ export const Navbar = ({ currentPath = '/', onNavigate }) => {
               <button
                 type="button"
                 onClick={() => handleNav('/')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden md:inline-flex items-center px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-lg transition-colors cursor-pointer"
               >
-                <span>Keluar Panel Admin</span>
+                Keluar Panel Admin
               </button>
             ) : isMitraArea ? (
               <button
                 type="button"
                 onClick={() => handleNav('/')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden md:inline-flex items-center px-3 py-1.5 text-xs font-semibold text-ink bg-paper hover:bg-hairline/60 border border-hairline rounded-lg transition-colors cursor-pointer"
               >
-                <span>Beralih ke Pelanggan</span>
+                Area Pelanggan
               </button>
             ) : user.primary_role === 'provider' ? (
               <button
                 type="button"
                 onClick={() => handleNav('/mitra')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden md:inline-flex items-center px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-lg transition-colors cursor-pointer"
               >
-                <span>Masuk Kios Mitra</span>
+                Kios Mitra
               </button>
             ) : user.primary_role === 'admin' ? (
               <button
                 type="button"
                 onClick={() => handleNav('/admin')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-md transition-colors"
+                className="hidden md:inline-flex items-center px-3 py-1.5 text-xs font-semibold text-brick bg-paper hover:bg-hairline/60 border border-hairline rounded-lg transition-colors cursor-pointer"
               >
-                <span>Panel Admin</span>
+                Panel Admin
               </button>
             ) : null}
           </div>
         </div>
       </header>
 
-      <nav className="fixed bottom-0 inset-x-0 z-40 bg-surface/98 backdrop-blur border-t border-hairline py-1.5 px-2 flex md:hidden items-center justify-around shadow-lg">
+      <nav
+        aria-label="Navigasi seluler"
+        className="fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur border-t border-hairline pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))] px-2 flex md:hidden items-center justify-around shadow-lg"
+      >
         {navItems.map((item) => {
           const active = isItemActive(item.path);
           const IconComponent = item.icon;
           return (
-            <button
+            <a
               key={item.path}
-              type="button"
-              onClick={() => handleNav(item.path)}
-              className={`flex-1 min-w-[56px] py-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
-                active ? 'text-brick font-bold' : 'text-ink-soft hover:text-ink'
+              href={item.path}
+              aria-current={active ? 'page' : undefined}
+              onClick={(e) => {
+                if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                handleNav(item.path);
+              }}
+              className={`flex-1 min-w-[52px] py-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors rounded-md ${
+                active ? 'text-brick font-semibold' : 'text-ink-soft hover:text-ink'
               }`}
             >
-              <IconComponent className={`w-5 h-5 ${active ? 'text-brick' : 'text-ink-soft'}`} />
+              <IconComponent className={`w-5 h-5 ${active ? 'text-brick' : 'text-ink-soft'}`} aria-hidden="true" />
               <span className="truncate max-w-[68px] leading-tight text-center">{item.label}</span>
-              {active && <span className="w-1 h-1 rounded-full bg-brick mt-0.5" />}
-            </button>
+              {active && <span className="w-4 h-0.5 rounded-full bg-brick mt-0.5" aria-hidden="true" />}
+            </a>
           );
         })}
       </nav>
